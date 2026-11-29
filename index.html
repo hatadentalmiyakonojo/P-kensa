@@ -1734,9 +1734,10 @@ const store={
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.19.2';const DATA_SCHEMA=1;
+const APP_VERSION='0.19.3';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.19.3','歯式の図：内側の乳歯の丸（A〜E）を1回押すと乳歯になり、その永久歯は×になります（18歳未満は親知らずも×）。7歳以下で検査も前の記録もないときは、歯式の図も P混検も最初から乳歯列にします。外側の永久歯は 現在 ⇔ 欠損'],
   ['0.19.2','歯管の初回用（18歳以上）に、レントゲンを撮影して説明した文を1タップで入れるボタン。前回の歯石・プラーク・出血の印は図に薄く出て、「前回の印を使う」の1タップで写せます（紙には出ません）。欠損・乳歯は、歯周検査と歯管・衛生実地の記録のいちばん新しいものから入ります（どれかで直せば次の図に反映）。歯式の図を並べ直し、この図1つで「欠損・乳歯／プラーク／歯石／出血・腫れ」を切り替えて入れるようにしました。歯管の紙は毎回渡すので「記録だけ」の選択をなくし、印刷するまで「紙が未印刷」と出ます'],
   ['0.19.1','歯周検査の結果の紙も B5（横）になりました。印刷の画面で用紙が B5 になっているか確かめてください'],
   ['0.19.0','歯管・実地指導の紙は B5 になりました。歯管・衛生実地指導の図に、指でプラーク・歯石・出血の場所を付けられるようになりました（紙にもそのまま出ます・PCRも自動）。口腔機能管理アプリの評価で低下症・発達不全症に該当する方には「口腔機能実地指導」も出て、指導した練習が自動で入ります（同じ日の衛生実地指導と紙は1枚）。患者ページの一番上に「今月の管理」（歯管・衛生実地指導）。検査をしない日もここから記録。紙を渡すか「記録だけ」かを選べ、衛生実地指導は前回紙を渡した月を数えて、渡す月を知らせます。指導の内容は前回から引き継ぎ、時刻は「今」ボタンで入ります'],
@@ -1816,6 +1817,7 @@ function sanitizeLoaded(d){
     if(dd.given!=null)dd.given=!!dd.given;
     if(dd.eisei!=null)dd.eisei=!!dd.eisei;if(dd.kino!=null)dd.kino=!!dd.kino;
     if(dd.marks!=null){const mk={};if(dd.marks&&typeof dd.marks==='object')ORDER.forEach(n=>{const m=dd.marks[n];if(Array.isArray(m)){const a=[0,1,2,3].map(i=>Number.isInteger(m[i])&&m[i]>=0&&m[i]<=7?m[i]:0);if(a.some(v=>v))mk[n]=a;}});dd.marks=mk;}
+    if(dd.primDefault!=null)dd.primDefault=!!dd.primDefault;
     if(dd.teethFrom!=null)dd.teethFrom=ymdOk(dd.teethFrom)||null;
     if(dd.showPcr!=null)dd.showPcr=!!dd.showPcr;if(dd.marksFrom!=null)dd.marksFrom=str(dd.marksFrom);
     if(dd.kinoItems!=null)dd.kinoItems=Array.isArray(dd.kinoItems)?dd.kinoItems.filter(x=>typeof x==='string'):[];
@@ -2765,6 +2767,14 @@ function latestTeeth(pid){
   const doc=store.patientDocs(pid).find(x=>x.data&&x.data.teeth&&(x.kind!=='s3'||hasEisei(x)))||null;
   if(doc&&(!ex||doc.date>=ex.date))return {teeth:Object.assign(docTeethFromExam(ex),doc.data.teeth),from:doc,ex};
   return {teeth:docTeethFromExam(ex),from:null,ex};}
+// 乳歯がある子どもは親知らず（8番）を×にする（院長 2026-11-29）。大人の乳歯残存では生えていることがあるので18歳未満だけ（生年月日が無ければ入れる）
+const EIGHTS=[18,28,38,48];
+// 7歳以下で検査も前の記録もないときは乳歯列から始める（院長 2026-11-29・歯式の図と P混検の両方）＝1〜5番は乳歯・6〜8番は×
+const PRIM_AGE=7;
+const isPrimAge=birth=>{const a=computeAge(birth);return a!=null&&a<=PRIM_AGE;};
+function primaryDentition(){const t={};ORDER.forEach(n=>{t[n]=canBePrimary(n)?2:1;});return t;}
+const hasPrimary=teeth=>ORDER.some(n=>teeth[n]===2);
+function eighthsFor(teeth,birth){const a=computeAge(birth);if(!hasPrimary(teeth)||(a!=null&&a>=18))return [];return EIGHTS.filter(n=>(teeth[n]||0)===0);}
 function docPresent(teeth){let c=0;ORDER.forEach(n=>{const st=teeth[n]||0;if(st===0||st===2)c++;});return c;}
 // ── 今月の管理（歯管＝様式1・衛生実地指導＝様式3）v0.19.0 ──
 // 記録は毎回残し、紙を渡すかは記録ごとに選ぶ（data.given）。衛生実地指導の文書は
@@ -2912,7 +2922,11 @@ const XRAY_TEXT='レントゲンを撮影して現在の状況について説明
 function newDocData(kind,pid){
   const ex=store.patientExams(pid)[0]||null;
   const lt=latestTeeth(pid);
-  const base={date:ymdToday(),teeth:lt.teeth,teethFrom:lt.from?lt.from.date:null,examRef:ex?ex.date:null,examType:ex?(ex.type||'basic'):null,doctor:store.clinic.doctor||''};
+  const pt=store.getPatient(pid);
+  const primDefault=!lt.from&&!lt.ex&&!!pt&&isPrimAge(pt.birth);
+  if(primDefault)lt.teeth=primaryDentition();
+  else if(!lt.from)eighthsFor(lt.teeth,pt&&pt.birth).forEach(n=>{lt.teeth[n]=1;}); // 検査の乳歯から入れるとき
+  const base={date:ymdToday(),primDefault,teeth:lt.teeth,teethFrom:lt.from?lt.from.date:null,examRef:ex?ex.date:null,examType:ex?(ex.type||'basic'):null,doctor:store.clinic.doctor||''};
   const pcr=ex&&hasPlaque(ex.type||'basic')?pcrOf(ex.teeth,ex.type).pct:null;base.pcr=pcr; // PCR（目標 20%以下＝院長 2026-10-26）
   if(kind==='s3'){
     let bleed=false; // ★BOP率でなく「BOP+の歯が1本でもあるか」で判定（深さ未入力の歯のBOPも拾う）
@@ -3010,19 +3024,19 @@ function docArchSVG(teeth,mode,marks,pcr,ghost){
   for(const lower of [false,true]){
     ring(lower?LOWER:UPPER,lower,{rx:200,ry:172,off:26}).forEach(({t,x,y,lx,ly,face})=>{
       const r=16,st=teeth[t]||0,dirs=faces(x,face,lower);
-      if(st===2)s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="#fff" stroke="#c5cbd3" stroke-width="1.2" stroke-dasharray="3 2.5"/>`;
-      else if(st===1)s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="#f1f3f6" stroke="#9aa6b2" stroke-width="1.2"/>`+xmark(x,y,r);
+      if(st===1||st===2)s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="#f1f3f6" stroke="#9aa6b2" stroke-width="1.2"/>`+xmark(x,y,r);
       else s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="#fff" stroke="#333" stroke-width="1.3"/>`+fill(t,x,y,r,dirs)+cross(x,y,r,face);
-      s+=`<text x="${f(lx)}" y="${f(ly+4)}" text-anchor="middle" font-size="12" fill="${st===1?'#9aa6b2':'#333'}">${t%10}</text>`;
+      s+=`<text x="${f(lx)}" y="${f(ly+4)}" text-anchor="middle" font-size="12" fill="${st?'#9aa6b2':'#333'}">${t%10}</text>`;
       if(mode==='teeth')hits+=tapTooth(t,x,y,18,regionName(t));
       else if(mode&&st===0)hits+=wedges(t,x,y,18.3,dirs,regionName(t));
     });
     ring(lower?[85,84,83,82,81,71,72,73,74,75]:[55,54,53,52,51,61,62,63,64,65],lower,{rx:122,ry:104,off:21}).forEach(({t,x,y,lx,ly,face})=>{
       const r=13,perm=t-40,on=(teeth[perm]||0)===2,dirs=faces(x,face,lower); // 乳歯FDI−40＝同位置の永久歯FDI
       s+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${on?'#ede9fe':'#fff'}" stroke="${on?'#7c3aed':'#d7dce2'}" stroke-width="${on?2:1}"/>`;
-      if(on){s+=fill(perm,x,y,r,dirs)+cross(x,y,r,face);
-        const name=regionNameT(perm,{primary:true});
-        hits+=mode==='teeth'?tapTooth(perm,x,y,17,name):mode?wedges(perm,x,y,17,dirs,name):'';}
+      const name=regionNameT(perm,{primary:true});
+      if(on)s+=fill(perm,x,y,r,dirs)+cross(x,y,r,face);
+      if(mode==='teeth')hits+=`<circle class="mkhit" cx="${f(x)}" cy="${f(y)}" r="17" fill="transparent" role="button" aria-label="${name} 乳歯の切り替え" aria-pressed="${on}" onclick="APP.docPrimary(${perm})"/>`;
+      else if(mode&&on)hits+=wedges(perm,x,y,17,dirs,name);
       s+=`<text x="${f(lx)}" y="${f(ly+3)}" text-anchor="middle" font-size="9" fill="${on?'#6d28d9':'#b8c0c9'}">${PRIMARY_LETTER[t%10]}</text>`;
     });
   }
@@ -3120,18 +3134,19 @@ function renderDoc(pid){
   }
   // 印の欄（歯管の様式1・衛生実地指導の様式3。口腔機能だけの日は出さない）
   // 歯式の図1つで入れる（欠損・乳歯／プラーク／歯石／出血を上のボタンで切り替え）。検査も前の記録もない人は欠損から
-  const markSec=()=>{const unchecked=!d.examRef&&!d.carriedFrom&&!d.teethFrom;const mode=dc.markMode||(unchecked?'teeth':1);const pc=markPcr(d.marks,d.teeth);
+  const markSec=()=>{const unchecked=!d.examRef&&!d.carriedFrom&&!d.teethFrom&&!d.primDefault;const mode=dc.markMode||(unchecked?'teeth':1);const pc=markPcr(d.marks,d.teeth);
     const pm=!dc.docId||d.date===ymdToday()?prevMarks(dc.pid,d.date||ymdToday(),dc.docId):null;
     const btn=(v,label,icon)=>`<button class="tog" aria-pressed="${mode===v}" style="flex:1;min-width:120px;font-weight:700;${mode===v?'background:#374151;border-color:#374151;color:#fff':''}" onclick="APP.docMarkMode(${v==='teeth'?"'teeth'":v})"><svg width="16" height="16" viewBox="0 0 32 32" style="vertical-align:-3px;margin-right:5px"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#94a3b8"/>${icon}</svg>${label}</button>`;
     return `<div class="card figcard" style="padding:14px 10px;margin-top:14px">
       <div style="font-weight:700;font-size:.88rem;margin:0 6px 10px;color:#1e3a8a">口腔内の状況（歯式）</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 4px" role="group" aria-label="図に入れるもの">${btn('teeth','欠損・乳歯','<path d="M8 8L24 24M24 8L8 24" stroke="#111" stroke-width="4"/>')}${MARKS.map(([v,l])=>btn(v,l,markSector(16,16,15,-90,v))).join('')}</div>
       <p style="font-size:.74rem;color:var(--soft);margin:8px 6px 0">${mode==='teeth'
-        ?'歯をタップするたびに <b>現在 → 欠損（×） → 乳歯（1〜5番のみ） → 現在</b> と切り替わります。'+(unchecked?'<br><b style="color:var(--bad)">歯周検査の記録がないので、欠損している歯をタップしてください。</b>':'')
+        ?'永久歯をタップすると <b>現在 ⇔ 欠損（×）</b>。乳歯は<b>内側の丸（A〜E）を1回</b>押します（その永久歯は×になり、もう一度で戻ります）。18歳未満は親知らずも×にします。'+(unchecked?'<br><b style="color:var(--bad)">歯周検査の記録がないので、欠損している歯をタップしてください。</b>':'')
         :'丸の付いている面をタップ（もう一度で消えます）。<b>外側が頬側、内側が舌側</b>、左右が近心・遠心です。'}</p>
       ${pm?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 6px 0">
         <button class="tog" style="font-weight:700" onclick="APP.docUsePrev()">↩ 前回の印を使う（${ymdJP(pm.date)}）</button>
         <span style="font-size:.72rem;color:var(--soft)">薄い印が前回です。紙には出ません。</span></div>`:''}
+      ${d.primDefault&&!dc.docId?'<p style="font-size:.76rem;color:#1e3a8a;margin:8px 6px 0">7歳以下なので<b>乳歯列</b>にしています。生えた永久歯（6番など）や抜けた乳歯は、<b>「欠損・乳歯」</b>を選んで直してください。</p>':''}
       <div class="figsvg">${docArchSVG(d.teeth,mode,d.marks,d.showPcr?pc:null,pm&&pm.data.marks)}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 6px 0">
         <span style="font-size:.84rem">プラークの面の割合（PCR） <b class="mono">${pc==null?'—':pc+'%'}</b></span>
@@ -4110,7 +4125,7 @@ function renderPerio(pid,examId,newType){
   const prevAny=pool[0]; // 種別に関わらず直近（欠損・乳歯の引き継ぎ用）
   let baseline=pb.teeth,baseDate=pb.date;
   // 初期歯データ
-  let teeth;const reflected=[];
+  let teeth,primDefault=false;const reflected=[];
   if(fixed)teeth=clone(fixed.teeth);
   else if(baseline){
     teeth=stripBop(baseline); // 出血・排膿は空から（その日の所見）。深さ・動揺度・欠損は前回値
@@ -4120,10 +4135,12 @@ function renderPerio(pid,examId,newType){
     // 乳歯の印は直近の検査（P混検など）に合わせる（生え変わり・晩期残存）
     if(prevAny&&prevAny!==pb.src)ORDER.forEach(n=>{const x=prevAny.teeth[n],t=teeth[n];if(x&&!t.missing&&!x.missing&&!!x.primary!==!!t.primary){t.primary=!!x.primary;if(t.primary){t.ppd=null;t.mobility=null;t.ppd6=null;}}});
   }
-  else{teeth=freshTeeth();if(prevAny)ORDER.forEach(n=>{const x=prevAny.teeth[n];if(!x)return;if(x.missing)teeth[n].missing=true;else if(x.primary)teeth[n].primary=true;});}
+  else{teeth=freshTeeth();if(prevAny)ORDER.forEach(n=>{const x=prevAny.teeth[n];if(!x)return;if(x.missing)teeth[n].missing=true;else if(x.primary)teeth[n].primary=true;});
+    else if(type==='mixed'){const lt=latestTeeth(pid);const src=lt.from?lt.teeth:(patient&&isPrimAge(patient.birth)?primaryDentition():null);
+      if(src){ORDER.forEach(n=>{if(src[n]===1)teeth[n].missing=true;else if(src[n]===2)teeth[n].primary=true;});primDefault=!lt.from;}}}
   // 「変」の判定の基準＝前回値（判定は出血を除く NOBOP なので、新規・保存済みとも同じ歯に「変」が付く）
   const cmpBase=baseline?clone(baseline):null;
-  pe={pid,examId,type,readOnly,baseline:baseline?clone(baseline):null,cmpBase,baseDate,reflected,baseNote:pb.note,newerBasic:pb.newerBasic,baseSig:baseSigOf(pb,pool),
+  pe={pid,examId,type,readOnly,primDefault,baseline:baseline?clone(baseline):null,cmpBase,baseDate,reflected,baseNote:pb.note,newerBasic:pb.newerBasic,baseSig:baseSigOf(pb,pool),
       teeth,date:D,examiner:fixed?(fixed.examiner||''):lastExaminer(),sel:null,site:0,auto:true,tapMode:null,bopPaint:'bop',mobPaint:1,patient,dirty:false,hist:[],
       touch:{ppd:new Set(),mob:new Set(),bop:new Set()}, // 今回実際に入力・確認した歯（深さ／動揺度／出血）
       carriedIn:fixed?(fixed.carried||[]).slice():null,   // 保存済み検査の「前回値のまま」の歯
@@ -4307,7 +4324,7 @@ function missBarHTML(){
   if(mixed||ORDER.some(n=>pe.teeth[n].primary))h+=b('prim','🍼 乳歯','#6d28d9',tm==='prim',primCnt?primCnt+'本':'');
   let out=`<div class="modebar">${h}</div>`;
   if(mixed){const hasHist=pe.hist&&pe.hist.length;
-    const hint=tm==='miss'&&pe.intro?`🦷 <b>まず欠損歯を登録</b><span>ない歯・まだ生えていない歯をタップ（もう一度で戻す）。乳歯は「🍼 乳歯」を選んでタップ。</span><span>欠損 <b class="mono">${missCnt}</b> 歯${pe.introMiss0?`（前回までの ${pe.introMiss0} 歯は登録済み）`:''}</span>`
+    const hint=tm==='miss'&&pe.intro?`🦷 <b>まず欠損歯を登録</b><span>ない歯・まだ生えていない歯をタップ（もう一度で戻す）。乳歯は「🍼 乳歯」を選んでタップ。</span><span>欠損 <b class="mono">${missCnt}</b> 歯${pe.primDefault?'（7歳以下なので乳歯列にしています）':pe.introMiss0?`（前回までの ${pe.introMiss0} 歯は登録済み）`:''}</span>`
       :tm==='miss'?`🦷 <b>歯式のマスをタップ</b>で 欠損 ⇄ 戻す。<span>欠損 <b class="mono">${missCnt}</b> 歯</span>`
       :tm==='prim'?`🍼 <b>1〜5番の歯をタップ</b>で 乳歯 ⇄ 永久歯。<span>乳歯 <b class="mono">${primCnt}</b> 本</span>`
       :`🍼 P混検はポケットを測りません。<span>上の「乳歯」「欠損」を選んで歯式をタップ。染め出しは「プラーク」のタブ。</span><span style="font-size:.76rem;color:var(--soft)">欠損の歯をそのままタップすると欠損から戻せます。</span>`;
@@ -4410,7 +4427,7 @@ function infoHTML(){
       prim:'🍼 <b>乳歯</b>：1〜5番の歯をタップで 乳歯 ⇄ 永久歯。終わったら「✓ 終わる」。'}[tm];
     if(tm==='miss'&&pe.intro){const c=ORDER.filter(x=>pe.teeth[x].missing).length;
       return `<div class="ei-pop" role="status"><div class="ip-t">🦷 まず欠損歯を登録してください</div><div>上の歯式で<b>ない歯をタップ</b>（もう一度タップで戻す）。まだ生えていない歯も欠損で。</div>`
-        +`<div class="ip-c">欠損 <b class="mono">${c}</b> 歯${pe.introMiss0?`<span>前回までの ${pe.introMiss0} 歯は登録してあります</span>`:''}</div><div class="ip-n">終わったら右の「${hasVoice(pe.type)?'🎤 声で入れる／':''}テンキーで入れる」へ。</div></div>`;}
+        +`<div class="ip-c">欠損 <b class="mono">${c}</b> 歯${pe.primDefault?'<span>7歳以下なので乳歯列にしています</span>':pe.introMiss0?`<span>前回までの ${pe.introMiss0} 歯は登録してあります</span>`:''}</div><div class="ip-n">終わったら右の「${hasVoice(pe.type)?'🎤 声で入れる／':''}テンキーで入れる」へ。</div></div>`;}
     return `<div class="ei-big">${big}</div>${foot}`;}
   if(n==null)return (pe.done
     ?'<p style="text-align:center;color:#166534;font-weight:700;margin:6px 0 0;font-size:.95rem">✅ 最後の歯まで入力しました。未入力がないか確かめて保存してください。</p><p style="text-align:center;color:var(--soft);font-size:.8rem;margin:0">直すときは歯式の歯をタップ。次の項目は右の「動揺度」「出血」へ。</p>'
@@ -5157,7 +5174,13 @@ window.APP={
     if(f==='pedoFuncNone'&&dc.data[f])dc.data.pedoFunc=[];
     dc.dirty=true;render();},
   docKind:k=>{if(dc.kind===k)return;dc.kind=k;dc.dirty=true;render();},
-  docTooth:n=>{const cur=dc.data.teeth[n]||0;dc.data.teeth[n]=canBePrimary(n)?(cur+1)%3:(cur===0?1:0);dc.dirty=true;render();},
+  docPrimary:n=>{const t=dc.data.teeth;t[n]=t[n]===2?0:2;
+    const p=store.getPatient(dc.pid);
+    if(t[n]===2){const add=eighthsFor(t,p&&p.birth);add.forEach(x=>{t[x]=1;});dc.auto8=(dc.auto8||[]).concat(add);}
+    else if(!hasPrimary(t)){(dc.auto8||[]).forEach(x=>{if(t[x]===1)t[x]=0;});dc.auto8=[];} // 押し間違いで入れた乳歯を消したら、自動で×にした8番も戻す
+    dc.dirty=true;render();},
+  docTooth:n=>{if(dc.auto8)dc.auto8=dc.auto8.filter(x=>x!==n); // 自分で直した8番は自動で戻さない
+    const cur=dc.data.teeth[n]||0;dc.data.teeth[n]=cur===0?1:0;dc.dirty=true;render();},
   docCopyTog:()=>{dc.copy=!dc.copy;render();},
   docGive:v=>{dc.giveTouched=true;if((dc.data.given!==false)===v)return;dc.data.given=v;dc.dirty=true;render();},
   docType:f=>{const d=dc.data;const cur={eisei:d.eisei!==false,kino:d.kino===true};cur[f]=!cur[f];if(!cur.eisei&&!cur.kino){toast('⚠ どちらか1つは選んでください');return;}
@@ -5446,7 +5469,8 @@ function runSelfTest(){
    eq('v19 図の印：読み込みは歯番と0〜7だけ',c.docs[0].data.marks,{16:[1,0,0,4]});
    ok('v19 図の印：紙の図に印と凡例が出る（印なしは出ない）',docArchSVG(teeth,null,mk).includes('#e8706a')&&docArchSVG(teeth,null,mk).includes('出血・腫れ')&&!docArchSVG(teeth,null,{}).includes('プラーク'));
    const hit=(m,t)=>(docArchSVG(Object.assign({},teeth,{55:0,15:2}),m,{}).match(new RegExp('APP\\.'+t,'g'))||[]).length;
-   eq('v19.2 図の押せる範囲：見るだけは0・欠損は32本＋乳歯1・印は面（欠損の歯は無し）',[hit(null,'doc'),hit('teeth','docTooth'),hit(1,'docMark'),hit(1,'docTooth')],[0,33,124,0]);
+   eq('v19.2 図の押せる範囲：見るだけは0・欠損は永久歯32本と乳歯20本・印は面（欠損の歯は無し）',[hit(null,'doc'),hit('teeth','docTooth'),hit('teeth','docPrimary'),hit(1,'docMark'),hit(1,'docTooth')],[0,32,20,124,0]);
+   {const t2=freshTeeth();ok('v19.3 乳歯がある位置の永久歯は×で描く',(docArchSVG({15:2},null,{},null).match(/stroke="#333" stroke-width="2.8"/g)||[]).length===2);}
    const a=arcAngles(200,172,16);const pt=th=>[200*Math.cos(th),172*Math.sin(th)];const gaps=a.slice(1).map((th,i)=>Math.hypot(pt(th)[0]-pt(a[i])[0],pt(th)[1]-pt(a[i])[1]));
    ok('v19.2 図の歯は弧の上に等間隔（丸が重ならない）',Math.max(...gaps)-Math.min(...gaps)<1&&Math.min(...gaps)>32,gaps.map(g=>g.toFixed(1)).join());}
   {const ke=store.exams,kd=store.docs;const t=freshTeeth();t[16].missing=true;
@@ -5465,6 +5489,11 @@ function runSelfTest(){
    ok('v19.2 薄い印は画面の図だけ（紙の図には出ない）',docArchSVG(freshTeeth(),1,{},null,{16:[1,0,0,0]}).includes('class="ghost"')&&!docArchSVG(freshTeeth(),null,{},null).includes('class="ghost"'));}
   {const kd=store.docs;store.docs=[{id:'xr1',patientId:'p002',kind:'s1i',date:'2026-10-01',data:{teeth:{},remarks:'糖尿病あり。'+XRAY_TEXT}}];
    const c=newDocData('s1c','p002');store.docs=kd;eq('v19.2 レントゲンの文は次の継続用に引き継がない（ほかの特記事項は残す）',c.remarks,'糖尿病あり。');}
+  {const t=freshTeeth();const teeth={};ORDER.forEach(n=>teeth[n]=0);teeth[55]=0;teeth[15]=2;
+   const kid='2018-04-01',adult='1980-04-01';
+   eq('v19.3 乳歯がある子どもは親知らず4本を×・大人は変えない・乳歯なしも変えない',[eighthsFor(teeth,kid).join(),eighthsFor(teeth,adult).length,eighthsFor(Object.assign({},teeth,{15:0}),kid).length],['18,28,38,48',0,0]);}
+  {const y=new Date().getFullYear();eq('v19.3 乳歯列にする年齢は7歳以下',[isPrimAge((y-7)+'-01-01'),isPrimAge((y-9)+'-01-01'),isPrimAge('')],[true,false,false]);}
+  {const t=primaryDentition();eq('v19.3 乳歯列：乳歯20本・6〜8番は×',[ORDER.filter(n=>t[n]===2).length,ORDER.filter(n=>t[n]===1).length,docPresent(t)],[20,12,20]);}
   renderSelfTest(T);
   // 端末の保存場所（IndexedDB）に書けて読めるか：本物のデータとは別の一時DBで確かめて消す（iPad の Safari で開いたときの点検用）
   selfTestIDB().then(r=>{if(r){T.push(r);renderSelfTest(T);}}).catch(()=>{});
