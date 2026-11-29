@@ -424,7 +424,7 @@
     body{background:#fff;}
   }
 </style>
-<style id="pgstyle">@media print{@page{size:A4 landscape;margin:10mm;}}</style>
+<style id="pgstyle">@media print{@page{size:257mm 182mm;margin:7mm;}}</style>
 <script>
 /* VAULT-CLIENT:BEGIN v1 ─ 院内保管庫クライアント
    正本: Ai/院内保管庫/client/vault-client.js（アプリ側は直接直さず tools/inline_vault_client.py で差し替える）
@@ -1737,9 +1737,10 @@ const store={
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.19.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.19.1';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.19.1','歯周検査の結果の紙も B5（横）になりました。印刷の画面で用紙が B5 になっているか確かめてください'],
   ['0.19.0','歯管・実地指導の紙は B5 になりました。歯管・衛生実地指導の図に、指でプラーク・歯石・出血の場所を付けられるようになりました（紙にもそのまま出ます・PCRも自動）。口腔機能管理アプリの評価で低下症・発達不全症に該当する方には「口腔機能実地指導」も出て、指導した練習が自動で入ります（同じ日の衛生実地指導と紙は1枚）。患者ページの一番上に「今月の管理」（歯管・衛生実地指導）。検査をしない日もここから記録。紙を渡すか「記録だけ」かを選べ、衛生実地指導は前回紙を渡した月を数えて、渡す月を知らせます。指導の内容は前回から引き継ぎ、時刻は「今」ボタンで入ります'],
   ['0.18.6','初診の方：カルテ番号で名簿に見つからないときは、Mac mini が今日の予約を取り直して（1分ほど）もう一度聞きます。どこでもアポの予約にカルテ番号を入れておけば、ボタンを押さなくても名前が出ます'],
   ['0.18.5','音声（4回目の声の試験・ピンマイクから）：「まえ」「まい」＝前・「ジュー」＝10・「なーなー」＝7・「ひょん」＝4・「逆逆上上」（に に さん さん）＝2 2 3 3'],
@@ -2732,8 +2733,10 @@ function buildPrint(patient,ex){
     <div class="pfoot">出力日 ${ymdJP(ymdToday())}${ver}　・　歯周検査アプリ v${APP_VERSION}（本紙は診療録綴じ込み用）</div>`;
 }
 function printExam(patient,ex){
-  startPrint(buildPrint(patient,ex),'歯周検査_'+((patient?patient.name:'').replace(/\s/g,'')||'患者')+'_'+ex.date,'@media print{@page{size:A4 landscape;margin:10mm;}}');
+  startPrint(`<div class="psheet">${buildPrint(patient,ex)}</div>`,'歯周検査_'+((patient?patient.name:'').replace(/\s/g,'')||'患者')+'_'+ex.date,EXAM_PAGE_CSS);
 }
+// 検査の紙は B5 横（院長 2026-11-29）。割り付けは幅277mmのまま 0.875 倍＝印刷できる幅243mm
+const EXAM_PAGE_CSS='@media print{@page{size:257mm 182mm;margin:7mm;}#print-area .psheet{width:277mm;zoom:.875;}}';
 
 // ───────── 文書（治療のお知らせ＝様式1初回/継続・口腔衛生管理＝様式3） ─────────
 // 宮崎県歯科医師会作成の複写式用紙（R6）を再現。歯周検査データから自動入力し、
