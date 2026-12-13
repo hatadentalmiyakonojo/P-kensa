@@ -161,6 +161,7 @@
   .fseg button.on{background:#0f766e;color:#fff;}
   .fseg button.on.bad{background:#dc2626;}
   .dotb.prevbop{background:transparent;border:1.5px solid #fca5a5;box-sizing:border-box;}
+  .prevmob{color:#8a96a3;font-weight:700;font-style:italic;}
   .tooth .chg{position:absolute;top:1px;right:1px;width:15px;height:15px;border-radius:50%;background:var(--amber);color:#fff;font-size:.55rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
 
   /* editor */
@@ -1782,21 +1783,24 @@ function toothChanged(c,b,o){if(!b||!c)return false;const nb=!!(o&&o.noBop);
   // 深さ未入力の部位の出血だけ変えた場合も「変」（noBop のときは除く）
   if(c.ppd6||b.ppd6||c.bop6||b.bop6){const a=c.ppd6||[],d=b.ppd6||[],ba=c.bop6||[],bd=b.bop6||[];
     for(let i=0;i<6;i++){if((a[i]==null?null:a[i])!==(d[i]==null?null:d[i]))return true;if(!nb&&!!ba[i]!==!!bd[i])return true;}
-    return (c.mobility||0)!==(b.mobility||0)||!!c.missing!==!!b.missing||!!c.primary!==!!b.primary;}
+    return mobChanged(c,b)||!!c.missing!==!!b.missing||!!c.primary!==!!b.primary;}
   // 動揺度の「未入力」と「0」は変化とみなさない（前回未入力→今回0で全歯に「変」が付くのを防ぐ）
-  return c.ppd!==b.ppd||(c.mobility||0)!==(b.mobility||0)||(!nb&&(!!c.bop!==!!b.bop||!!c.pus!==!!b.pus))||!!c.missing!==!!b.missing||!!c.primary!==!!b.primary;}
+  return c.ppd!==b.ppd||mobChanged(c,b)||(!nb&&(!!c.bop!==!!b.bop||!!c.pus!==!!b.pus))||!!c.missing!==!!b.missing||!!c.primary!==!!b.primary;}
+// 動揺度：今回まだ入れていない歯は「変」にしない（v0.24.0 から新しい検査は動揺度が空から始まる）。未入力と0は同じに扱う
+const mobChanged=(c,b)=>c.mobility!=null&&(c.mobility||0)!==(b.mobility||0);
 const NOBOP={noBop:true};
 // 新しい検査の初期値用：出血・排膿はその日のプロービングの所見なので前回から持ち越さない
 function stripBop(t){const o=clone(t);ORDER.forEach(n=>{const x=o[n];if(!x)return;x.bop=false;x.pus=false;if(x.bop6)x.bop6=null;x.plq=null;});return o;} // プラークも毎回その日の所見
 // 保存前に知らせる「未入力」の洗い出し（保存は止めない）
-function examGaps(t,type){const out={noPpd:[],partial:[],bopOnly:[],noMob:true,usable:0};
+function examGaps(t,type){const out={noPpd:[],partial:[],bopOnly:[],noMob:true,mobMissing:[],usable:0};
   ORDER.forEach(n=>{const x=t[n];if(!x||x.missing||x.primary)return;out.usable++;
-    if(x.mobility!=null)out.noMob=false;
+    if(x.mobility!=null)out.noMob=false;else out.mobMissing.push(n);
     if(type==='precision'){const v=x.ppd6||[];const got=[0,1,2,3,4,5].filter(i=>v[i]!=null).length;
       if(got===0)out.noPpd.push(n);else if(got<6)out.partial.push(n);
       if(x.bop6&&x.bop6.some((b,i)=>b&&v[i]==null))out.bopOnly.push(n);}
     else{if(x.ppd==null){out.noPpd.push(n);if(x.bop||x.pus)out.bopOnly.push(n);}}});
   if(!out.usable)out.noMob=false;
+  if(out.noMob||type==='mixed')out.mobMissing=[];
   return out;}
 function examStats(t,type){let mTeeth=0,bopPos=0,bopTot=0,deep=0,pusCnt=0;
   ORDER.forEach(n=>{const x=t[n];if(!x||x.missing||x.primary)return;
@@ -1926,9 +1930,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.23.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.24.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.24.0','新しい検査では、動揺度を前回の値から始めず空にしました。前回動いていた歯は、マスに前回の動揺度を薄く出します。今日動いている歯だけ入れて「残りは全部0」を押してください。前回動いていた歯も0にするときは、その歯を確かめてから0にします。動揺度の入っていない歯が残っていれば、保存の前に知らせます'],
   ['0.23.0','歯管・実地指導の図は、指でなぞると通った面にまとめてプラーク・歯石・出血腫れが付くようにしました。印のある面からなぞり始めると、通った面の印が外れます。テンキーの右に「検査終了して保存」を置き、動揺度は0〜3の大きなボタンと「残りは全部0」の並びにしました'],
   ['0.22.0','テンキーの「欠損」を押すと次の歯へ進むようにしました。出血率などの数と印の見方は、歯式の上の列にまとめました。音声入力のボタンは右の端の小さいマイクにして、詳しい設定はたたんであります'],
   ['0.21.0','記録は、記録した日の終わりに確定するようにしました。確定した後の直しは理由と直した人を残し、消すかわりに「取り消し」にします（取り消した記録は患者ページから見られます）。共有している iPad は、バックアップの画面で院外の控えの日付が見られます'],
@@ -4385,7 +4390,8 @@ function renderPerio(pid,examId,newType){
   let teeth,primDefault=false;const reflected=[];
   if(fixed)teeth=clone(fixed.teeth);
   else if(baseline){
-    teeth=stripBop(baseline); // 出血・排膿は空から（その日の所見）。深さ・動揺度・欠損は前回値
+    teeth=stripBop(baseline); // 出血・排膿は空から（その日の所見）。深さ・欠損は前回値
+    ORDER.forEach(n=>{if(teeth[n])teeth[n].mobility=null;}); // v0.24.0 動揺度も空から（前回の値はマスに薄く出すだけ＝前回の値のまま残って今日確かめたように見えるのを防ぐ）
     // 基準にした検査より新しい別の種別の検査で欠損になった歯を反映（抜いた歯の古い値が戻らないように）
     pb.newer.forEach(e=>ORDER.forEach(n=>{const x=e.teeth[n];
       if(x&&x.missing&&!teeth[n].missing){clearForMissing(teeth[n]);teeth[n].missing=true;reflected.push(n);}}));
@@ -4486,7 +4492,7 @@ function sumHTML(){
     :v('s-bop',pe.type==='precision'?'出血率(部位)':'出血率')+v('s-deep',pe.type==='precision'?'4mm以上(部位)':'4mm以上')+v('s-pus','排膿','pus')+v('s-rec','記録');
   const leg=mixed?'<span>マス：歯番（乳歯 A〜E・紫）</span><span>—＝欠損</span><br><span>大きな数字＝プラークの面の数</span><span>·＝未記録</span>'
     :`${sw('ok','1–3')}${sw('warn','4–5')}${sw('bad','6+')}<span><i class="lg-bop"></i>出血</span>${pe.type==='precision'?'':'<span><i class="lg-pus"></i>排膿</span>'}<br>`
-      +`<span><b class="chglg">変</b>前回と違う</span><span><b class="prvlg">前</b>前回値のまま</span>${pe.cmpBase&&!pe.examId?'<span><i class="dotb prevbop"></i>前回の出血</span>':''}`;
+      +`<span><b class="chglg">変</b>前回と違う</span><span><b class="prvlg">前</b>前回値のまま</span>${pe.cmpBase&&!pe.examId?'<span><i class="dotb prevbop"></i>前回の出血</span>'+(pe.type!=='mixed'&&ORDER.some(n=>{const b=pe.baseline&&pe.baseline[n];return b&&!b.missing&&b.mobility>0;})?'<span><b class="prevmob">2</b>前回の動揺</span>':''):''}`;
   return `<div class="pe-sum"><div class="sumv">${nums}</div><div class="sumleg">${leg}</div></div>`;
 }
 function vtabsHTML(){return `<div class="vtabs" role="tablist"><button id="tab-chart" onclick="APP.setView('chart')">🦷 ${pe.type==='mixed'?'歯式・所見':'歯式・深さ'}</button><button id="tab-plq" onclick="APP.setView('plaque')">プラーク <span id="tab-pcr" class="mono"></span></button></div>`;}
@@ -4614,7 +4620,8 @@ function toothHTML(n){
   const faint='<span style="color:#d3dae2">·</span>';
   const bop6any=t.bop6&&t.bop6.some(Boolean);
   const bopCell=!usable?faint:((t.bop||bop6any)?'<span class="dotb bop"></span>':(t.pus?'<span class="pusmk">排</span>':(prevBop?'<span class="dotb prevbop" title="前回の出血（参考）"></span>':faint)));
-  const mobCell=!usable?faint:(t.mobility>0?'<b>'+t.mobility+'</b>':(t.mobility===0?'<span style="color:#475569">0</span>':faint));
+  const prevMob=!pe.carriedIn&&!pe.examId&&pb&&!pb.missing&&!pb.primary&&pb.mobility>0?pb.mobility:0;
+  const mobCell=!usable?faint:(t.mobility>0?'<b>'+t.mobility+'</b>':(t.mobility===0?'<span style="color:#475569">0</span>':(prevMob?`<span class="prevmob" title="前回の動揺度（参考）">${prevMob}</span>`:faint)));
   const al=`${toothDisp(n,t)} ${regionNameT(n,t)}${t.missing?' 欠損':pe.type==='mixed'?(pq==null?' プラーク未記録':' プラーク'+pq+'面'):(prim?' 乳歯':(mx==null?' 深さ未入力':' 深さ'+mx))}${usable&&(t.bop||bop6any)?' 出血あり':''}${usable&&t.pus?' 排膿あり':''}${usable&&t.mobility!=null&&pe.type!=='mixed'?' 動揺'+t.mobility:''}${carried?' 前回値のまま':''}${changed?' 前回から変化':''}`;
   return `<button class="tooth" aria-label="${esc(al)}" aria-pressed="${pe.sel===n}" style="background:${bg};box-shadow:${sh}${prim?';border-color:#a78bfa':''}" onclick="APP.selTooth(${n})">
     ${changed?'<span class="chg">変</span>':''}${carried?'<span class="prv">前</span>':''}<span class="tn" style="${prim?'color:#7c3aed;font-weight:700':''}">${toothDisp(n,t)}</span>
@@ -4657,6 +4664,8 @@ function siteStripHTML(t){
       </button>`;}).join('')}
   </div>`).join('');
 }
+// 前回の検査で動揺度が1以上だった歯（「残りは全部0」の前に確かめる）
+const prevMobileIn=list=>pe.examId||pe.carriedIn?[]:list.filter(n=>{const b=pe.baseline&&pe.baseline[n];return b&&!b.missing&&!b.primary&&b.mobility>0;});
 const mobRestCount=()=>ORDER.filter(x=>{const y=pe.teeth[x];return !y.missing&&!y.primary&&y.mobility==null;}).length;
 // 操作盤の左＝今の歯（歯番・名前・この歯の値・前回値・直前に入れた歯）。モードの説明もここ
 function infoHTML(){
@@ -4782,6 +4791,7 @@ function gapConfirm(){if(!pe||pe.readOnly)return true;
   if(g.partial.length)L.push(`・6部位のうち一部だけ入力 ${g.partial.length}歯（${nm(g.partial)}）`);
   if(g.bopOnly.length)L.push(`・深さが無いのに出血・排膿だけ付いた歯 ${g.bopOnly.length}歯（BOP率に入りません）`);
   if(g.noMob)L.push('・動揺度が1歯も入っていません（「動揺度：残りを全部0」で一括入力できます）');
+  else if(g.mobMissing&&g.mobMissing.length)L.push(`・動揺度未入力 ${g.mobMissing.length}歯（${nm(g.mobMissing)}）（「残りは全部 0」で入れられます）`);
   if(hasPlaque(pe.type)){const r=pcrOf(pe.teeth,pe.type);if(!r.rec)L.push('・プラークチャートが入っていません（精密検査・P混検の算定要件）');else if(r.rec<r.present)L.push(`・プラークチャート未記録 ${r.present-r.rec}歯（「未記録の歯はすべて『なし』」で一括入力できます）`);}
   if(pe.type==='mixed'){const miss=FINDINGS.filter(([k])=>!pe.findings[k]).map(([,l])=>l);if(miss.length)L.push('・口全体の所見が未入力：'+miss.join('・'));}
   if(measuresPpd(pe.type)){const has=f=>ORDER.some(n=>{const x=pe.teeth[n];return x&&!x.missing&&!x.primary&&f(x);});
@@ -5315,11 +5325,12 @@ window.APP={
   togMiss:()=>{if(pe.readOnly||pe.sel==null)return;const n=pe.sel;mut(()=>{const t=pe.teeth[n];touchT(n,'ppd');t.missing=!t.missing;if(t.missing)clearForMissing(t);});
     const miss=pe.teeth[n].missing;if(miss)pe.lastEntry={n,text:'欠損'};afterChange(n);if(pe.type==='precision')refreshPlaque();if(miss&&pe.auto)APP.advance(1,true);},
   revert:()=>{if(pe.sel==null)return;mut(()=>{const b=pe.cmpBase&&pe.cmpBase[pe.sel],t=pe.teeth[pe.sel];if(!b)return;
-      t.ppd=b.ppd;t.ppd6=b.ppd6?b.ppd6.slice():null;t.mobility=b.mobility;t.missing=!!b.missing;t.primary=!!b.primary;if(t.missing)clearForMissing(t);touchT(pe.sel,'ppd');touchAllSites(pe.sel);});afterChange(pe.sel);},
+      t.ppd=b.ppd;t.ppd6=b.ppd6?b.ppd6.slice():null;t.mobility=b.mobility;t.missing=!!b.missing;t.primary=!!b.primary;if(t.missing)clearForMissing(t);touchT(pe.sel,'ppd');touchT(pe.sel,'mob');touchAllSites(pe.sel);});afterChange(pe.sel);},
   // 1本ずつ出血を付ける（精密：直前の歯の部位）
   togBopAt:(n,i)=>{if(pe.readOnly)return;const t0=pe.teeth[n];if(!t0||t0.missing||t0.primary)return;mut(()=>{const t=pe.teeth[n];if(!t||t.missing)return;if(!t.bop6)t.bop6=[false,false,false,false,false,false];t.bop6[i]=!t.bop6[i];touchT(n,'bop');});afterChange(n);},
   // 動揺度が未入力の歯をまとめて0に（未入力と0を書き分けるため、0ははっきり入れる）
   mobRestZero:()=>{if(pe.readOnly)return;const list=ORDER.filter(n=>{const x=pe.teeth[n];return !x.missing&&!x.primary&&x.mobility==null;});if(!list.length)return;
+    {const was=prevMobileIn(list);if(was.length&&!confirm('前回 動揺があった歯も 0 になります：\n'+was.map(n=>'・'+regionName(n)+'（前回 '+pe.baseline[n].mobility+'度）').join('\n')+'\n\n今日は動いていないことを確かめましたか？（「キャンセル」で戻って、動いている歯の動揺度を先に入れてください）'))return;}
     pushHist();list.forEach(n=>{pe.teeth[n].mobility=0;touchT(n,'mob');});pe.dirty=true;refreshSaveBtn();refreshArch();updateStats();refreshMissBar();renderEditor();toast('動揺度 '+list.length+'歯を0にしました');},
   // 前回値のままの歯を「今回確認した（前回と同じ）」とする
   confirmCarried:()=>{if(pe.readOnly)return;const list=carriedList();if(!list.length)return;pushHist();list.forEach(n=>{touchT(n,'ppd');touchAllSites(n);});pe.dirty=true;refreshSaveBtn();refreshArch();updateStats();renderEditor();toast(list.length+'歯を「前回と同じ（確認済み）」にしました');},
@@ -5685,6 +5696,9 @@ function runSelfTest(){
    eq('未入力の洗い出し（深さなし・出血だけ・動揺なし）',{noPpd:31,bopOnly:[17],noMob:true},{noPpd:g.noPpd.length,bopOnly:g.bopOnly,noMob:g.noMob});
    const p=freshTeeth();p[18].ppd6=[3,3,3,null,null,null];eq('精密：6部位のうち一部だけ',[18],examGaps(p,'precision').partial);}
   eq('同じ日付は後から作った方が新しい',['b','a','c'],byDateDesc([{id:'c',date:'2026-01-01'},{id:'a',date:'2026-09-01'},{id:'b',date:'2026-09-01'}]).map(x=>x.id));
+  ok('v0.24 動揺度：今回まだ入れていない歯は「変」にしない・入れて前回と違えば「変」',!toothChanged({ppd:3,mobility:null,bop:false,pus:false,missing:false},{ppd:3,mobility:2,bop:false,pus:false,missing:false})&&toothChanged({ppd:3,mobility:0,bop:false,pus:false,missing:false},{ppd:3,mobility:2,bop:false,pus:false,missing:false})&&toothChanged({ppd:3,mobility:1,bop:false,pus:false,missing:false},{ppd:3,mobility:null,bop:false,pus:false,missing:false}));
+  {const t=freshTeeth();t[18].missing=true;t[16].mobility=2;t[15].mobility=0;const g=examGaps(t,'basic');const t2=freshTeeth();
+   ok('v0.24 保存前の確認：動揺度の入っていない歯を数える（1歯も無いときは今までの知らせだけ）',!g.noMob&&g.mobMissing.length===ORDER.length-3&&!g.mobMissing.includes(18)&&!g.mobMissing.includes(16)&&examGaps(t2,'basic').noMob&&examGaps(t2,'basic').mobMissing.length===0);}
   ok('動揺度 未入力→0 は「変」にしない',!toothChanged({ppd:3,mobility:0,bop:false,pus:false,missing:false},{ppd:3,mobility:null,bop:false,pus:false,missing:false}));
   ok('会話の混入は入れない（もう一回／次回は3か月後です／抜歯した方が…）',['もう一回','次回は3か月後です','抜歯した方がいいかもしれません','きれいですね','右上4は5くらい'].every(x=>vInterpret(x,'ppd').bad));
   ok('正式な言い方は通す（右上5へ／出血モード／文末の「ね」）',['右上5へ','BOPモード','右上4は5ですね','BOPプラス左上7と6と5','一つ戻す','右上6 BOP'].every(x=>!vInterpret(x,'ppd').bad));
