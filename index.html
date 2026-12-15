@@ -230,6 +230,8 @@
   #pdf-cover .pdfbox .pmain,#pdf-cover .pdfbox .psub{display:block;width:100%;box-sizing:border-box;min-height:50px;border-radius:12px;font-weight:700;font-size:.98rem;cursor:pointer;margin-bottom:8px;text-decoration:none;line-height:50px;}
   #pdf-cover .pdfbox .pmain{border:0;background:var(--blue);color:#fff;}
   #pdf-cover .pdfbox .psub{border:1px solid var(--line);background:#f1f5f9;color:#1f2937;}
+  #pdf-cover .pdfbox .pmore{margin:4px 0 0;}
+  #pdf-cover .pdfbox .pmore summary{cursor:pointer;color:var(--soft);font-size:.82rem;min-height:44px;line-height:44px;text-align:center;}
   #pdf-cover .pdfbox .pnote{text-align:left;font-size:.78rem;line-height:1.6;margin:6px 0 4px;}
   #pdf-cover .pdfbox .pclose{border:0;background:none;color:var(--soft);min-height:44px;width:100%;cursor:pointer;font-size:.9rem;}
   #print-hint{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center;background:#fffbeb;border:1px solid #f59e0b;color:#78350f;border-radius:14px;padding:10px 12px;font-size:.84rem;box-shadow:0 4px 18px #0002;}
@@ -1979,9 +1981,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.26.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.27.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.27.0','Mac mini から印刷できるようにしました。Mac mini で印刷の設定が済むと、印刷のボタンが「🖨 印刷する」になり、押すと Mac mini のプリンターから紙が出ます（iPad からプリンターへ直接送りません）。Mac mini に届かないときは、今までの「プリント・保存の画面」を出します。様子は「バックアップ・データ管理」の「Mac mini から印刷」で見られます'],
   ['0.26.0','印刷は「PDFにして印刷」が基本になりました（検査の紙・歯管・実地指導）。PDF ができたら「プリント・保存の画面を開く」→「プリント」を選びます。同じ日の歯管と実地指導は「まとめてPDF」で1つにできます。今までの印刷は「そのまま印刷」に残しています'],
   ['0.25.1','実地指導のコメントの文を1つ直しました（フッ素入りの歯みがき粉を使いましょう）'],
   ['0.25.0','印刷の画面が出ないときのために「PDFにする」を付けました（検査の紙・歯管・実地指導）。できた PDF は「プリント・保存の画面を開く」から印刷します。実地指導は、終了の時刻に「開始＋15分」ボタン、紙に出るコメントの選択肢（フロスの頻度 など）を足しました。口腔機能アプリで口腔機能低下症・口腔機能発達不全症の診断が付いている方は、歯管の「口腔機能の問題」と実地指導の「指導内容」に、その項目が最初から入ります。同じ日の歯管と実地指導は「まとめて印刷」できます。歯管の継続用は、プラークを測っていない月に前回の「プラーク・歯石の付着状況」が最初から入ります（今日の状態に直してください）'],
@@ -2469,6 +2472,7 @@ const HELP=[
  ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「✏️ 編集する」。直して保存すると紙に「第2版」と出ます。</p>
   <p class="hp">検査をしない日も、患者ページの一番上「今月の管理」から <b>📄 治療のお知らせ</b>（歯管・様式1）と <b>🪥 指導を記録</b>（衛生実地指導・様式3）を作れます。内容は直近の検査と前回の記録から自動で入ります。<b>空欄の項目</b>は確かめて入れてください。</p>
   <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「📄 PDFにして印刷」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめてPDF」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。「保存だけ」にした記録は「紙は未印刷」と出て、渡した回数に数えません。</p>
+  <p class="hp"><b>Mac mini から印刷</b>：Mac mini で印刷の設定が済んでいると、ボタンが「🖨 印刷する」「🖨 まとめて印刷」に変わり、押すだけで Mac mini のプリンターから紙が出ます（「プリント・保存の画面」は出ません）。3分たっても出ないときは Mac mini が取り消して知らせます。Mac mini に届かないときは「📤 この端末から印刷・保存する」で今までどおり印刷できます。使えるかどうかは「バックアップ・データ管理」の「🖨 Mac mini から印刷」で分かります。</p>
   <p class="hp"><b>歯式の図</b>：上のボタンで「欠損・乳歯／プラーク／歯石／出血・腫れ」を選んでから図をタップします。印は丸の面ごと（外側が頬側）で、もう一度で消えます。紙の図にそのまま出るので、手で書き込む必要はありません。同じ日の精密検査・P混検のプラークと、同じ日に歯管・衛生実地で付けた印は写ります。前回の印は薄く出るので、変わっていなければ「前回の印を使う」を押します（薄い印は紙に出ません）。</p>
   <p class="hp"><b>口腔機能実地指導</b>は、口腔機能管理アプリの最新の評価が診断基準を満たす方に自動で出ます（同じカルテ番号・Mac mini で記録を共有しているとき）。指導の画面には評価に合った練習が入るので、今日指導したものに直してください。患者ごとに「対象から外す」「対象にする」ができます。</p>`],
  ['backup','バックアップ（大切）',`<p class="hp">Mac mini の院内保管庫を設定した iPad は、保存するたびに Mac mini へ自動で控えが送られます（画面の上に「🖥 保管 時刻」）。この iPad では JSON の書き出しはふだん要りません。Mac mini に1日以上届かないとホームに知らせが出ます。</p>
@@ -2697,32 +2701,136 @@ function pdfRender(){try{let c=document.getElementById('pdf-cover');
   if(!c||!c.parentNode){c=document.createElement('div');c.id='pdf-cover';c.setAttribute('data-pdf-cover','1');document.body.appendChild(c);}
   const s=pdfState;let h='';
   if(s.st==='making')h=`<h3>PDFを作っています…</h3><p>${s.all?s.done+' / '+s.all+' ページ':'用紙を準備しています'}</p><button class="pclose" id="pdf-cancel" onclick="APP.pdfClose()">やめる</button>`;
+  else if(s.st==='ready'&&s.mp)h=mpCoverHTML(s);
   else if(s.st==='ready')h=`<h3>PDFができました</h3><p>${s.pages}ページ・${esc(s.label)}</p>
     ${pdfCanShare(s.file)?'<button class="pmain" id="pdf-share" onclick="APP.pdfShare()">📤 プリント・保存の画面を開く</button>':''}
     <a class="psub" id="pdf-open" href="${s.url}" download="${esc(s.name)}" target="_blank" rel="noopener">📄 PDFを開く</a>
     ${s.shareErr?`<p style="color:var(--bad)">${esc(s.shareErr)}</p>`:''}
     <p class="pnote">印刷は、開いた画面で<b>「プリント」</b>を選びます。用紙は <b>${esc(s.label)}</b> です。iPad に残すときは<b>「"ファイル"に保存」</b>。</p>`;
   else h=`<h3 style="color:var(--bad)">PDFを作れませんでした</h3><p style="word-break:break-all">${esc(s.msg||'')}</p>`;
-  if(s.st!=='making')h+='<button class="pclose" onclick="APP.pdfClose()">閉じる</button>';
+  if(s.st!=='making'&&!(s.mp&&/^(sending|sent|done)$/.test(s.mp.st)))h+='<button class="pclose" onclick="APP.pdfClose()">閉じる</button>';
   c.innerHTML='<div class="pdfbox" id="pdf-modal" role="dialog" aria-label="PDF">'+h+'</div>';}catch(_){}}
 let pdfBusy=false,pdfRun=0; // pdfBusy＝画像にする処理が動いている／pdfRun＝「やめる」を押したら進める（終わっても結果を出さない）
 // いま PDF を始められるか（始められないのに「渡した」印だけ保存しないように、印を付ける前に呼ぶ）
 function pdfFree(){if(pdfState&&pdfState.st==='making')return false;
   if(pdfBusy){toast('⚠ 前のPDFの片づけが終わっていません。少し待ってから押してください');return false;}return true;}
+// ───────── v0.27 Mac mini から印刷（院長 2026-12-15）─────────
+// iPad からプリンターへ直接送る印刷（AirPrint）が安定しないので、できた PDF を院内保管庫（Mac mini）へ送り、Mac mini のプリンターから出す。
+// 使えるか（MP.ready）は Mac mini に聞いて覚える（localStorage perio_miniprint＝プリンターの名前だけ・患者さんの情報は入れない）。
+// 使えるときは主のボタンが「印刷する」になり、PDF ができたらそのまま送る。届かない・断られたときは、今までの「プリント・保存の画面」を出す。
+const MP={ready:null,printer:'',why:'',busy:false,reach:null};let MP_WATCH_MS=240000;
+try{const c=JSON.parse(localStorage.getItem('perio_miniprint')||'null');if(c&&typeof c==='object'){MP.ready=c.ready===true;MP.printer=String(c.printer||'');MP.why=String(c.why||'');}}catch(_){}
+const mpOff=()=>{try{return localStorage.getItem('perio_miniprint_off')==='1';}catch(_){return false;}};
+function mpOn(){return MP.ready===true&&!mpOff()&&!!rsCfg();}
+const mpL=(mini,other)=>mpOn()?mini:other; // ボタンの名前（Mac mini から印刷できるとき／できないとき）
+// Mac mini へ聞く。返事の中身を読み終わるまでを ms で打ち切る（途中で止まった返事で待ち続けない）。返すのは {status,j}
+async function mpCall(path,opt,ms){const c=rsCfg();const ctl=typeof AbortController!=='undefined'?new AbortController():null;const t=setTimeout(()=>{try{ctl&&ctl.abort();}catch(_){}},ms||8000);
+  try{const r=await fetch(c.url.replace(/\/+$/,'')+path,Object.assign({cache:'no-store',signal:ctl?ctl.signal:undefined},opt,{headers:Object.assign({'Authorization':'Bearer '+c.token},opt&&opt.headers)}));
+    let j=null;try{j=await r.json();}catch(e){if(e&&e.name==='AbortError')throw e;}
+    return {status:r.status,j:j&&typeof j==='object'?j:{}};}
+  finally{clearTimeout(t);}}
+// Mac mini に「印刷できますか」と聞く。届かないとき（MP.reach=false）は前に覚えた答えのまま（印刷のときにまた試す）
+async function mpProbe(){if(!rsCfg()||MP.busy)return MP.ready;MP.busy=true;
+  try{const {status,j}=await mpCall('/v1/print',{method:'GET'},8000);MP.reach=true;
+    if(status===200&&j.ok){MP.ready=j.ready===true;MP.printer=String(j.printer||'').slice(0,60);MP.why=j.ready?'':String(j.why||'').slice(0,120);}
+    else if(status===404){MP.ready=false;MP.why='Mac mini の保管庫が前の版です（入れ直すと使えます）';}
+    else if(status===401){MP.ready=false;MP.why=String(j.error||'合言葉が違います').slice(0,120);}
+    else{MP.reach=false;return MP.ready;}
+    try{localStorage.setItem('perio_miniprint',JSON.stringify({ready:MP.ready,printer:MP.printer,why:MP.why}));}catch(_){}
+  }catch(_){MP.reach=false;}
+  finally{MP.busy=false;}
+  return MP.ready;}
+// 送り番号：返事が届かなかったとき、Mac mini が同じ印刷だと分かって二重に刷らないための番号（患者さんの情報は入らない）
+function mpRid(){const a=new Uint8Array(12);try{crypto.getRandomValues(a);}catch(_){for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);}return [...a].map(x=>(x<16?'0':'')+x.toString(16)).join('');}
+// できた PDF を Mac mini へ送る。受け取ってプリンターへ渡せたら true
+async function mpSend(s){
+  if(!rsCfg()){s.mp={st:'fail',msg:'院内保管庫（Mac mini）の設定がありません。'};if(pdfState===s)pdfRender();return false;}
+  if(!s.rid)s.rid=mpRid(); // 送れなかったあとの送り直しは同じ番号・「もう一度印刷」は新しい番号（mpAgain）
+  s.mp={st:'sending'};if(pdfState===s)pdfRender();let res;
+  const sent=j=>({st:'sent',job:String(j.job),printer:String(j.printer||MP.printer||'').slice(0,60),waited:0,note:'',t0:Date.now()});
+  try{const {status,j}=await mpCall('/v1/print/perio/'+(s.paper==='b5l'?'b5l':'b5')+'?rid='+s.rid,{method:'PUT',headers:{'Content-Type':'application/pdf'},body:s.blob},45000);
+    if(status===200&&j.ok&&j.job)res=sent(j);
+    else{res={st:'fail',msg:String(j.error||('Mac mini が受け付けませんでした（'+status+'）')).slice(0,200)};if(status===404||status===503||status===401)mpProbe();}
+  }catch(_){
+    // 返事が届かなかった：Mac mini が受け取っていたかを送り番号で聞く。受け取っていれば、そのまま続ける（刷り直さない・印も外さない）
+    let got=null;try{const q=await mpCall('/v1/print/rid/'+s.rid,{method:'GET'},8000);if(q.status===200&&q.j.ok&&q.j.job)got=q.j;else if(q.status===404)got=false;}catch(_){}
+    res=got?sent(got):{st:'fail',msg:got===false?'Mac mini へ送る途中で切れました。もう一度送ってください。':'Mac mini に届きませんでした。Wi-Fi がつながっているか確かめてください。'};}
+  s.mp=res;if(pdfState===s)pdfRender();
+  if(res.st==='sent'){mpWatch(s);return true;}return false;}
+// 送ったあと、プリンターから出たかを Mac mini に聞く（約4分。覆いを閉じても続ける）。出ないまま3分たつと Mac mini が取り消す
+async function mpWatch(s){const m=s.mp,t0=Date.now();const live=()=>s.mp===m&&m.st==='sent';const show=()=>{if(pdfState===s)pdfRender();};
+  const key=()=>m.st+'|'+m.note+'|'+(m.waited>=15);
+  while(Date.now()-t0<MP_WATCH_MS){await new Promise(r=>setTimeout(r,Date.now()-t0<8000?1500:3000));
+    if(!live())return;const k0=key();
+    m.waited=Math.max(m.waited,Math.floor((Date.now()-m.t0)/1000)); // Mac mini に聞けない間も、待った時間は進める
+    try{const {status,j}=await mpCall('/v1/print/job/'+encodeURIComponent(m.job),{method:'GET'},8000);
+      if(!live())return;
+      if(status===200&&j.ok){m.note=j.enabled===false?'プリンターが止まっています':String(j.text||'').slice(0,120);m.waited=Math.max(m.waited,+j.waited||0);
+        if(j.state==='done'){m.st='done';s.got=true;}
+        if(j.state==='cancelled'){m.st='cancelled';mpLost(s);}}
+      else if(status===404)m.st='unknown'; // Mac mini がこの印刷を覚えていない
+    }catch(_){}
+    if(key()!==k0)show();
+    if(m.st!=='sent')return;}
+  if(live()){m.st='unknown';show();}}
+// 「渡した・印刷した」印（s.undo/s.redo は pdfUnmarkOnFail が用意する）。s.got＝紙が出たと分かっている（Mac mini から出た・この端末から出した）
+// 紙が出なかった（取り消した）ときは印を外す。ただし、もう出たと分かっている紙の印は外さない（2部目だけ取り消した・この端末から出したあと）
+function mpUnmark(s){if(s&&!s.got&&s.undo&&s.marked){s.marked=false;s.undo();}}
+function mpRemark(s){if(s&&s.redo&&s.marked===false){s.marked=true;s.redo();}}
+function mpGot(s){if(!s||!s.mp)return;s.got=true;mpRemark(s);}
+// Mac mini が印刷を取り消した：印を外し、覆いを閉じたあとなら、もう一度開いて知らせる（紙が出たと思ったままにしない）
+function mpLost(s){const had=!s.got;mpUnmark(s);if(pdfState===s||!had)return;
+  if(pdfState===null){try{s.url=URL.createObjectURL(s.blob);}catch(_){}s.late=true;pdfSet(s);}
+  else toast('⚠ さきほどの印刷は出ませんでした（Mac mini が取り消しました）');}
+function mpCoverHTML(s){const m=s.mp;
+  const fb=`${pdfCanShare(s.file)?'<button class="psub" id="pdf-share" onclick="APP.pdfShare()">📤 この端末から印刷・保存する</button>':''}<a class="psub" id="pdf-open" href="${s.url}" download="${esc(s.name)}" target="_blank" rel="noopener" onclick="APP.pdfUsed()">📄 PDFを開く</a>${s.shareErr?`<p style="color:var(--bad)">${esc(s.shareErr)}</p>`:''}`;
+  const sub=`<p>${m.printer?esc(m.printer)+'・':''}${s.pages}ページ・${esc(s.label)}</p>`;
+  if(m.st==='sending')return `<h3>Mac mini へ送っています…</h3>${sub}`;
+  if(m.st==='sent'||m.st==='done'){const late=m.st==='sent'&&(m.note||m.waited>=15);
+    return `<h3 id="mp-head">${m.st==='done'?'✓ プリンターへ送り終わりました':'プリンターへ送りました'}</h3>${sub}
+    ${late?`<p id="mp-note" style="color:var(--warn);text-align:left">まだ出ていません${m.note?'（'+esc(m.note)+'）':''}。プリンターの電源と用紙を確かめてください。3分たっても出ないときは、Mac mini が取り消します。</p><button class="psub" id="mp-cancel" onclick="APP.mpCancel()">この印刷を取り消す</button>`:''}
+    <button class="pmain" id="pdf-done" onclick="APP.pdfClose()">閉じる</button>
+    <details class="pmore"><summary>もう一度印刷する・この端末から印刷する</summary><button class="psub" id="mp-again" onclick="APP.mpAgain()">🖨 もう一度 Mac mini から印刷</button>${fb}</details>`;}
+  if(m.st==='unknown')return `<h3 style="color:var(--warn)">印刷の結果を確かめられませんでした</h3><p id="mp-msg">紙が出ているか、プリンターを見てください。</p><button class="pmain" id="mp-recheck" onclick="APP.mpRecheck()">🔄 確かめ直す</button><button class="psub" id="mp-again" onclick="APP.mpAgain()">🖨 もう一度 Mac mini から印刷</button>${fb}`;
+  if(m.st==='cancelled')return `<h3 style="color:var(--bad)">${s.late?'さきほどの印刷は出ませんでした':'印刷を取り消しました'}</h3><p id="mp-msg">${s.late?'3分たっても出なかったので、Mac mini が取り消しました。紙は出ていません。':'紙は出ていません。'}</p><button class="pmain" id="mp-again" onclick="APP.mpAgain()">🖨 もう一度 Mac mini から印刷</button>${fb}`;
+  return `<h3 style="color:var(--bad)">Mac mini から印刷できませんでした</h3><p id="mp-msg">${esc(m.msg||'')}</p><button class="pmain" id="mp-again" onclick="APP.mpAgain()">🔁 もう一度 Mac mini へ送る</button>${fb}`;}
+function mpCardHTML(){const cfg=!!rsCfg(),off=mpOff();
+  const st=!cfg?'院内保管庫（Mac mini）の設定がまだです。この画面の下の「院内保管庫」で設定すると使えます。':MP.ready===true?`使えます（プリンター：${MP.printer||'Mac mini のプリンター'}）${off?'。この端末では使わない設定です。':''}`:MP.ready===false?`まだ使えません：${MP.why||'Mac mini で印刷の設定がまだです'}`:'まだ確かめていません。「確かめ直す」を押してください。';
+  const un=cfg&&MP.reach===false?'<p style="font-size:.78rem;margin:0 0 8px;color:var(--warn)" id="mp-unreach">いまは Mac mini に届きません（上は、前に確かめたときの様子です）。</p>':'';
+  return `<div class="card" style="padding:18px;margin-top:16px">
+    <h2 style="font-size:.9rem;font-weight:700;margin:0 0 8px">🖨 Mac mini から印刷</h2>
+    <p style="font-size:.8rem;margin:0 0 8px;color:${cfg&&MP.ready===true&&!off?'var(--ok)':'inherit'}" id="mp-status">${esc(st)}</p>${un}
+    <p style="font-size:.74rem;color:var(--soft);margin:0 0 10px">使えるときは、印刷のボタンを押すと PDF を院内の Mac mini へ送り、Mac mini のプリンターから紙を出します。iPad からプリンターへ直接送らないので、iPad がプリンターを見失っているときも印刷できます。Mac mini に届かないときは、今までの「プリント・保存の画面」を出します。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">${cfg?`<button class="nb" style="font-weight:700" id="mp-check" onclick="APP.mpCheck()">確かめ直す</button>`:''}${cfg&&MP.ready===true?`<button class="nb" id="mp-toggle" onclick="APP.mpToggle()">${off?'この端末でも使う':'この端末では使わない'}</button>`:''}</div>
+  </div>`;}
 // v0.26 印刷・PDF のボタンは、保存して始めるまでの間、ほかの印刷のボタンを受け付けない
 //（続けて押したとき、まとめてPDF が始まらないのに「印刷した」印だけ付くのを防ぐ。PDF を作っている間は覆いが画面をふさぐ）
 let printLock=false;
 const printOnce=fn=>async function(){if(printLock)return;printLock=true;try{return await fn.apply(this,arguments);}finally{printLock=false;}};
 // PDF を作れなかった・途中でやめたときは、いま付けた「渡した・印刷した」印を外す（紙は出ていないので「紙は未印刷」に戻す）。
 // marks＝[[記録のid,{given,printedAt}（付ける前の値）],…]／now＝付けた時刻。その間に印刷し直していたら（時刻が違えば）触らない
-function pdfUnmarkOnFail(run,marks,now){return Promise.resolve(run).then(async r=>{if(r==='ready')return false;let any=false;
+// v0.27 Mac mini へ送れなかった（'mpfail'）ときも外す。覆いには「外す・付け直す」を渡しておく
+//（あとから「この端末から印刷」「もう一度 Mac mini へ」で出したら付け直す・Mac mini が印刷を取り消したら外す）
+function pdfUnmarkOnFail(run,marks,now){
   const put=(o,v)=>{for(const k of ['given','printedAt']){if(v[k]===undefined)delete o[k];else o[k]=v[k];}};
-  for(const [id,v] of marks){const doc=store.docs.find(x=>x.id===id);if(!doc||!doc.data||doc.data.printedAt!==now)continue;
-    const keep={given:doc.data.given,printedAt:doc.data.printedAt};put(doc.data,v);
-    let ok=false;try{ok=await db.saveDoc(doc,false);}catch(_){}
-    if(!ok){put(doc.data,keep);continue;} // 外した印を保存できなければ、保存先に合わせて印を残す
-    if(dc&&dc.docId===id&&dc.data&&dc.data.printedAt===now)put(dc.data,v);any=true;}
-  if(any&&route&&(route.name==='doc'||route.name==='patientDetail'))render();return any;}).catch(()=>false);}
+  const show=any=>{if(any&&route&&(route.name==='doc'||route.name==='patientDetail'))render();return any;};
+  const undo=async()=>{let any=false;
+    for(const [id,v] of marks){const doc=store.docs.find(x=>x.id===id);if(!doc||!doc.data||doc.data.printedAt!==now)continue;
+      const keep={given:doc.data.given,printedAt:doc.data.printedAt};put(doc.data,v);
+      let ok=false;try{ok=await db.saveDoc(doc,false);}catch(_){}
+      if(!ok){put(doc.data,keep);continue;} // 外した印を保存できなければ、保存先に合わせて印を残す
+      if(dc&&dc.docId===id&&dc.data&&dc.data.printedAt===now)put(dc.data,v);any=true;}
+    return show(any);};
+  const redo=async()=>{let any=false;const on={given:true,printedAt:now};
+    for(const [id,v] of marks){const doc=store.docs.find(x=>x.id===id);if(!doc||!doc.data||doc.voided||(doc.data.printedAt||'')!==(v.printedAt||''))continue; // その間に別の印が付いていたら触らない
+      const keep={given:doc.data.given,printedAt:doc.data.printedAt};put(doc.data,on);
+      let ok=false;try{ok=await db.saveDoc(doc,false);}catch(_){}
+      if(!ok){put(doc.data,keep);continue;}
+      if(dc&&dc.docId===id&&dc.data&&(dc.data.printedAt||'')===(v.printedAt||''))put(dc.data,on);any=true;}
+    return show(any);};
+  return Promise.resolve(run).then(async r=>{const s=pdfState&&pdfState.st==='ready'&&pdfState.mp?pdfState:null;
+    if(s){s.undo=undo;s.redo=redo;s.marked=r==='ready';}
+    if(r==='ready')return false;return await undo();}).catch(()=>false);}
 async function startPdf(job){
   if(!pdfFree())return 'busy';
   printWatchOff();hidePrintHint();
@@ -2732,7 +2840,9 @@ async function startPdf(job){
     if(run!==pdfRun)return 'cancel'; // 途中で「やめる」
     const name=job.file+'.pdf';const blob=new Blob([r.bytes],{type:'application/pdf'});
     let file=null;try{file=new File([blob],name,{type:'application/pdf'});}catch(_){}
-    pdfSet({st:'ready',file,blob,url:URL.createObjectURL(blob),pages:r.pages,name,label:PRINT_SPEC[job.spec].label});return 'ready';
+    const st={st:'ready',file,blob,url:URL.createObjectURL(blob),pages:r.pages,name,label:PRINT_SPEC[job.spec].label,paper:job.spec==='exam'?'b5l':'b5'};
+    if(job.mini!==false&&mpOn()){st.mp={st:'sending'};pdfSet(st);return (await mpSend(st))?'ready':'mpfail';} // Mac mini から印刷できるときは、そのまま送る
+    pdfSet(st);return 'ready';
   }catch(e){if(run!==pdfRun)return 'cancel';pdfSet({st:'error',msg:(e&&e.message)||String(e)});return 'error';}
   finally{pdfBusy=false;}}
 window.addEventListener('afterprint',()=>{if(printTitle!=null){document.title=printTitle;printTitle=null;}});
@@ -2905,7 +3015,7 @@ function monthPanelHTML(pid){
   const st=olStatusText();
   // 同じ日の歯管と実地指導がそろっていれば、まとめてPDF（お渡し用→控の順）。PDF にしない印刷は横の小さいボタン
   const bd=c1?bothDocs(pid,c1.date):null;
-  const both=bd&&bd.s3.length?`<div class="mboth"><button class="tog" id="m-both-pdf" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)},true)">📄 歯管と実地指導をまとめてPDF</button><button class="linkbtn" id="m-both" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)})">🖨 そのまま印刷</button><span class="hint" style="margin:0">${ymdJP(c1.date)} の記録${bd.s3.some(x=>x.data.given===false)?'（「記録だけ」の実地指導は控だけ）':''}</span></div>`:'';
+  const both=bd&&bd.s3.length?`<div class="mboth"><button class="tog" id="m-both-pdf" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)},true)">${mpL('🖨 歯管と実地指導をまとめて印刷','📄 歯管と実地指導をまとめてPDF')}</button><button class="linkbtn" id="m-both" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)})">🖨 ${mpL('この端末から印刷','そのまま印刷')}</button><span class="hint" style="margin:0">${ymdJP(c1.date)} の記録${bd.s3.some(x=>x.data.given===false)?'（「記録だけ」の実地指導は控だけ）':''}</span></div>`:'';
   return `<h2 style="font-size:.82rem;font-weight:600;color:var(--soft);margin:18px 0 10px;padding:0 2px">今月（${+today.slice(5,7)}月）の管理</h2>
     <div class="mgrid">
       ${card('歯管',c1,i1,!!c1&&!paperGiven(c1),'📄 治療のお知らせ',`APP.newDoc(${jsq(pid)},'s1')`,'#0f766e','',!!c1&&!paperGiven(c1))}
@@ -2998,6 +3108,7 @@ function renderBackup(){
       <p style="font-size:.74rem;color:var(--soft);margin:6px 2px 0">1検査1行（検査日・種別・担当・BOP率・4mm以上・PCR など）。氏名が入るので、JSONと同じく院外に出さないでください。</p>
       ${nrCardHTML()}
       ${rsCardHTML()}
+      ${mpCardHTML()}
       ${olCardHTML()}
       <button class="nb" style="width:100%;margin-top:14px" onclick="APP.go({name:'vtest'})">🧪 声の試験（Mac mini の聞き取りを原稿で試して記録する・院長用）</button>
       <div id="vault-mount"></div>
@@ -3787,13 +3898,13 @@ function renderDoc(pid){
   // ── 下に固定する保存・印刷 ──
   const bd=bothDocs(pid,d.date||ymdToday());const other=kind==='s3'?bd.s1:bd.s3[0]; // 同じ日のもう一方の記録があれば「まとめて印刷」
   // v0.26 PDF にして印刷が基本（院長 12/15）。PDF にしない印刷は灰色の小さいボタンに残す
-  const bothBtn=other?`<button class="dbar-sub" id="dbar-both" onclick="APP.docPrintBoth(true)" title="同じ日の歯管と実地指導を1つのPDFにして印刷">📄 ${kind==='s3'?'歯管':'実地指導'}とまとめてPDF</button>`:'';
+  const bothBtn=other?`<button class="dbar-sub" id="dbar-both" onclick="APP.docPrintBoth(true)" title="${mpL('同じ日の歯管と実地指導をまとめて、Mac mini のプリンターから印刷','同じ日の歯管と実地指導を1つのPDFにして印刷')}">${mpL('🖨 '+(kind==='s3'?'歯管':'実地指導')+'とまとめて印刷','📄 '+(kind==='s3'?'歯管':'実地指導')+'とまとめてPDF')}</button>`:'';
   const directBtn=(f,l)=>`<button class="dbar-alt" id="dbar-print" onclick="APP.${f}()" title="PDF にしないで、そのまま印刷の画面を出す">🖨 ${l}</button>`;
   const bar=give?`<button class="tog${dc.copy?' sel':''}" aria-pressed="${dc.copy}" onclick="APP.docCopyTog()" title="印刷するとお渡し用${dc.copy?'＋控の2枚':'の1枚'}">${dc.copy?'☑':'□'} 控も印刷</button>
       <button class="dbar-sub" onclick="APP.docSave()" title="保存だけ（印刷はあとで）">保存だけ</button>
-      ${directBtn('docPrint','そのまま印刷')}${bothBtn}
-      <button class="dbar-main" id="dbar-pdf" onclick="APP.docPrint(true)">📄 PDFにして印刷</button>`
-    :`${directBtn('docPrintCopy','控をそのまま印刷')}${bothBtn}<button class="dbar-sub" id="dbar-pdf" onclick="APP.docPrintCopy(true)">📄 控だけPDFにして保存</button>
+      ${directBtn('docPrint',mpL('この端末から印刷','そのまま印刷'))}${bothBtn}
+      <button class="dbar-main" id="dbar-pdf" onclick="APP.docPrint(true)"${mpOn()?` title="Mac mini のプリンター（${esc(MP.printer)}）から印刷します"`:''}>${mpL('🖨 印刷する','📄 PDFにして印刷')}</button>`
+    :`${directBtn('docPrintCopy',mpL('控をこの端末から印刷','控をそのまま印刷'))}${bothBtn}<button class="dbar-sub" id="dbar-pdf" onclick="APP.docPrintCopy(true)">${mpL('🖨 控だけ印刷して保存','📄 控だけPDFにして保存')}</button>
       <button class="dbar-main" onclick="APP.docSave()">保存する（紙は渡さない）</button>`;
   app.innerHTML=`
     <header class="bar"><button class="back" onclick="APP.go({name:'patientDetail',patientId:${jsq(pid)}})">◀ 戻る</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span>${a!=null?' ・ '+a+'歳':''}</div></div>${fields}<div class="hbtns"><button id="hdr-dsave" style="border:none;color:#fff;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:12px;cursor:pointer;min-height:44px" onclick="APP.docSave()"></button></div></header>
@@ -4842,8 +4953,8 @@ function renderPerio(pid,examId,newType){
       ${type==='mixed'?`<div class="card" style="padding:12px 16px;margin-top:12px;font-size:.82rem;color:#4c1d95;background:#faf5ff;border-color:#ddd6fe">🍼 P混検は<b>乳歯も含めて</b>検査し、ポケット（深さ）は測りません。歯式で「乳歯」「欠損」を登録し、「プラーク」のタブで染め出した面を入れ、口全体の所見を入れてください。まだ生えていない歯は「欠損」で登録し、生えてきたら<b>その歯をタップ</b>すると欠損から戻せます。</div>`:''}
       ${readOnly||type!=='basic'?'':'<div class="card" id="voice-panel" style="padding:10px 16px;margin-top:14px"></div>'}
       ${readOnly?`<button class="btn-primary" style="margin-top:16px" onclick="APP.startEdit()">✏️ この検査を編集する</button>`:`<button class="btn-primary" style="margin-top:16px" onclick="APP.peSave()">${fixed?'変更を保存する':'検査を保存する'}</button>`}
-      <button id="pe-pdf" style="width:100%;padding:12px;border:1px solid var(--soft);border-radius:16px;background:#fff;color:#374151;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:10px" onclick="APP.printExam(true)">📄 保存してPDFにして印刷</button>
-      <button class="pdfline" id="pe-print" onclick="APP.printExam()">🖨 保存して、PDFにしないでそのまま印刷</button>
+      <button id="pe-pdf" style="width:100%;padding:12px;border:1px solid var(--soft);border-radius:16px;background:#fff;color:#374151;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:10px" onclick="APP.printExam(true)">${mpL('🖨 保存して印刷','📄 保存してPDFにして印刷')}</button>
+      <button class="pdfline" id="pe-print" onclick="APP.printExam()">${mpL('🖨 保存して、この端末から印刷','🖨 保存して、PDFにしないでそのまま印刷')}</button>
       ${fixed?`<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--bad);min-height:40px" onclick="APP.peDelete()">この検査を取り消す</button>`:''}
      </div>
     </div>`;
@@ -5899,10 +6010,25 @@ window.APP={
     if(dc!==cur||!route||route.name!=='doc')return; // 保存を待つ間に別の画面へ移っていたら印刷しない
     await printBoth(pid,date,pdf,copy);}),
   printBoth:printOnce(async(pid,date,pdf)=>{await printBoth(pid,date,pdf===true,true);}),
-  pdfLast:()=>{if(lastJob)startPdf(lastJob);},
+  pdfLast:()=>{if(lastJob)startPdf(Object.assign({},lastJob,{mini:false}));}, // 案内の「PDFにする」は PDF を作るだけ（Mac mini へは送らない）
+  // Mac mini から印刷
+  mpCheck:async()=>{await mpProbe();if(route&&route.name==='backup')render();
+    toast(MP.reach===false?'⚠ Mac mini に届きませんでした。Wi-Fi がつながっているか確かめてください':MP.ready===true?'Mac mini から印刷できます':'⚠ まだ使えません：'+(MP.why||'Mac mini で印刷の設定がまだです'));},
+  mpToggle:()=>{try{if(mpOff())localStorage.removeItem('perio_miniprint_off');else localStorage.setItem('perio_miniprint_off','1');}catch(_){}render();},
+  mpAgain:async()=>{const s=pdfState;if(!s||s.st!=='ready'||!s.mp||s.mp.st==='sending')return;
+    if(/^(sent|done|unknown)$/.test(s.mp.st)&&!confirm('同じ紙を、もう一度印刷しますか？'))return;
+    if(s.mp.st!=='fail')s.rid=null; // 出た・取り消したあとのもう1部は別の印刷。送れなかったあとの送り直しは同じ番号のまま
+    s.late=false;if(await mpSend(s))mpRemark(s);},
+  mpRecheck:()=>{const s=pdfState,m=s&&s.mp;if(!m||m.st!=='unknown')return;m.st='sent';pdfRender();mpWatch(s);},
+  mpCancel:async()=>{const s=pdfState,m=s&&s.mp;if(!m||m.st!=='sent')return;
+    try{const {status,j}=await mpCall('/v1/print/job/'+encodeURIComponent(m.job),{method:'DELETE'},20000);if(s.mp!==m||m.st!=='sent')return;
+      if(status===200&&j.state==='cancelled'){m.st='cancelled';mpUnmark(s);}else if(status===200&&j.state==='done'){m.st='done';s.got=true;}else toast('⚠ 取り消せませんでした。Mac mini の印刷の列を見てください');
+    }catch(_){toast('⚠ Mac mini に届かず、取り消せませんでした');}
+    if(pdfState===s)pdfRender();},
+  pdfUsed:()=>mpGot(pdfState),
   printHintOff:()=>hidePrintHint(),
   pdfShare:async()=>{const s=pdfState;if(!s||s.st!=='ready'||!s.file)return;
-    try{await navigator.share({files:[s.file]});}
+    try{await navigator.share({files:[s.file]});mpGot(s);}
     catch(e){if(!(e&&e.name==='AbortError')&&pdfState===s){s.shareErr='共有の画面を開けませんでした。下の「PDFを開く」を使ってください。';pdfRender();}}},
   pdfClose:()=>{pdfRun++;pdfSet(null);},
   pdfPeek:()=>pdfState,
@@ -6230,6 +6356,10 @@ function runSelfTest(){
    store.docs=[Object.assign({},prev,{data:{date:'2026-01-10',teeth:{}}})];store.exams=[];const c=newDocData('s1c','p002').plaque; // 前回も空なら空のまま
    store.docs=kd;store.exams=ke;
    eq('v25 継続用の「プラーク・歯石の付着状況」：検査の PCR があればそれを使い、無ければ前回の値を引き継ぐ（前回も空なら空）',[a,b,c||''],['少ない','多い','']);}
+  eq('v27 Mac mini から印刷：送り番号は24桁の英数字で、毎回違う',[/^[0-9a-f]{24}$/.test(mpRid()),mpRid()!==mpRid()],[true,true]);
+  eq('v27 Mac mini から印刷できないときは、今までのボタンの名前',(()=>{const k=MP.ready;MP.ready=false;const r=[mpOn(),mpL('A','B')];MP.ready=k;return r;})(),[false,'B']);
+  eq('v27 Mac mini の返事の文は、そのまま画面に入れない（<> を逃がす）',(()=>{const h=mpCoverHTML({mp:{st:'fail',msg:'<img src=x>'},file:null,url:'blob:x',name:'a.pdf',pages:1,label:'B5'});return [h.includes('<img'),h.includes('&lt;img')];})(),[false,true]);
+  eq('v27 出たと分かっている紙の印は、あとの取り消しで外さない',(()=>{let n=0;const s={mp:{},undo:()=>{n++;},marked:true,got:true};mpUnmark(s);const a=n;s.got=false;mpUnmark(s);return [a,n,s.marked];})(),[0,1,false]);
   eq('v25 PDFのファイル名は氏名でなくカルテ番号（番号の欄に字が混ざっていても数字・英字だけ）',[pdfFileName('歯周検査',{name:'山田 太郎',chartNo:'10 234'},'2026-12-15'),pdfFileName('歯管と実地指導',{name:'山田 太郎'},'2026-12-15'),pdfFileName('歯周検査',{name:'山田 太郎',chartNo:'山田10-2A'},'2026-12-15')],['歯周検査_No10234_2026-12-15','歯管と実地指導_2026-12-15','歯周検査_No10-2A_2026-12-15']);
   if(typeof document!=='undefined'&&document.querySelector&&document.querySelector('script[data-lib="html2canvas"]'))ok('v25 PDFを作る部品（html2canvas）が読み込まれている',typeof window.html2canvas==='function');
   eq('v25 歯管の「口腔機能の問題」（大人は L 項目→用紙の順／おかしな名前は無視）',[kfProblems({type:'adult',L:['L-7','L-1','constructor','L-5']},'').items.join('|'),kfProblems({type:'adult',L:[]},'').items.length],['口腔衛生状態|舌圧|嚥下機能',0]);
@@ -6332,6 +6462,7 @@ window.addEventListener('pagehide',flushDraftsNow);
     if(preRestoreInfo&&Date.now()-new Date(preRestoreInfo.at)>3*86400000){await kvPut('pre_restore',null);await kvPut('pre_restore_info',null);preRestoreInfo=null;} /* 復元の控えは3日で片づける（患者情報を端末に余分に残さない） */if(LOCAL.backend==='ls'&&!lastExport){const r=localStorage.getItem('perio_last_export');lastExport=r?JSON.parse(r):null;}}catch(_){}
   try{await refreshStorageInfo();}catch(_){}
   initTabGuard();renderTopBars();checkUpdate(true);sttProbe();if(rsWanted())rsStart();
+  mpProbe();try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')mpProbe();});}catch(_){}
   try{await olLoad();}catch(_){}olSync(); // 口腔機能アプリの記録を読む（合言葉があるときだけ・待たない）
   // オフラインでも開けるように（https の公開URLのときだけ。ネット優先なので古い版に固定されない）
   try{if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});}catch(_){}
