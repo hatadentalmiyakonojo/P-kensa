@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self' https://mini.hatadental.net:8443 https://*.hatadental.net:8443 https://mini.hatadental.net:8447 https://*.hatadental.net:8447 https://mini.hatadental.net:8446 http://127.0.0.1:* http://localhost:*; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="format-detection" content="telephone=no"/>
 <title>歯周検査アプリ</title>
@@ -366,6 +366,29 @@
   .tooth .prv{font-size:.6rem;}
   header.bar .back{min-height:36px;}
   #hdr-save{min-height:44px;}
+  .auto-status{font-size:.74rem;color:#177261;font-weight:600;white-space:nowrap;align-self:center;min-width:6.2em;text-align:center;}
+  .auto-status.failed{color:var(--bad);}
+  .print-target{align-self:center;font-size:.78rem;font-weight:700;color:#37506c;}
+  @media(max-width:780px){.auto-status{font-size:.66rem;min-width:0}.print-target{max-width:6.5em;}}
+  #zoom-global{position:fixed;left:50%;top:max(7px,env(safe-area-inset-top));transform:translateX(-50%);z-index:82;padding:10px 17px;min-height:46px;color:white;background:#173a65;border:2px solid white;box-shadow:0 2px 12px #13264744;border-radius:24px;font-weight:700;font-size:15px;white-space:nowrap;}
+  header.bar .editor-back{min-width:8em;white-space:nowrap;}
+  header.bar #zoom-reset{color:#fff;background:#173a65;border-radius:10px;padding:0 10px!important;}
+  @media(max-width:820px){
+    header.bar .editor-back{font-size:.8rem;padding:0 5px!important;}
+    header.bar:has(.editor-back) .htxt{flex-basis:92px;}
+    header.bar:has(.editor-back) .hbtns{gap:5px}
+  }
+  #zoom-global[hidden]{display:none;}
+  @media screen{
+    #pv-paper,#pe-main,.dcols,.pzoom-b,#app>.wrap{touch-action:pan-x pan-y;}
+    .magnified{transform-origin:0 0;position:relative;z-index:12;touch-action:none!important;}
+    body:has(.magnified){overflow-x:clip;}
+    #pzoom .pzoom-h{position:relative;z-index:16;background:#eef2f7;}
+  }
+  @media (pointer:coarse){
+    #app input.ic,#app select.ic,#app textarea.ic{font-size:16px;}
+  }
+  @media print{#zoom-global{display:none!important;}}
   .edgrid>div>.fl:first-child,.edgrid>div>label:first-child{margin-top:0!important;}
   @media (min-width:900px){.edgrid{display:grid;grid-template-columns:1fr 1.35fr;gap:22px;align-items:start;}.edgrid .tog{min-height:52px;}}
   header.bar .back{margin-bottom:0;}
@@ -1830,6 +1853,7 @@
 <body>
 <div id="topbars"></div>
 <div id="app"></div>
+<button type="button" id="zoom-global" hidden>等倍に戻す</button>
 <div id="toast"></div>
 <div id="overlay"></div>
 <!-- H2C:BEGIN html2canvas 1.4.1（MIT）＝PDFを作る部品。build/perio-work/inline_html2canvas.py が入れる。手で直さない -->
@@ -2092,9 +2116,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.29.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.30.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.30.0','2本指で拡大・縮小できます。拡大中は「等倍に戻す」で元の大きさになります。検査と文書は入力中に自動保存し、患者ページへ移るときや次に進むときも記録します。印刷は「印刷する」を押してください。'],
   ['0.29.0','「今日すること」を選んで患者さんを開きます。検査中の変更は「今日の項目」、履歴と設定は右上の「メニュー」から。実地指導は初回・初診・前回の交付月から6か月経過で保存時に印刷します。紙が出なかったときはホームの「印刷待ち・未印刷」を開いてください。'],
   ['0.28.0','（見本）歯管と実地指導の入力に「📄 紙の画面」を足しました。印刷と同じ1枚の上で、チェックを直接押して入れます（後ろの文字を押しても入ります）。お口の図は押すと大きく開きます。「☰ 項目の画面」で今までの画面に戻せます。印刷のボタンは「印刷する」（Mac mini から）と、念のための「PDF」だけにしました（「そのまま印刷」は外しました）。まとめて印刷で、同じ日に実地指導の記録が2件あると6枚出ていたのを直しました（出すのは1件＝開いている記録か、新しい方）。'],
   ['0.27.0','Mac mini から印刷できるようにしました。Mac mini で印刷の設定が済むと、印刷のボタンが「🖨 印刷する」になり、押すと Mac mini のプリンターから紙が出ます（iPad からプリンターへ直接送りません）。Mac mini に届かないときは、今までの「プリント・保存の画面」を出します。様子は「バックアップ・データ管理」の「Mac mini から印刷」で見られます'],
@@ -2487,13 +2512,59 @@ function examDraftObj(){return (pe&&pe.dirty)?{v:1,visit:visitDraft(pe.pid),
   touch:{ppd:[...touchSet('ppd')],mob:[...touchSet('mob')],bop:[...touchSet('bop')],site:[...touchSet('site')]},findings:pe.findings,at:new Date().toISOString()}:null;}
 function docDraftObj(){return (dc&&dc.dirty)?{v:1,visit:visitDraft(dc.pid),giveTouched:dc.giveTouched,pid:dc.pid,docId:dc.docId||null,kind:dc.kind,data:clone(dc.data),copy:dc.copy,at:new Date().toISOString()}:null;}
 function pfDraftObj(){return (pf&&pf._dirty)?{v:1,for:pf._for,pf:clone(Object.assign({},pf,{errs:{}})),at:new Date().toISOString()}:null;}
-function flushDraft(kind,sync){clearTimeout(draftTimer[kind]);const o=kind==='exam'?examDraftObj():kind==='doc'?docDraftObj():pfDraftObj();if(!o)return;drafts[kind]=o;draftWrite(kind,o);
-  if(sync&&LOCAL.backend==='idb'){try{localStorage.setItem('perio_'+DRAFT_KEY[kind],JSON.stringify(o));}catch(_){}}} // 次の起動で IndexedDB へ移して消す（draftReadAll）
+// 入力途中の値は端末に自動保存し、戻る・終了・次へ・印刷で記録へ反映する。
+const draftVersion={exam:0,doc:0,pf:0},draftDue={};
+function autoStatus(kind,text,error=false){
+  const b=document.getElementById('auto-'+kind);
+  if(!b)return;
+  b.textContent=text;b.classList.toggle('failed',error);
+}
+function flushDraft(kind,sync=false){
+  clearTimeout(draftTimer[kind]);delete draftDue[kind];
+  const o=kind==='exam'?examDraftObj():kind==='doc'?docDraftObj():pfDraftObj();
+  if(!o)return true;
+  const version=++draftVersion[kind];
+  drafts[kind]=o;
+  let safe=false;
+  if(sync&&!tabBlocked&&netState==='local'){
+    try{localStorage.setItem('perio_'+DRAFT_KEY[kind],JSON.stringify(o));safe=true;}catch(_){}
+  }
+  const finish=ok=>{
+    if(version!==draftVersion[kind]||drafts[kind]!==o)return;
+    if(ok||safe)autoStatus(kind,'自動保存済み');
+    else{
+      autoStatus(kind,'保存エラー',true);
+      showErr('途中の入力を自動保存できませんでした。画面を閉じず、端末の空き容量と開いているタブを確認してください。');
+    }
+  };
+  draftWrite(kind,o).then(finish,()=>finish(false));
+  return safe;
+}
+function scheduleDraft(kind){
+  ++draftVersion[kind];clearTimeout(draftTimer[kind]);
+  const now=Date.now();
+  if(!draftDue[kind])draftDue[kind]=now+1000;
+  autoStatus(kind,'入力中');
+  draftTimer[kind]=setTimeout(()=>flushDraft(kind),Math.min(350,Math.max(0,draftDue[kind]-now)));
+}
+async function leaveEditor(r,kind,cur){
+  const from=route;
+  if(cur.leaving)return;
+  cur.leaving=true;
+  try{
+    flushDraft(kind);
+    if(kind==='doc'&&cur.kind==='s3'&&cur.data.date===ymdToday())syncGuide(false);
+    const ok=kind==='exam'?await saveExamCore():await docSaveCore();
+    if(!ok||from!==route||cur!==(kind==='exam'?pe:dc))return;
+    if(cur.dirty){flushDraft(kind);return;}
+    go(r);
+  }catch(_){showErr(SAVE_FAIL_MSG);}
+  finally{cur.leaving=false;}
+}
 // 患者登録・編集の欄に何か入れたら控えを書く（保存前に閉じても、氏名やフリガナを打ち直さずに済むように）
 function pfTouch(){if(!pf)return;pf._dirty=true;scheduleDraft('pf');}
 const DRAFT_LABEL={exam:'検査',doc:'文書',pf:'患者登録'};
-function scheduleDraft(kind){clearTimeout(draftTimer[kind]);draftTimer[kind]=setTimeout(()=>flushDraft(kind),600);}
-function clearDraft(kind){clearTimeout(draftTimer[kind]);drafts[kind]=null;try{localStorage.removeItem('perio_'+DRAFT_KEY[kind]);}catch(_){}draftWrite(kind,null).then(ok=>{if(!ok)setTimeout(()=>{if(!drafts[kind])draftWrite(kind,null);},1000);});}
+function clearDraft(kind){++draftVersion[kind];delete draftDue[kind];clearTimeout(draftTimer[kind]);drafts[kind]=null;try{localStorage.removeItem('perio_'+DRAFT_KEY[kind]);}catch(_){}draftWrite(kind,null).then(ok=>{if(!ok)setTimeout(()=>{if(!drafts[kind])draftWrite(kind,null);},1000);});}
 function draftSummary(kind){const d=drafts[kind];if(!d)return '';const p=store.getPatient(d.pid);
   const at=new Date(d.at);const when=isNaN(at)?'':`${at.getMonth()+1}/${at.getDate()} ${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
   if(kind==='pf'){const f=d.pf||{};const nm=((f.sei||'')+' '+(f.mei||'')).trim()||'氏名はまだ';return `${esc(nm)}・${d.for==='new'?'新規患者':'患者情報の編集'}（${when}）`;}
@@ -2504,7 +2575,7 @@ function draftSummary(kind){const d=drafts[kind];if(!d)return '';const p=store.g
   return `${esc(p?p.name:'')}・${DOC_KIND[d.kind]||'文書'}（${when}）`;}
 function draftBannerHTML(){
   return ['exam','doc','pf'].filter(k=>drafts[k]).map(k=>`<div class="banner" style="margin-top:14px;background:#eff6ff;border-color:#93c5fd;color:#1e3a8a">
-    <div style="font-weight:700">📝 保存されていない${DRAFT_LABEL[k]}があります</div>
+    <div style="font-weight:700">入力途中の${DRAFT_LABEL[k]}があります</div>
     <div style="font-size:.82rem;margin-top:2px">${draftSummary(k)}</div>
     <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
       <button class="btn-primary" style="width:auto;padding:10px 18px" onclick="APP.resumeDraft('${k}')">続きから再開</button>
@@ -2550,9 +2621,10 @@ const HELP=[
   <li><b>深さ</b>：テンキーの数字を押すと次の歯へ進みます。10mm以上は「10+」（押すたび+1）のあと「次 →」。<b>前回の深さが入っている</b>ので、変わった歯だけ直し、変わらなかった歯は「残りは前回と同じ（確認済み）」。</li>
   <li><b>動揺度</b>：テンキーの上の「動揺度」を押して 0〜3（押すと次の歯へ）。「動揺度：残りを全部0」でまとめて0にできます。</li>
   <li><b>出血（BOP）・排膿</b>は毎回空から。「🩸 出血」を押して、出た歯のマスをタップ（排膿は「排膿（青）」を選んでから）。「✓ 終わる」で深さに戻ります。</li>
-  <li>未入力の項目は保存前に押すと、入力箇所に戻れます。保存すると次の項目に進みます。</li>
-  <li>実地指導は交付歴がないとき、同じ日に初回用の歯管があるとき、前の交付月から6か月たったときに保存と同時に印刷します。再初診は「初診・再初診」にチェックを入れます。6か月未満でも「今回は紙を渡す」で印刷できます。紙が出ないときはホームの「印刷待ち・未印刷」から開けます。</li>
-  <li>検査の紙が要るときは「📄 保存してPDFにして印刷」（必ず保存してから PDF を作ります。できたら「プリント・保存の画面を開く」→「プリント」）。</li>
+  <li>紙や歯式は2本指で広げて拡大、つまんで縮小。左上の「等倍に戻す」で元の大きさになります。</li>
+  <li>入力途中は端末に自動保存します。「患者ページへ」や「検査終了」、次の項目への移動で患者さんの記録に反映します。</li>
+  <li>実地指導は交付歴がないとき、同じ日に初回用の歯管があるとき、前の交付月から6か月たったときに「印刷する」が出ます。再初診は「初診・再初診」にチェックを入れます。6か月未満でも「今回は紙を渡す」で印刷できます。紙が出ないときはホームの「印刷待ち・未印刷」から開けます。</li>
+  <li>検査の紙が要るときは「印刷する」（必ず保存してから PDF を作ります。できたら「プリント・保存の画面を開く」→「プリント」）。</li>
  </ol><p class="hp">押し間違えたら「↩ 一つ戻す」。入力位置も一緒に戻ります。途中で閉じても入力は控えてあり、ホームの「続きから再開」で戻れます。</p>`],
  ['marks','画面と紙の印',`<table class="ht"><tr><th>印</th><th>意味</th></tr>
   <tr><td>大きな数字</td><td>深さ（mm）。マスの色　緑＝1〜3／黄＝4〜5／赤＝6以上</td></tr>
@@ -2588,7 +2660,7 @@ const HELP=[
   <p class="hp">新しい検査は、欠損歯の登録のあと「🎤 声で入れる」を押すと、そのまま上の欄にキーボードが出ます。キーボードの🎤を押せば話せます。途中からは「🎤 音声入力」でも同じ欄が開きます。iPadのホーム画面のアイコンから開いたときは、「🎤 音声入力」を押すと上に欄が開きます。キーボードの🎤を押して話すと、話し終えて約1秒で入ります（「入力」を押さなくてよい）。キーボードの音声入力が「死」「後」のように同じ読みの字で返しても、数字として読みます。</p>`],
  ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「✏️ 編集する」。直して保存すると紙に「第2版」と出ます。</p>
   <p class="hp">検査をしない日も、患者ページの一番上「今月の管理」から <b>📄 治療のお知らせ</b>（歯管・様式1）と <b>🪥 指導を記録</b>（衛生実地指導・様式3）を作れます。内容は直近の検査と前回の記録から自動で入ります。<b>空欄の項目</b>は確かめて入れてください。</p>
-  <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「📄 PDFにして印刷」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめてPDF」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。「保存だけ」にした記録は「紙は未印刷」と出て、渡した回数に数えません。</p>
+  <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「印刷する」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめて印刷」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。紙が出ていない記録は「印刷待ち・未印刷」から開けます。</p>
   <p class="hp"><b>Mac mini から印刷</b>：Mac mini で印刷の設定が済んでいると、ボタンが「🖨 印刷する」「🖨 まとめて印刷」に変わり、押すだけで Mac mini のプリンターから紙が出ます（「プリント・保存の画面」は出ません）。3分たっても出ないときは Mac mini が取り消して知らせます。Mac mini に届かないときは「📤 この端末から印刷・保存する」で今までどおり印刷できます。使えるかどうかは「バックアップ・データ管理」の「🖨 Mac mini から印刷」で分かります。</p>
   <p class="hp"><b>歯式の図</b>：上のボタンで「欠損・乳歯／プラーク／歯石／出血・腫れ」を選んでから図をタップします。印は丸の面ごと（外側が頬側）で、もう一度で消えます。紙の図にそのまま出るので、手で書き込む必要はありません。同じ日の精密検査・P混検のプラークと、同じ日に歯管・衛生実地で付けた印は写ります。前回の印は薄く出るので、変わっていなければ「前回の印を使う」を押します（薄い印は紙に出ません）。</p>
   <p class="hp"><b>口腔機能実地指導</b>は、口腔機能管理アプリの最新の評価が診断基準を満たす方に自動で出ます（同じカルテ番号・Mac mini で記録を共有しているとき）。指導の画面には評価に合った練習が入るので、今日指導したものに直してください。患者ごとに「対象から外す」「対象にする」ができます。</p>`],
@@ -2677,15 +2749,15 @@ let route={name:'home'};
 const app=document.getElementById('app');
 function go(r){
   if((route.name==='doc'&&docBusy)||(route.name==='perio'&&saveBusy)){toast('保存中です。少しお待ちください。');return;}
-  if(route.name==='perio'&&pe&&pe.dirty&&r.name!=='perio'){if(!confirm('保存されていない変更があります。破棄して移動しますか？'))return;clearDraft('exam');}
-  if(route.name==='doc'&&dc&&dc.dirty&&r.name!=='doc'){if(!confirm('保存されていない文書があります。破棄して移動しますか？'))return;clearDraft('doc');}
+  if(route.name==='perio'&&pe&&pe.dirty&&r.name!=='perio')return leaveEditor(r,'exam',pe);
+  if(route.name==='doc'&&dc&&dc.dirty&&r.name!=='doc')return leaveEditor(r,'doc',dc);
   if(route.name==='patientForm'&&pf&&pf._dirty&&r.name!=='patientForm')flushDraft('pf');   // 戻っても入力は控えに残し、ホームの「続きから再開」で戻せる
   if(r.name==='patientForm'){const tg=r.patientId||'new';const d=drafts.pf;
     if(d&&d.for!==tg){if(!confirm('保存されていない患者登録の控えがあります：\n'+draftSummary('pf').replace(/<[^>]+>/g,'')+'\n\n控えを破棄して開きますか？（「キャンセル」で戻り、ホームの「続きから再開」から開けます）'))return;clearDraft('pf');pf=null;}}
   if(r.name==='home'||(visit&&(!['visit','doc','perio'].includes(r.name)||r.patientId!==visit.pid)))visitReset();
   if(r.name==='patientDetail'&&!visit)visitMask=0;
   const editPanel=document.getElementById('visit-edit');if(editPanel)editPanel.remove();
-  if(vc&&vc.active)vStop();clearPrint();const from=route;route=r;
+  zoomReset();if(vc&&vc.active)vStop();clearPrint();const from=route;route=r;
   try{render();}catch(e){console.error(e);route=from;try{render();}catch(_){route={name:'home'};try{render();}catch(__){}}
     showErr('画面を開けませんでした（'+String(e&&e.message||e).slice(0,120)+'）。この画面を撮って院長に知らせてください。');}
   window.scrollTo(0,0);}
@@ -2960,6 +3032,7 @@ let printLock=false;
 const printOnce=fn=>async function(){if(printLock)return;printLock=true;try{return await fn.apply(this,arguments);}finally{printLock=false;}};
 let mpSkip=0; // APP.pdfOnly の間だけ 1＝できた PDF を Mac mini へ送らない
 async function startPdf(job){
+  zoomReset();
   if(!pdfFree())return 'busy';
   if(mpSkip)job=Object.assign({},job,{mini:false});
   printWatchOff();hidePrintHint();
@@ -3078,7 +3151,7 @@ function visitEdit(){
 }
 function visitChoiceNote(){
   const el=document.getElementById('visit-after'),n=visitNext();
-  if(el)el.textContent=n?'保存すると「'+VISIT_NAME[n]+'」へ進みます。':'この項目で終了します。';
+  if(el)el.textContent=n?'次は「'+VISIT_NAME[n]+'」へ進みます。':'この項目で終了します。';
 }
 function visitToggle(b){
   if(!visit||!VISIT_BITS.includes(b)||visit.current===b||(visit.done&b))return;
@@ -3096,7 +3169,7 @@ function visitEditClose(){
 }
 function visitExamLabel(){
   const b=document.getElementById('dock-save'),n=visitNext();
-  if(b&&visitFor(pe.pid,1))b.textContent=n?'保存して'+VISIT_NAME[n]+'へ →':'✓ 検査終了して保存';
+  if(b&&visitFor(pe.pid,1))b.textContent=n?VISIT_NAME[n]+'へ →':'検査終了';
 }
 function renderVisit(){
   const v=visit,p=v&&store.getPatient(v.pid);
@@ -3106,7 +3179,7 @@ function renderVisit(){
   const finish='<button class="btn-primary" id="visit-finish" onclick="APP.go({name:\'home\'})">次の患者さんへ</button>';
   const progress=VISIT_BITS.filter(b=>v.mask&b).map(b=>'<span class="'+(v.current===b?'now':'')+'">'+(v.done&b?'✓ ':'')+VISIT_NAME[b]+'</span>').join(' → ');
   let body='';
-  if(!v.current)body='<h2>選んだ項目を保存しました</h2>'+finish;
+  if(!v.current)body='<h2>今日の項目は完了です</h2>'+finish;
   else if(v.day!==ymdToday())body='<h2>日付が変わりました</h2><p>保存した記録を確認し、今日の項目を選び直してください。</p>'+finish;
   else if(v.current===1){
     body='<h2>検査の種類</h2><div class="visit-types">'+['基本検査','精密検査','P混検'].map((l,i)=>'<button class="btn-primary" onclick="APP.visitExam('+i+')">'+l+'</button>').join('')+'</div>';
@@ -3118,8 +3191,8 @@ function renderVisit(){
     if(!visitS1()&&visitCanSkip(existing))body+='<button class="tog" onclick="APP.visitSkip()">'+(next?VISIT_NAME[next]+'へ進む':'この記録で終了')+'</button>';
   }else body='<button class="btn-primary" onclick="APP.visitContinue()">'+VISIT_NAME[v.current]+'へ進む</button>';
   const pending=visitS1();
-  if(pending&&v.current===4)body+='<div class="banner warn">歯管が未印刷です。'+(v.current===4?'実地指導の保存時に一緒に印刷します。':'患者ページから印刷できます。')+'</div>';
-  app.innerHTML='<header class="bar"><button class="back" onclick="APP.go({name:\'home\'})">◀ ホーム</button><div class="htxt"><h1>'+esc(p.name)+'</h1><div class="sub">'+esc(p.no)+(p.chartNo?' ・ カルテ'+esc(p.chartNo):'')+'</div></div>'+detail+'</header><div class="wrap visit-wrap"><div class="visit-progress">'+progress+'</div><div class="card">'+body+'</div><div id="visit-pending">'+(v.current===4?'':pendingHTML(v.pid))+'</div></div>';
+  if(pending&&v.current===4)body+='<div class="banner warn">歯管が未印刷です。'+(v.current===4?'実地指導と一緒に印刷できます。':'患者ページから印刷できます。')+'</div>';
+  app.innerHTML='<header class="bar"><button class="back" onclick="APP.go({name:\'home\'})">◀ ホームへ</button><div class="htxt"><h1>'+esc(p.name)+'</h1><div class="sub">'+esc(p.no)+(p.chartNo?' ・ カルテ'+esc(p.chartNo):'')+'</div></div>'+detail+'</header><div class="wrap visit-wrap"><div class="visit-progress">'+progress+'</div><div class="card">'+body+'</div><div id="visit-pending">'+(v.current===4?'':pendingHTML(v.pid))+'</div></div>';
 }
 function visitS1(){
   if(!visit||!visit.s1)return null;
@@ -3276,7 +3349,7 @@ function renderPatientForm(pid){
   const westYear=b=>{const eo=eraObj(b.era);return(eo&&b.ey)?eo.start+b.ey-1:'';};
   const wy=westYear(pf.bd);const age=pf.birth?computeAge(pf.birth):null;
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.go(${pid?`{name:'patientDetail',patientId:${jsq(pid)}}`:`{name:'home'}`})">◀ 戻る</button><div class="htxt"><h1>${ex?'患者情報の編集':'新規患者を追加'}</h1></div></header>
+    <header class="bar"><button class="back" onclick="APP.go(${pid?`{name:'patientDetail',patientId:${jsq(pid)}}`:`{name:'home'}`})">◀ ${pid?'患者ページへ':'ホームへ'}</button><div class="htxt"><h1>${ex?'患者情報の編集':'新規患者を追加'}</h1></div></header>
     <div class="wrap">
       <div class="card" style="padding:22px;margin-top:20px">
         ${ex?`<p style="font-size:.85rem;color:var(--soft);margin:0 0 16px">患者番号: <span class="mono" style="font-weight:700;color:var(--ink)">${esc(ex.no)}</span></p>`:''}
@@ -3361,7 +3434,7 @@ function monthPanelHTML(pid){
   const st=olStatusText();
   // 同じ日の歯管と実地指導がそろっていれば、まとめてPDF（お渡し用→控の順）。Mac mini から印刷できる端末は、横に「PDF」（送らずに作る）
   const bd=c1?bothDocs(pid,c1.date):null;
-  const both=bd&&bd.s3.length?`<div class="mboth"><button class="tog" id="m-both-pdf" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)},true)">${mpL('🖨 歯管と実地指導をまとめて印刷','📄 歯管と実地指導をまとめてPDF')}</button>${mpOn()?`<button class="linkbtn" id="m-both-pdfonly" onclick="APP.pdfOnly('printBoth',${jsq(pid)},${jsq(c1.date)})" title="Mac mini へ送らずに、PDF を作る（念のため）">📄 PDF</button>`:''}<span class="hint" style="margin:0">${ymdJP(c1.date)} の記録${bd.s3.some(x=>x.data.given===false)?'（「記録だけ」の実地指導は控だけ）':''}${bd.more?'（同じ日に実地指導の記録が重なっています。新しい方を1件だけ出します）':''}</span></div>`:'';
+  const both=bd&&bd.s3.some(x=>x.data.given!==false)?`<div class="mboth"><button class="tog" id="m-both-pdf" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)},true)">まとめて印刷</button>${mpOn()?`<button class="linkbtn" id="m-both-pdfonly" onclick="APP.pdfOnly('printBoth',${jsq(pid)},${jsq(c1.date)})" title="Mac mini へ送らずに、PDF を作る（念のため）">📄 PDF</button>`:''}<span class="hint" style="margin:0">${ymdJP(c1.date)} の記録${bd.s3.some(x=>x.data.given===false)?'（「記録だけ」の実地指導は印刷しません）':''}${bd.more?'（同じ日に実地指導の記録が重なっています。新しい方を1件だけ出します）':''}</span></div>`:'';
   return `<h2 style="font-size:.82rem;font-weight:600;color:var(--soft);margin:18px 0 10px;padding:0 2px">今月（${+today.slice(5,7)}月）の管理</h2>
     <div class="mgrid">
       ${card('歯管',c1,i1,!!c1&&!paperGiven(c1),'📄 治療のお知らせ',`APP.newDoc(${jsq(pid)},'s1')`,'#0f766e','',!!c1&&!paperGiven(c1))}
@@ -3378,7 +3451,7 @@ function renderPatientDetail(pid){
   olMaybeSync();
   const exams=store.patientExams(pid);const a=computeAge(p.birth);
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ 患者一覧</button><div class="htxt"><h1>${esc(p.name)}</h1><div class="sub"><span class="mono">${esc(p.no)}</span>${p.chartNo?' ・ カルテ'+esc(p.chartNo):''}${a!=null?' ・ '+a+'歳':''}</div></div></header>
+    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>${esc(p.name)}</h1><div class="sub"><span class="mono">${esc(p.no)}</span>${p.chartNo?' ・ カルテ'+esc(p.chartNo):''}${a!=null?' ・ '+a+'歳':''}</div></div></header>
     <div class="wrap pd">
       ${p.notes&&p.notes.trim()?`<div class="banner" style="margin-top:12px;background:#f8fafc;border-color:#cbd5e1;color:#334155;white-space:pre-wrap">📝 メモ：${esc(p.notes)}</div>`:''}
       ${(()=>{const d=likelyDups(p);return d.length?`<div class="banner" style="margin-top:12px">⚠ 同じ人が重なって登録されているかもしれません：${d.slice(0,3).map(x=>`${esc(x.no)} ${esc(x.name)}`).join('・')} <button class="tbtn" onclick="APP.mergeOpen(${jsq(p.id)})">まとめる</button></div>`:'';})()}
@@ -3430,7 +3503,7 @@ function storageMeterHTML(){
 function renderBackup(){
   const lx=lastExport?Math.floor((Date.now()-new Date(lastExport.at))/86400000):null;
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ 患者一覧</button><div class="htxt"><h1>バックアップ・データ管理</h1><div class="sub">${netBadge()} <span id="vault-badge"></span></div></div></header>
+    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>バックアップ・データ管理</h1><div class="sub">${netBadge()} <span id="vault-badge"></span></div></div></header>
     <div class="wrap">
       <div class="card" style="padding:18px;margin-top:20px">
         <h2 style="font-size:.9rem;font-weight:700;margin:0 0 10px">現在のデータ</h2>
@@ -3472,7 +3545,7 @@ function renderBackup(){
 // ───────── 衛生士（担当者）登録 ─────────
 function renderStaff(){
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ 患者一覧</button><div class="htxt"><h1>衛生士・医院情報</h1><div class="sub">検査の「担当」で選べる人と、文書に印字する医院情報</div></div></header>
+    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>衛生士・医院情報</h1><div class="sub">検査の「担当」で選べる人と、文書に印字する医院情報</div></div></header>
     <div class="wrap">
       <div class="row" style="margin:20px 0 14px">
         <input id="staff-name" class="ic" placeholder="氏名（例）田中 花子" />
@@ -3590,7 +3663,7 @@ function vizValue(m,key){
 function renderViz(pid){
   const p=store.getPatient(pid);if(!p)return go({name:'home'});
   const ms=store.patientExams(pid).filter(e=>measuresPpd(e.type||'basic')).map(vizMeasure);
-  const back=`<header class="bar"><button class="back" onclick="APP.go({name:'patientDetail',patientId:${jsq(pid)}})">◀ 戻る</button><div class="htxt"><h1>経過グラフ・患者説明</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span></div></div></header>`;
+  const back=`<header class="bar"><button class="back" onclick="APP.go({name:'patientDetail',patientId:${jsq(pid)}})">◀ 患者ページへ</button><div class="htxt"><h1>経過グラフ・患者説明</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span></div></div></header>`;
   if(!ms.length){app.innerHTML=back+'<div class="wrap"><p class="card viz-card" style="padding:18px;margin-top:14px">ポケットの深さを記録する検査がまだありません。P混検はグラフの対象外です。</p></div>';return;}
   const keys=ms.map(m=>m.id);
   const active=keys.indexOf(route.vizNow),nowIndex=Math.max(active,0),now=ms[nowIndex];
@@ -4173,15 +4246,122 @@ function mkPaint(h){if(!setMark(h.t,h.i,mkDrag.on))return;mkDrag.changed=true;h.
   box.innerHTML=docArchSVG(d.teeth,dc.markMode||1,d.marks,d.showPcr?markPcr(d.marks,d.teeth):null,mkDrag.ghost);g.replaceWith(box.querySelector('g.draw'));}
 function mkEnd(){if(!mkDrag)return;const changed=mkDrag.changed;mkDrag=null;if(changed&&dc)render();}
 function mkListen(){if(!document.addEventListener||!document.elementFromPoint)return;
-  document.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button>0)return;mkEnd();const h=mkAt(e.target);if(!h||!dc)return;
-    const pm=docPrevMarks();mkDrag={id:e.pointerId,on:!isMarked(h.t,h.i),x:e.clientX,y:e.clientY,changed:false,ghost:pm&&pm.data.marks};mkPaint(h);});
+  document.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button>0||ignoreFinger)return;mkEnd();const h=mkAt(e.target);if(!h||!dc)return;
+    const pm=docPrevMarks();mkDrag={marks:dc.data.marks,state:dc.data.state&&dc.data.state.slice(),dirty:dc.dirty,first:h,id:e.pointerId,on:!isMarked(h.t,h.i),x:e.clientX,y:e.clientY,changed:false,ghost:pm&&pm.data.marks};if(e.pointerType!=='touch')mkPaint(h);});
   document.addEventListener('pointermove',e=>{if(!mkDrag||e.pointerId!==mkDrag.id||!dc)return;
+    if(!mkDrag.changed){
+      if(Math.hypot(e.clientX-mkDrag.x,e.clientY-mkDrag.y)<4)return;
+      mkPaint(mkDrag.first);
+    }
     const dx=e.clientX-mkDrag.x,dy=e.clientY-mkDrag.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4)); // 速く動かしても飛ばさないように間も見る
     for(let k=1;k<=n;k++){const h=mkAt(document.elementFromPoint(mkDrag.x+dx*k/n,mkDrag.y+dy*k/n));if(h)mkPaint(h);}
     mkDrag.x=e.clientX;mkDrag.y=e.clientY;});
-  const up=e=>{if(mkDrag&&e.pointerId===mkDrag.id)mkEnd();};
+  const up=e=>{if(mkDrag&&e.pointerId===mkDrag.id){
+    if(!mkDrag.changed&&e.type==='pointerup'&&!ignoreFinger)mkPaint(mkDrag.first);
+    mkEnd();
+  }};
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 mkListen();
+// 画面上だけを指の中点に合わせて拡大する。印刷領域と「元に戻す」は対象外。
+const magnify={key:'',scale:1,x:0,y:0};
+let pinch=null,ignoreFinger=false;
+function zoomReset(){
+  const el=document.querySelector('#app .magnified');
+  if(el){el.classList.remove('magnified');el.style.removeProperty('transform');}
+  Object.assign(magnify,{key:'',scale:1,x:0,y:0});
+  pinch=null;updateZoomControl();
+}
+function zoomDraw(){
+  const z=magnify,el=z.key&&document.querySelector(z.key);
+  if(!el||z.scale<=1.015){zoomReset();return;}
+  el.classList.add('magnified');
+  el.style.transform='translate3d('+z.x+'px,'+z.y+'px,0) scale('+z.scale+')';
+  updateZoomControl();
+}
+function updateZoomControl(){
+  const back=document.querySelector('header.bar .editor-back');
+  const floating=document.getElementById('zoom-global');
+  const enlarged=magnify.scale>1.015;
+  floating.hidden=!enlarged||!!back;
+  if(!back)return;
+  if(enlarged){
+    back.id='zoom-reset';back.textContent='等倍に戻す';back.title=Math.round(magnify.scale*100)+'%';
+  }else{
+    back.removeAttribute('id');back.removeAttribute('title');
+    back.textContent=document.getElementById('pzoom')?'◀ 文書に戻る':'◀ 患者ページへ';
+  }
+}
+function zoomTarget(t){
+  if(magnify.key)return magnify.key;
+  for(const key of ['#pzoom .figsvg','#pzoom .pzoom-b>.card','#pv-paper','#pe-main','.dedit .figsvg','.dcols','#app>.wrap']){
+    const el=document.querySelector(key);if(el&&el.contains(t))return key;
+  }
+  return '';
+}
+function pinchStart(e){
+  const a=e.touches[0],b=e.touches[1];
+  if(!a||!app.contains(e.target))return;
+  if(e.touches.length===1)ignoreFinger=false;
+  const key=zoomTarget(e.target);
+  if(!key||(!b&&(!magnify.key||mkAt(e.target)||e.target.closest('input,textarea,select'))))return;
+  if(b){
+    if(e.cancelable)e.preventDefault();
+    ignoreFinger=true;
+    if(mkDrag){
+      const d=mkDrag;mkDrag=null;
+      if(d.changed&&dc){dc.data.marks=d.marks;dc.data.state=d.state;dc.dirty=d.dirty;render();}
+    }
+  }
+  const el=document.querySelector(key);if(!el)return;
+  const r=el.getBoundingClientRect(),z=magnify;
+  pinch={key,left:r.left-z.x,top:r.top-z.y,w:r.width/z.scale,h:r.height/z.scale,
+    cx:b?(a.clientX+b.clientX)/2:a.clientX,cy:b?(a.clientY+b.clientY)/2:a.clientY,
+    start:b?Math.max(1,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)):0,
+    x:z.x,y:z.y,scale:z.scale};
+}
+function pinchMove(e){
+  const p=pinch,a=e.touches[0],b=e.touches[1];
+  if(!p||!a||!!p.start!==!!b){
+    if(ignoreFinger&&e.cancelable)e.preventDefault();return;
+  }
+  const dx=(b?(a.clientX+b.clientX)/2:a.clientX)-p.cx,dy=(b?(a.clientY+b.clientY)/2:a.clientY)-p.cy;
+  if(!b&&!ignoreFinger&&Math.hypot(dx,dy)<5)return;
+  if(e.cancelable)e.preventDefault();ignoreFinger=true;
+  const scale=b?Math.min(4,Math.max(1,p.scale*Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)/p.start)):p.scale;
+  if(scale>1.02)p.enlarged=true;
+  p.closeFig=b&&!p.enlarged&&p.scale===1&&p.key==='#pzoom .figsvg'&&p.start>=64&&Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)<p.start*.68;
+  const k=scale/p.scale;
+  const limit=(v,size)=>Math.max(size*(1-scale),Math.min(0,v));
+  const x=limit(p.x+dx+(p.cx-p.left-p.x)*(1-k),p.w);
+  const y=limit(p.y+dy+(p.cy-p.top-p.y)*(1-k),p.h);
+  Object.assign(magnify,{key:p.key,scale,x,y});
+  zoomDraw();
+  if(b)pinch=p;
+}
+function pinchEnd(e){
+  if(ignoreFinger&&e.cancelable)e.preventDefault();
+  const close=pinch&&pinch.closeFig&&e.type==='touchend';
+  pinch=null;
+  if(!e.touches.length)ignoreFinger=false;
+  if(close&&dc&&dc.zone==='fig')APP.docZone(null);
+}
+if(app&&app.addEventListener){
+  const opt={capture:true,passive:false};
+  app.addEventListener('touchstart',pinchStart,opt);
+  app.addEventListener('touchmove',pinchMove,opt);
+  app.addEventListener('touchend',pinchEnd,opt);
+  app.addEventListener('touchcancel',pinchEnd,opt);
+  for(const name of ['gesturestart','gesturechange','gestureend'])app.addEventListener(name,e=>{
+    if(zoomTarget(e.target)&&e.cancelable)e.preventDefault();
+  },opt);
+  window.addEventListener('orientationchange',zoomReset);
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(magnify.key)zoomReset();
+    else if(document.getElementById('pzoom'))APP.docZone(null);
+  });
+  document.getElementById('zoom-global').onclick=zoomReset;
+}
 // 様式3の紙の時期（した指導ごと）。need＝どれかが渡す時期
 // 同じ患者・日・種類に限定。衛生実地と口腔機能だけの指導は別々に作成できる。
 function duplicateDoc(pid,kind,d,exceptId){
@@ -4223,7 +4403,7 @@ function docPlan(){
   const give=bit===2||d.given!==false;
   const send=give&&!d.printedAt&&!defer;
   const label=send&&pending?'歯管と実地指導をまとめて':pending?'歯管を':send?(bit===2?'歯管を':'実地指導を'):'';
-  const main=label?'保存して'+label+mpL('印刷','PDFにする'):next?'保存して'+VISIT_NAME[next]+'へ →':!give?'記録のみで保存':'保存して終了';
+  const main=label?'印刷する':next?VISIT_NAME[next]+'へ →':!give?'記録のみで終了':'終了';
   return {bit,active,next,defer,pending,send,main,prints:!!label};
 }
 function visitDocBar(){
@@ -4233,7 +4413,8 @@ function visitDocBar(){
   const change=plan.bit===4&&!d.printedAt&&!s3PaperNote(d).need?
     '<button class="dbar-sub" onclick="APP.docGive('+(d.given===false)+')">'+(d.given===false?'今回は紙を渡す':'記録だけに変更')+'</button>':'';
   const again=d.printedAt?'<button class="dbar-sub" onclick="APP.docPrint(true)">再印刷</button>':'';
-  return (plan.prints||plan.defer?copy:'')+change+pdf+again+
+  const note=plan.pending?'<span class="print-target">'+(plan.send?'歯管＋実地指導':'歯管のみ')+'</span>':'';
+  return note+(plan.prints||plan.defer?copy:'')+change+pdf+again+
     '<button class="dbar-main" id="dbar-pdf" onclick="APP.docSave()">'+plan.main+'</button>';
 }
 // 保存と印刷を分離する。紙が出なくても再入力は不要。次の患者には未印刷の紙を混ぜない。
@@ -4319,10 +4500,8 @@ async function saveVisitDoc(pdfOnly){
   if(plan.pending&&d.date!==plan.pending.date){alert('歯管と指導日が違います。同じ日に直すか、患者ページから別々に保存してください。');return;}
   if(plan.active&&v.day!==d.date&&plan.next&&!confirm('今日と異なる日付です。この記録だけを保存して、患者ページに戻りますか？'))return;
   const gaps=cur.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医院名',String(d.remarks||'').length>remarksLimit()&&'特記事項の長さ'].filter(Boolean);
-  if(gaps.length&&!confirm('確認してください：'+gaps.join('・')+'。\n'+plan.main+'。よろしいですか？'))return;
-  const sig=JSON.stringify(d);
+  if(gaps.length&&!confirm('未入力・要確認　'+gaps.join('・')+'。\n'+(plan.prints?'このまま印刷しますか？':'このまま進みますか？')))return;
   if(!await docSaveCore()||cur!==dc||route.name!=='doc')return;
-  if(sig!==JSON.stringify(d)){cur.dirty=true;flushDraft('doc');refreshDocSave();toast('⚠ 保存中の追加入力が残っています。もう一度保存してください。');return;}
   const saved=store.patientDocs(cur.pid).find(x=>x.id===cur.docId);
   if(!saved)return;
   const docs=[];
@@ -4336,7 +4515,7 @@ async function saveVisitDoc(pdfOnly){
     visitDone(plan.bit);
   }else go({name:'patientDetail',patientId:cur.pid});
   if(docs.length)outputVisitDocs(cur.pid,docs,cur.copy,!!pdfOnly);
-  else toast('記録を保存しました');
+
 }
 // 前回の実地指導で入れたコメント（1タップで入れられるように出す）
 function prevAdvice(){const date=dc.data.date||ymdToday();return store.patientDocs(dc.pid).find(x=>x.id!==dc.docId&&hasEisei(x)&&x.date<=date&&hasAdvice(x.data))||null;}
@@ -4344,9 +4523,11 @@ function guideMinHTML(d){const m=guideMinutes(d);return `<span style="color:${m!
 // 様式1の特記事項は長いと医療機関名の枠だけ2枚目にこぼれる（目安：継続用180字・初回用300字）
 const remarksLimit=()=>dc&&dc.kind==='s1c'?180:300;
 function remarksCountHTML(v){const n=String(v||'').length,lim=remarksLimit();return n>lim?`<span style="color:var(--bad);font-weight:700">${n}字（目安 ${lim}字を超えています。紙が2枚にこぼれることがあります）</span>`:`<span style="color:var(--soft)">${n}字（目安 ${lim}字まで）</span>`;}
-function refreshDocSave(){const b=document.getElementById('hdr-dsave');if(!b||!dc)return;
-  if(dc.dirty||!dc.docId||visitDocActive()||dc.kind==='s3'&&!dc.data.printedAt&&dc.data.date===ymdToday()){b.textContent=(visitDocActive()||dc.kind==='s3'&&!dc.data.printedAt&&(!dc.docId||dc.data.date===ymdToday()))&&docPlan().prints?mpL('保存・印刷','保存・PDF'):'● 保存';b.style.background='var(--blue)';if(dc.dirty)scheduleDraft('doc');}
-  else{b.textContent='保存済';b.style.background='#64748b';}}
+function refreshDocSave(){
+  if(!dc||route.name!=='doc')return;
+  if(dc.dirty)scheduleDraft('doc');
+  else autoStatus('doc',dc.docId?'記録済み':'自動保存');
+}
 // 見出しが2段になる幅でもタブが重ならないように、高さを渡す
 function setHdrH(){try{const h=document.querySelector('#app header.bar');if(h&&h.offsetHeight)document.documentElement.style.setProperty('--hdrh',h.offsetHeight+'px');}catch(_){}}
 // ───────── v0.28 見本：紙の画面（院長 2026-12-15「印刷の1枚のまま1ページで」→「図だけ拡大・あとはそのまま。チェックは後ろの文字も押せる。コメントも列でその場で選ぶ」）─────────
@@ -4549,16 +4730,16 @@ function renderDoc(pid){
   // ── 下に固定する保存・印刷 ──
   const bd=bothDocs(pid,d.date||ymdToday());const other=kind==='s3'?bd.s1:bd.s3[0]; // 同じ日のもう一方の記録があれば「まとめて印刷」
   // v0.26 PDF にして印刷が基本（院長 12/15）
-  const bothBtn=other?`<button class="dbar-sub" id="dbar-both" onclick="APP.docPrintBoth(true)" title="${mpL('同じ日の歯管と実地指導をまとめて、Mac mini のプリンターから印刷','同じ日の歯管と実地指導を1つのPDFにして印刷')}">${mpL('🖨 '+(kind==='s3'?'歯管':'実地指導')+'とまとめて印刷','📄 '+(kind==='s3'?'歯管':'実地指導')+'とまとめてPDF')}</button>`:'';
+  const bothBtn=other&&bd.s3.some(x=>x.data.given!==false)?`<button class="dbar-sub" id="dbar-both" onclick="APP.docPrintBoth(true)" title="${mpL('同じ日の歯管と実地指導をまとめて、Mac mini のプリンターから印刷','同じ日の歯管と実地指導を1つのPDFにして印刷')}">まとめて印刷</button>`:'';
   // v0.28 院長 12/15「基本の印刷は Mac mini・念のため PDF のボタンだけ残す」＝PDF にしない印刷（そのまま印刷）のボタンは外した。Mac mini から印刷できる端末にだけ、送らずに PDF を作るボタンを出す
   const pdfOnlyBtn=(f,l)=>mpOn()?`<button class="dbar-alt" id="dbar-pdfonly" onclick="APP.pdfOnly('${f}')" title="Mac mini へ送らずに、PDF を作る（念のため）">📄 ${l}</button>`:'';
   const bar=visitDocActive()||kind==='s3'&&!d.printedAt&&(!dc.docId||d.date===ymdToday())?visitDocBar():give?`<button class="tog${dc.copy?' sel':''}" aria-pressed="${dc.copy}" onclick="APP.docCopyTog()" title="印刷するとお渡し用${dc.copy?'＋控の2枚':'の1枚'}">${dc.copy?'☑':'□'} 控も印刷</button>
-      <button class="dbar-sub" onclick="APP.docSave()" title="保存だけ（印刷はあとで）">保存だけ</button>
+
       ${pdfOnlyBtn('docPrint','PDF')}${bothBtn}
-      <button class="dbar-main" id="dbar-pdf" onclick="APP.docPrint(true)"${mpOn()?` title="Mac mini のプリンター（${esc(MP.printer)}）から印刷します"`:''}>${mpL('🖨 印刷する','📄 PDFにして印刷')}</button>`
-    :`${pdfOnlyBtn('docPrintCopy','控をPDF')}${bothBtn}<button class="dbar-sub" id="dbar-pdf" onclick="APP.docPrintCopy(true)">${mpL('🖨 控だけ印刷して保存','📄 控だけPDFにして保存')}</button>
-      <button class="dbar-main" onclick="APP.docSave()">保存する（紙は渡さない）</button>`;
-  const hdr=`<header class="bar"><button class="back" onclick="APP.go({name:'patientDetail',patientId:${jsq(pid)}})">◀ 戻る</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span>${a!=null?' ・ '+a+'歳':''}</div></div>${fields}<div class="hbtns">${visitButton()}<button id="hdr-dsave" style="border:none;color:#fff;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:12px;cursor:pointer;min-height:44px" onclick="APP.docSave()"></button></div></header>`;
+      <button class="dbar-main" id="dbar-pdf" onclick="APP.docPrint(true)"${mpOn()?` title="Mac mini のプリンター（${esc(MP.printer)}）から印刷します"`:''}>印刷する</button>`
+    :`${pdfOnlyBtn('docPrintCopy','控をPDF')}${bothBtn}<button class="dbar-sub" id="dbar-pdf" onclick="APP.docPrintCopy(true)">控だけ印刷</button>
+      <button class="dbar-main" onclick="APP.docSave()">記録のみで終了</button>`;
+  const hdr=`<header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span>${a!=null?' ・ '+a+'歳':''}</div></div>${fields}<div class="hbtns">${visitButton()}<span id="auto-doc" class="auto-status" title="入力中は下書きに自動保存します"></span></div></header>`;
   // ── v0.28 見本：紙の画面。印刷と同じ1枚を画面に収め、チェックは紙を直接押す。図・特記事項・時間は押すと入力欄が開き、字を書く欄は1行の入力が開く ──
   const swBtn=`<button class="pvbtn pv-sw" id="pv-sw" onclick="APP.docView('paper')" title="印刷と同じ1枚を見ながら直す（見本）">📄 紙の画面</button>`;
   if(docView()==='paper'){
@@ -4576,12 +4757,12 @@ function renderDoc(pid){
     const old=document.querySelector('#pzoom .pzoom-b'),keep=old&&old.getAttribute('data-zone')===dc.zone?old.scrollTop:0;
     app.innerHTML=`${hdr}
     <div class="pview" id="pview">
-      <div class="pv-top"><button class="pvbtn${nNote?' warn':''}" id="pv-notes" aria-pressed="${dc.zone==='notes'}" onclick="APP.docZone('notes')">${nNote?'⚠ お知らせ '+nNote+'件':'⋯ その他'}</button>${kind==='s3'?`<button class="pvbtn${s3st&&s3st.need&&!give?' warn':''}" id="pv-opts" aria-pressed="${dc.zone==='opts'}" onclick="APP.docZone('opts')">${give?'紙を渡す':'記録だけ'}${kino?(eisei?'・口腔機能も':'・口腔機能だけ'):''} ▾</button>`:''}<span class="pv-hint">チェックは紙を直接タップ・図は押すと拡大</span><button class="pvbtn" id="pv-list" onclick="APP.docView('list')">☰ 項目の画面</button></div>
+      <div class="pv-top"><button class="pvbtn${nNote?' warn':''}" id="pv-notes" aria-pressed="${dc.zone==='notes'}" onclick="APP.docZone('notes')">${nNote?'⚠ お知らせ '+nNote+'件':'⋯ その他'}</button>${kind==='s3'?`<button class="pvbtn${s3st&&s3st.need&&!give?' warn':''}" id="pv-opts" aria-pressed="${dc.zone==='opts'}" onclick="APP.docZone('opts')">${give?'紙を渡す':'記録だけ'}${kino?(eisei?'・口腔機能も':'・口腔機能だけ'):''} ▾</button>`:''}<span class="pv-hint">2本指で拡大・縮小　図はタップで編集</span><button class="pvbtn" id="pv-list" onclick="APP.docView('list')">☰ 項目の画面</button></div>
       <div class="pv-paper" id="pv-paper"></div>
     </div>
-    ${zone?`<div class="pzoom${tf?' txt':''}" id="pzoom" role="dialog" aria-label="${esc(zt)}"><div class="pzoom-h"><b>${esc(zt)}</b><button class="pvbtn" id="pz-close" onclick="APP.docZone(null)">✓ 閉じる</button></div><div class="pzoom-b dedit" data-zone="${esc(dc.zone)}">${zone}</div></div>`:''}
+    ${zone?`<div class="pzoom${tf?' txt':''}" id="pzoom" role="dialog" aria-label="${esc(zt)}"><div class="pzoom-h"><b>${esc(zt)}</b><button class="pvbtn" id="pz-close" onclick="APP.docZone(null)">文書に戻る</button></div><div class="pzoom-b dedit" data-zone="${esc(dc.zone)}">${zone}</div></div>`:''}
     <div class="dbar">${bar}</div>`;
-    refreshDocSave();setHdrH();paperDraw();
+    refreshDocSave();setHdrH();paperDraw();if(magnify.key)zoomDraw();else updateZoomControl();
     if(keep){const nb=document.querySelector('#pzoom .pzoom-b');if(nb)nb.scrollTop=keep;}
     return;}
   app.innerHTML=`${hdr}
@@ -4590,7 +4771,7 @@ function renderDoc(pid){
       <div class="dcols">${figHTML}<div class="dside">${paneHTML}</div></div>
     </div>
     <div class="dbar">${bar}</div>`;
-  refreshDocSave();setHdrH();
+  refreshDocSave();setHdrH();if(magnify.key)zoomDraw();else updateZoomControl();
 }
 let docBusy=false;
 // 取り消し：記録は残し、voided の印を付ける（理由と人）
@@ -4601,6 +4782,16 @@ async function voidRecord(col,r,a){const bak={voided:r.voided,history:r.history,
 async function docSaveCore(){ // 戻り値false＝端末への保存失敗（画面の入力と dirty は残し、保存済みの文書は元の内容に戻す）
   if(docBusy||!dc||route.name!=='doc')return false;docBusy=true;
   try{
+    const editor=dc,stampData=JSON.stringify([dc.kind,dc.data]);
+    const settle=()=>{
+      if(editor!==dc||route.name!=='doc')return false;
+      if(stampData!==JSON.stringify([dc.kind,dc.data])){
+        dc.dirty=true;flushDraft('doc');refreshDocSave();
+        toast('⚠ 追加入力があります。内容を確認してから進んでください。');
+        return false;
+      }
+      dc.dirty=false;clearDraft('doc');refreshDocSave();clearSaveErr();return true;
+    };
     if(!ymdOk(dc.data.date)){showErr('文書の日付を入れてください。');return false;}
     const orig=dc.docId&&store.docs.find(x=>x.id===dc.docId);
     if(orig&&orig.patientId!==dc.pid){showErr('患者さんが違います。保存を中止しました。');return false;}
@@ -4617,13 +4808,13 @@ async function docSaveCore(){ // 戻り値false＝端末への保存失敗（画
           addHist(doc,'edit',amend.by,amend.reason,histSnap0(doc));}
         doc.kind=dc.kind;doc.date=dc.data.date;doc.data=clone(dc.data);if(changed)doc.updatedAt=new Date().toISOString();
         if(!await db.saveDoc(doc,false)){Object.assign(doc,bak);if(bak.history===undefined)delete doc.history;showErr(SAVE_FAIL_MSG);refreshDocSave();return false;}
-        dc.dirty=false;clearDraft('doc');refreshDocSave();clearSaveErr();return true;}
+        return settle();}
       dc.docId=null; // 元の文書が見当たらない（復元などで消えた）→ 入力を捨てずに新しい文書として保存
     }
     const stamp=new Date().toISOString();
     const nd={id:generateId(),patientId:dc.pid,kind:dc.kind,date:dc.data.date,data:clone(dc.data),createdAt:stamp,updatedAt:stamp};
     if(!await db.saveDoc(nd,true)){showErr(SAVE_FAIL_MSG);refreshDocSave();return false;}
-    dc.docId=nd.id;dc.dirty=false;clearDraft('doc');refreshDocSave();clearSaveErr();return true;
+    editor.docId=nd.id;return settle();
   }finally{docBusy=false;}
 }
 // ── 文書の印刷（B5縦・お渡し用＋控） ──
@@ -4936,9 +5127,9 @@ function rosterInfoHTML(){if(!roster)return 'まだ読み込んでいません�
 let importData=null;
 function renderImport(){
   const d=importData;
-  const head=`<header class="bar"><button class="back" onclick="APP.cancelImport()">◀ 患者一覧</button><div class="htxt"><h1>CSV取り込みプレビュー</h1></div></header>`;
+  const head=`<header class="bar"><button class="back" onclick="APP.cancelImport()">◀ ホームへ</button><div class="htxt"><h1>CSV取り込みプレビュー</h1></div></header>`;
   if(!d||d.error){app.innerHTML=head+`<div class="wrap"><div class="banner" style="margin-top:20px;background:var(--bad-bg);border-color:#f2c2c2;color:var(--bad)">${esc(d?d.error:'データがありません。')}</div>
-    <button class="btn-primary" style="margin-top:16px" onclick="APP.cancelImport()">戻る</button></div>`;return;}
+    <button class="btn-primary" style="margin-top:16px" onclick="APP.cancelImport()">ホームへ</button></div>`;return;}
   const badge=s=>s==='new'?'<span class="ibadge" style="color:var(--ok);background:var(--ok-bg)">新規</span>':s==='update'?'<span class="ibadge" style="color:var(--warn);background:var(--warn-bg)">更新</span>':s==='link'?'<span class="ibadge" style="color:#1e3a8a;background:var(--blue-bg)">既存の患者に番号を付ける</span>':'<span class="ibadge" style="color:var(--soft);background:#eef2f6">変更なし</span>';
   // 更新・結び付けは全部見せる（取り込みで何が書き換わるか確かめられるように）。新規・変更なしは先頭50名
   const rank={update:0,link:1,new:2,same:3};const sorted=d.items.slice().sort((a,b)=>rank[a.status]-rank[b.status]);
@@ -4962,7 +5153,7 @@ function renderImport(){
     </div>
     ${nAct?`<button class="btn-primary" onclick="APP.confirmImport()">この内容で取り込む（新規${d.counts.new}・更新${d.counts.update}${d.counts.link?'・番号付け'+d.counts.link:''}）</button>`
       :`<div class="banner" style="margin-bottom:8px">取り込む患者はいません（すべて登録済みで変更なし、または氏名の無い行だけです）。</div>`}
-    <button class="nb" style="display:block;margin:12px auto 0;min-width:160px" onclick="APP.cancelImport()">${nAct?'キャンセル':'戻る'}</button>
+    <button class="nb" style="display:block;margin:12px auto 0;min-width:160px" onclick="APP.cancelImport()">${nAct?'キャンセルしてホームへ':'ホームへ'}</button>
   </div>`;
 }
 
@@ -5504,7 +5695,7 @@ function toothName4(n){return ({1:'右上',2:'左上',3:'左下',4:'右下'}[Mat
 function renderVtest(){if(!VT.items.length)vtReset();const it=VT.items[VT.i],n=VT.items.length,done=VT.items.filter(x=>x.heard.length).length;
   const mini=typeof createStt==='function';
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.vtLeave()">◀ 戻る</button><div class="htxt"><h1>🧪 声の試験</h1><div class="sub">原稿を1つずつ読む（院長用）</div></div></header>
+    <header class="bar"><button class="back" onclick="APP.vtLeave()">◀ ホームへ</button><div class="htxt"><h1>🧪 声の試験</h1><div class="sub">原稿を1つずつ読む（院長用）</div></div></header>
     <div class="wrap">
       <div class="card" style="padding:20px;margin-top:16px;text-align:center">
         <div style="font-size:.85rem;color:var(--soft)">${VT.i+1} / ${n}　（聞き取り済み ${done}）　いま：<b style="color:#374151">${esc(VMODE_LABEL[it.mode||VT.mode]||'')}</b>（試験の画面では切り替わって見えません。実際の検査では切り替わります）</div>
@@ -5597,7 +5788,7 @@ function renderPerio(pid,examId,newType){
   const st=examStats(pe.teeth,type);
   const title=fixed?(EXAM_LABEL[type]+(readOnly?'（閲覧）':'の編集')):EXAM_LABEL[type];
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.go({name:'patientDetail',patientId:${jsq(pid)}})">◀ 戻る</button><div class="htxt"><h1>${title}</h1><div class="sub">${esc(patient?patient.name:'')}　<span class="mono">${esc(patient?patient.no:'')}</span></div></div>
+    <header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${title}</h1><div class="sub">${esc(patient?patient.name:'')}　<span class="mono">${esc(patient?patient.no:'')}</span></div></div>
       <div class="hfields" id="date-row">
         <input type="date" class="ic hdate" aria-label="検査日" title="検査日" value="${esc(pe.date)}" max="${ymdToday()}" ${readOnly?'disabled':''} onchange="APP.peField('date',this.value)"/>
         <select class="ic hsel" aria-label="担当" title="担当" ${readOnly?'disabled':''} onchange="APP.peField('examiner',this.value)">
@@ -5605,7 +5796,7 @@ function renderPerio(pid,examId,newType){
           ${store.staff.map(s=>`<option ${pe.examiner===s.name?'selected':''}>${esc(s.name)}</option>`).join('')}
           ${pe.examiner&&!store.staff.some(s=>s.name===pe.examiner)?`<option selected>${esc(pe.examiner)}</option>`:''}
         </select></div>
-      <div class="hbtns">${readOnly?(visitFor(pid,1)?'<button class="tog" onclick="APP.visitExamDone()">この検査で進む</button>':''):visitButton()}<button class="hbtn-help" onclick="APP.help('marks')" aria-label="印の見方">❓</button><button id="hdr-save" style="border:none;color:#fff;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:12px;cursor:pointer" onclick="APP.hdrBtn()"></button></div></header>
+      <div class="hbtns">${readOnly?(visitFor(pid,1)?'<button class="tog" onclick="APP.visitExamDone()">この検査で進む</button>':''):visitButton()}<button class="hbtn-help" onclick="APP.help('marks')" aria-label="印の見方">❓</button>${readOnly?'<button id="hdr-save" class="tog" onclick="APP.startEdit()">編集する</button>':'<span id="auto-exam" class="auto-status" title="入力中は下書きに自動保存します"></span>'}</div></header>
     <div class="wrap wide pe-wrap">
      <div id="pe-main" class="${peMainClass()}">
       ${fixed?fixedBarHTML(fixed,'exams'):''}
@@ -5636,15 +5827,14 @@ function renderPerio(pid,examId,newType){
       <div id="dock" class="dock">
       ${type==='mixed'?`<div class="card ed-info" id="findings-card"></div><div class="card ed-pad" id="mixpad"><div id="missbar"></div></div>`:'<div id="editor"></div>'}
       ${(pe.cmpBase||(pe.carriedIn&&pe.carriedIn.length)||pe.newerBasic)&&!readOnly?`<div class="banner" id="banner"></div>`:''}
-      ${readOnly?'':'<button id="dock-save" class="dock-save" onclick="APP.reviewExam()">✓ 検査終了して保存</button>'}
+      ${readOnly?'':'<button id="dock-save" class="dock-save" onclick="APP.reviewExam()">検査終了</button>'}
       </div>
      </div>
      <div class="pe-below">
       ${type==='mixed'?`<div class="card" style="padding:12px 16px;margin-top:12px;font-size:.82rem;color:#4c1d95;background:#faf5ff;border-color:#ddd6fe">🍼 P混検は<b>乳歯も含めて</b>検査し、ポケット（深さ）は測りません。歯式で「乳歯」「欠損」を登録し、「プラーク」のタブで染め出した面を入れ、口全体の所見を入れてください。まだ生えていない歯は「欠損」で登録し、生えてきたら<b>その歯をタップ</b>すると欠損から戻せます。</div>`:''}
       ${readOnly||type!=='basic'?'':'<div class="card" id="voice-panel" style="padding:10px 16px;margin-top:14px"></div>'}
-      ${readOnly?`<button class="btn-primary" style="margin-top:16px" onclick="APP.startEdit()">✏️ この検査を編集する</button>`:`<button class="btn-primary" style="margin-top:16px" onclick="APP.reviewExam()">${fixed?'変更を保存する':'検査を保存する'}</button>`}
-      <button id="pe-pdf" style="width:100%;padding:12px;border:1px solid var(--soft);border-radius:16px;background:#fff;color:#374151;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:10px" onclick="APP.printExam(true)">${mpL('🖨 保存して印刷','📄 保存してPDFにして印刷')}</button>
-      ${mpOn()?`<button class="pdfline" id="pe-pdfonly" onclick="APP.pdfOnly('printExam')" title="Mac mini へ送らずに、PDF を作る（念のため）">📄 保存して、PDFにする（Mac mini へ送らない）</button>`:''}
+      <button id="pe-pdf" style="width:100%;padding:12px;border:1px solid var(--soft);border-radius:16px;background:#fff;color:#374151;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:10px" onclick="APP.printExam(true)">印刷する</button>
+      ${mpOn()?`<button class="pdfline" id="pe-pdfonly" onclick="APP.pdfOnly('printExam')" title="Mac mini へ送らずに、PDF を作る（念のため）">PDF</button>`:''}
       ${fixed?`<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--bad);min-height:40px" onclick="APP.peDelete()">この検査を取り消す</button>`:''}
      </div>
     </div>`;
@@ -5751,11 +5941,12 @@ function refreshBanner(){const b=document.getElementById('banner');if(!b||!pe)re
     +(pe.baseNote&&!fixed?`<div style="margin-top:4px;font-size:.72rem;color:#1e3a8a">📌 ${esc(pe.baseNote)}。</div>`:'')
     +(pe.newerBasic?`<div style="margin-top:4px;font-size:.72rem;color:#9a3412">⚠ この前回値（${ymdJP(pe.baseDate)} の精密検査）より新しい基本検査（${ymdJP(pe.newerBasic.date)}）があります。深さが変わっている歯に注意してください。</div>`:'')
     +(pe.reflected&&pe.reflected.length?`<div style="margin-top:4px;font-size:.72rem;color:#9a3412">🦷 その後の検査で欠損になった歯（${pe.reflected.map(n=>regionName(n)).join('・')}）を欠損として反映しました。</div>`:'');}
-// ヘッダ右上のボタン：閲覧中は「編集する」、編集中は「保存」
-function refreshSaveBtn(){if(pe)visitExamLabel();const b=document.getElementById('hdr-save');if(!b||!pe)return;
-  if(pe.readOnly){b.textContent='✏️ 編集する';b.style.background='#b45309';return;}
-  if(pe.dirty||!pe.examId){b.textContent='● 保存';b.style.background='var(--blue)';if(pe.dirty)scheduleDraft('exam');}
-  else{b.textContent='保存済';b.style.background='#64748b';}}
+function refreshSaveBtn(){
+  if(!pe||route.name!=='perio'||pe.readOnly)return;
+  visitExamLabel();
+  if(pe.dirty)scheduleDraft('exam');
+  else autoStatus('exam',pe.examId?'記録済み':'自動保存');
+}
 // 操作盤の上の段＝モード切替（深さ／動揺度はテンキー、出血・欠損・乳歯は歯式のマスをタップ）。P混検はテンキーが無いので説明と「一つ戻す」まで
 function missBarHTML(){
   const tm=pe.tapMode,prec=pe.type==='precision',mixed=pe.type==='mixed',pm=pe.padMode||'ppd';
@@ -5952,7 +6143,7 @@ function infoHTML(){
     return `<div class="ei-big">${big}</div>${foot}`;}
   if(n==null&&pe.done&&measureGap(pm))return '<p style="margin:6px 0;font-weight:700;color:#92400e">途中に未入力があります。「未入力へ」で確認できます。</p>'+foot;
   if(n==null)return (pe.done
-    ?'<p style="text-align:center;color:#166534;font-weight:700;margin:6px 0 0;font-size:.95rem">✅ 最後の歯まで入力しました。未入力がないか確かめて保存してください。</p><p style="text-align:center;color:var(--soft);font-size:.8rem;margin:0">直すときは歯式の歯をタップ。次の項目は右の「動揺度」「出血」へ。</p>'
+    ?'<p style="text-align:center;color:#166534;font-weight:700;margin:6px 0 0;font-size:.95rem">✅ 最後の歯まで入力しました。未入力がないか確かめてください。</p><p style="text-align:center;color:var(--soft);font-size:.8rem;margin:0">直すときは歯式の歯をタップ。次の項目は右の「動揺度」「出血」へ。</p>'
     :'<p style="text-align:center;color:var(--soft);margin:10px 0 0;font-size:.92rem">歯式から歯をタップしてください。</p>')+foot;
   const si=pe.site;const t=pe.teeth[n];const bt=pe.baseline?pe.baseline[n]:null;
   let prev='';
@@ -6054,13 +6245,14 @@ function mut(fn){if(pe.readOnly)return;pushHist();fn();}
 // 保存・印刷の前に、未入力があれば1回だけ知らせる（保存は止めない＝一部の歯だけ測る運用も可）
 // 保存直前に空欄へ直接移動できるようにする。項目が無ければ確認を挟まない。
 function reviewExam(){
+  zoomReset();
   if(!pe||pe.readOnly||saveBusy||document.getElementById('exam-review'))return;
   const check=gapConfirm(true);
   if(check===true)return APP.peSave(true);
   if(!check)return;
   const current=pe;
   const box=document.createElement('div');box.id='exam-review';
-  box.innerHTML='<div class="ov-bg"></div><section class="ov-box" style="max-width:540px" role="dialog" aria-modal="true" aria-label="保存前の確認"><div class="ov-head"><b>保存前の確認</b><button class="tog" style="min-height:44px">入力に戻る</button></div><div class="ov-body"></div></section>';
+  box.innerHTML='<div class="ov-bg"></div><section class="ov-box" style="max-width:540px" role="dialog" aria-modal="true" aria-label="入力内容の確認"><div class="ov-head"><b>入力内容の確認</b><button class="tog" style="min-height:44px">入力に戻る</button></div><div class="ov-body"></div></section>';
   const close=()=>box.remove();
   box.querySelector('button').onclick=box.firstChild.onclick=close;
   const body=box.querySelector('.ov-body');
@@ -6079,7 +6271,7 @@ function reviewExam(){
   if(plaque!=null)add('プラーク　'+regionNameT(plaque,pe.teeth[plaque])+' へ',()=>APP.plqJump(plaque),'review-plq');
   if(pe.type==='mixed'&&unenteredFindings(pe.findings).length)add('未入力の所見へ',()=>APP.findingsJump(),'review-findings');
   if(!pe.examiner)add('担当者を選ぶ',()=>{const sel=document.querySelector('#date-row select');if(sel){sel.focus();try{sel.showPicker();}catch(_){}}},'review-staff');
-  add('このまま保存'+(visitNext()?'して'+VISIT_NAME[visitNext()]+'へ':''),()=>APP.peSave(true),'review-save');
+  add(visitNext()?VISIT_NAME[visitNext()]+'へ →':'このまま終了',()=>APP.peSave(true),'review-save');
   app.appendChild(box);
 }
 function gapConfirm(review=false){if(!pe||pe.readOnly)return true;
@@ -6107,7 +6299,7 @@ function gapConfirm(review=false){if(!pe||pe.readOnly)return true;
   const sorted=pe.view==='plaque'?[plaque,depth,mobility]:measureMode()==='mob'?[mobility,depth,plaque]:[depth,mobility,plaque];
   const target=sorted.find(x=>x!=null);
   const label=target==null?'':typeof target==='number'?'プラーク '+regionNameT(target,pe.teeth[target]):target===depth?'深さ '+measureLabel(target.n,target.i,'ppd'):'動揺度 '+measureLabel(target.n,target.i,'mob');
-  if(confirm('入力されていない項目があります：\n'+L.join('\n')+'\n\nこのまま保存しますか？（「キャンセル」で'+(label?' '+label+' へ移動':'戻って入力できます')+'）'))return true;
+  if(confirm('入力されていない項目があります：\n'+L.join('\n')+'\n\nこのまま進みますか？（「キャンセル」で'+(label?' '+label+' へ移動':'戻って入力できます')+'）'))return true;
   if(typeof target==='number'){
     if(typeof APP.plqJump==='function')APP.plqJump(target);
     else APP.setView('plaque');
@@ -6119,10 +6311,11 @@ function afterChange(n){pe.dirty=true;refreshSaveBtn();refreshTooth(n);updateSta
 let saveBusy=false,clinicTimer=null;
 async function saveExamCore(){
   if(saveBusy)return false;
+  if(!ymdOk(pe.date)){showErr('検査日を入れてください。');return false;}
   const cur=pe; // 保存中に別の検査へ移っても、保存の結果は保存を始めた検査にだけ反映する
   if(cur.examId&&!cur.dirty&&store.exams.some(e=>e.id===cur.examId))return 'unchanged';
   saveBusy=true;
-  const sig=()=>JSON.stringify([cur.date,cur.examiner,cur.teeth,cur.findings]);const at=sig();
+  const sig=()=>JSON.stringify([cur.date,cur.examiner,cur.teeth,cur.findings,carriedList()]);const at=sig();
   // 保存中に入力が続いたら、その分は未保存のまま残す（下書きも消さない）
   const settle=()=>{if(sig()===at){cur.dirty=false;if(pe===cur)clearDraft('exam');}if(pe===cur)refreshSaveBtn();clearSaveErr();};
   try{
@@ -6376,7 +6569,7 @@ window.APP={
   help:sec=>{const el=document.getElementById('overlay');if(!el)return;el.innerHTML=helpHTML(sec||'flow');el.classList.add('on');},
   helpClose:()=>{const el=document.getElementById('overlay');if(el){el.innerHTML='';el.classList.remove('on');}},
   seenVersion:()=>{try{localStorage.setItem('perio_seen_ver',APP_VERSION);}catch(_){}render();},
-  applyUpdate:()=>{if((pe&&pe.dirty&&route.name==='perio')||(dc&&dc.dirty&&route.name==='doc')){alert('保存していない入力があります。先に保存してから「更新する」を押してください。');return;}
+  applyUpdate:()=>{if((pe&&pe.dirty&&route.name==='perio')||(dc&&dc.dirty&&route.name==='doc')){alert('入力中です。「患者ページへ」か「終了」で記録を終えてから更新してください。');return;}
     flushDraftsNow();
     // 手元の控え（sw.js が開くときに出す版）を新しい版に入れ替えてから開き直す。取れなければそのまま開き直す
     const go=()=>location.reload();try{if(typeof caches==='undefined'){go();return;}const t=setTimeout(go,8000);
@@ -6606,7 +6799,7 @@ window.APP={
     if(how==='voice'&&hasVoice(pe.type)&&!vc.active&&!vc.dict){if(voiceEngine()==='kbd')APP.dictOpen();else vStart();}},
   mobPaintToggle:()=>{if(!pe||pe.readOnly||pe.type==='precision')return; /* 精密は歯式のタップで動揺度を入れない */pe.padMode='mob';APP.setTapMode('mob');},
   // 歯式・深さ ⇄ プラーク（精密・P混検）の切り替え
-  setView:v=>{if(!pe)return;pe.measureReturn=null;pe.view=v==='plaque'?'plaque':'chart';refreshPeMain();refreshPlaque();try{window.scrollTo(0,0);}catch(_){}},
+  setView:v=>{if(!pe)return;zoomReset();pe.measureReturn=null;pe.view=v==='plaque'?'plaque':'chart';refreshPeMain();refreshPlaque();try{window.scrollTo(0,0);}catch(_){}},
   undo:()=>{if(pe.readOnly)return;const cs=pe.sel,cst=pe.site;const h=undoOne();if(!h){toast('これ以上戻せません');return;}
     // タップ入力（欠損の登録など）の間の操作を戻したときは歯が選ばれていない記録になる→今いた歯にとどまる
     if(pe.sel==null&&!pe.tapMode&&!pe.done&&cs!=null&&pe.teeth[cs]&&!pe.teeth[cs].missing&&!pe.teeth[cs].primary){pe.sel=cs;pe.site=cst;}
@@ -6701,7 +6894,7 @@ window.APP={
     const idx=VORDER.indexOf(pe.sel);const rest=VORDER.slice(idx+1).some(n=>!pe.teeth[n].missing&&!pe.teeth[n].primary);
     if(!rest){finishAll();return;} pe.prevTooth=pe.sel;APP.advanceSite(1);},
   // 検査の印刷は「保存してから印刷」（紙＝原本とアプリの記録を必ず一致させる。文書の印刷と同じ動き）
-  printExam:printOnce(async(pdf)=>{if(pdf===true&&!pdfFree())return;const cur=pe;if(!gapConfirm())return;const r=await saveExamCore();if(!r||pe!==cur)return;if(r!=='unchanged')toast(r==='recreated'?'元の検査が見つからないため、新しい検査として保存しました':'保存しました');
+  printExam:printOnce(async(pdf)=>{if(pdf===true&&!pdfFree())return;const cur=pe;if(!gapConfirm())return;const r=await saveExamCore();if(!r||pe!==cur)return;if(cur.dirty){toast('⚠ 追加入力があります。内容を確認してから印刷してください。');return;}
     printExam(pe.patient,{teeth:pe.teeth,type:pe.type,date:pe.date,examiner:pe.examiner,carried:carriedList(),createdAt:pe.createdAt,updatedAt:pe.updatedAt,rev:pe.rev,findings:pe.findings},pdf===true);}),
   // 音声入力
   vToggle:()=>{if(vc.active){vStop();return;}if(vc.dict){APP.dictClose();return;}if(pe&&pe.intro){APP.introDone('voice');return;}if(voiceEngine()==='kbd')APP.dictOpen();else vStart();},
@@ -6755,7 +6948,7 @@ window.APP={
   reviewExam,
   peSave:async reviewed=>{ // ★保存に失敗したら成功扱いにしない（dirtyを保持・画面に留まる）
     const cur=pe;if(reviewed!==true&&!gapConfirm())return;const r=await saveExamCore();if(!r||pe!==cur)return;
-    toast(r==='updated'?'変更を保存しました':r==='recreated'?'元の検査が見つからないため、新しい検査として保存しました':r==='unchanged'?'保存済みです':'検査を保存しました');
+    if(r==='recreated')toast('元の検査が見つからないため、新しい検査として記録しました');
     if(cur.dirty){refreshSaveBtn();return;} // 保存中に入力が続いた分は未保存のまま画面に残す
     if(visitFor(cur.pid,1)&&cur.date===visit.day&&route.name==='perio'){visitDone(1);return;}
     if(route.name==='perio')go({name:'patientDetail',patientId:cur.pid});},
@@ -6830,9 +7023,14 @@ window.APP={
     if(d.kino&&!d.kinoKind){const tg=olTarget(store.getPatient(dc.pid));d.kinoKind=tg.kind;d.kinoItems=tg.a?kfItemsOf(tg.a,store.getPatient(dc.pid).birth):[];}
     syncGuide(true);dc.dirty=true;render();},
   histMore:k=>{histOpen.has(k)?histOpen.delete(k):histOpen.add(k);render();},
-  docTab:t=>{dc.tab=t;render();window.scrollTo(0,0);},
-  docView:v=>{try{localStorage.setItem('perio_docview',v==='paper'?'paper':'list');}catch(_){}if(dc)dc.zone=null;render();window.scrollTo(0,0);},
-  docZone:z=>{if(!dc)return;
+  docTab:t=>{zoomReset();dc.tab=t;render();window.scrollTo(0,0);},
+  docView:v=>{zoomReset();try{localStorage.setItem('perio_docview',v==='paper'?'paper':'list');}catch(_){}if(dc)dc.zone=null;render();window.scrollTo(0,0);},
+  editorBack:()=>{
+    if(magnify.key){zoomReset();return;}
+    if(route.name==='doc'&&dc&&dc.zone){APP.docZone(null);return;}
+    if(route.name==='doc'||route.name==='perio')return go({name:'patientDetail',patientId:route.patientId});
+  },
+  docZone:z=>{if(!dc)return;zoomReset();
     if(z==='date'||z==='doctor'){const el=document.querySelector(z==='date'?'#app header.bar .hdate':(dc.kind==='s3'&&!dc.data.hygienist?'#app header.bar .hsel':'#app header.bar .hdoc'));if(el){el.focus();if(z==='date'&&el.showPicker){try{el.showPicker();}catch(_){}}}return;}
     dc.zone=(z&&dc.zone!==z)?z:null;render();},
   // 紙の画面：紙の上の data-a を押したとき。項目の名前と値は決まった表にあるものだけ受ける
@@ -6873,8 +7071,8 @@ window.APP={
   docLive:()=>{const d=dc.data;const m=document.getElementById('doc-min');if(m)m.innerHTML=guideMinHTML(d);
     const n=document.getElementById('doc-paper-note');if(n&&dc.kind==='s3'){const st=s3PaperNote(d);n.textContent=st.text;n.style.color=st.need&&d.given===false?'var(--bad)':'var(--soft)';}},
   docSave:async()=>{if(visitDocActive()||dc.kind==='s3'&&!dc.data.printedAt&&(!dc.docId||dc.data.date===ymdToday()))return saveVisitDoc(false);
-    if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('足りないものがあります：'+g.join('・')+'\n\nこのまま保存しますか？'))return;}
-    if(!await docSaveCore())return;toast('記録を保存しました');go({name:'patientDetail',patientId:dc.pid});},
+    if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('足りないものがあります：'+g.join('・')+'\n\nこのまま終了しますか？'))return;}
+    if(!await docSaveCore())return;go({name:'patientDetail',patientId:dc.pid});},
   docPrint:printOnce(async(pdf)=>{pdf=pdf===true;if(pdf&&!pdfFree())return;const d=dc.data;
     const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean);
     if(miss.length&&!confirm('確認してください：'+miss.join('・')+'\n\nこのまま印刷しますか？'))return;
@@ -7121,7 +7319,7 @@ function runSelfTest(){
   eq('同じ日付は後から作った方が新しい',['b','a','c'],byDateDesc([{id:'c',date:'2026-01-01'},{id:'a',date:'2026-09-01'},{id:'b',date:'2026-09-01'}]).map(x=>x.id));
   ok('v0.24 動揺度：今回まだ入れていない歯は「変」にしない・入れて前回と違えば「変」',!toothChanged({ppd:3,mobility:null,bop:false,pus:false,missing:false},{ppd:3,mobility:2,bop:false,pus:false,missing:false})&&toothChanged({ppd:3,mobility:0,bop:false,pus:false,missing:false},{ppd:3,mobility:2,bop:false,pus:false,missing:false})&&toothChanged({ppd:3,mobility:1,bop:false,pus:false,missing:false},{ppd:3,mobility:null,bop:false,pus:false,missing:false}));
   {const t=freshTeeth();t[18].missing=true;t[16].mobility=2;t[15].mobility=0;const g=examGaps(t,'basic');const t2=freshTeeth();
-   ok('v0.24 保存前の確認：動揺度の入っていない歯を数える（1歯も無いときは今までの知らせだけ）',!g.noMob&&g.mobMissing.length===ORDER.length-3&&!g.mobMissing.includes(18)&&!g.mobMissing.includes(16)&&examGaps(t2,'basic').noMob&&examGaps(t2,'basic').mobMissing.length===0);}
+   ok('v0.24 入力内容の確認：動揺度の入っていない歯を数える（1歯も無いときは今までの知らせだけ）',!g.noMob&&g.mobMissing.length===ORDER.length-3&&!g.mobMissing.includes(18)&&!g.mobMissing.includes(16)&&examGaps(t2,'basic').noMob&&examGaps(t2,'basic').mobMissing.length===0);}
   ok('動揺度 未入力→0 は「変」にしない',!toothChanged({ppd:3,mobility:0,bop:false,pus:false,missing:false},{ppd:3,mobility:null,bop:false,pus:false,missing:false}));
   ok('会話の混入は入れない（もう一回／次回は3か月後です／抜歯した方が…）',['もう一回','次回は3か月後です','抜歯した方がいいかもしれません','きれいですね','右上4は5くらい'].every(x=>vInterpret(x,'ppd').bad));
   ok('正式な言い方は通す（右上5へ／出血モード／文末の「ね」）',['右上5へ','BOPモード','右上4は5ですね','BOPプラス左上7と6と5','一つ戻す','右上6 BOP'].every(x=>!vInterpret(x,'ppd').bad));
@@ -7377,7 +7575,10 @@ function reportUnexpected(err){const msg=String(err&&(err.message||err.reason&&e
 window.addEventListener('error',e=>reportUnexpected(e.error||e.message));
 window.addEventListener('unhandledrejection',e=>reportUnexpected(e.reason));
 // 未保存の検査があるときはタブ/リロードで警告
-window.addEventListener('beforeunload',e=>{if((route.name==='perio'&&pe&&pe.dirty)||(route.name==='doc'&&dc&&dc.dirty)){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{
+  const kind=route.name==='perio'&&pe&&pe.dirty?'exam':route.name==='doc'&&dc&&dc.dirty?'doc':null;
+  if(kind&&!flushDraft(kind,true)){e.preventDefault();e.returnValue='';}
+});
 // iPad では beforeunload が働かないので、アプリの切り替え・画面を閉じる瞬間に下書きを書き切る
 function flushDraftsNow(){if(route.name==='perio'&&pe&&pe.dirty)flushDraft('exam',true);if(route.name==='doc'&&dc&&dc.dirty)flushDraft('doc',true);if(route.name==='patientForm'&&pf&&pf._dirty)flushDraft('pf',true);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushDraftsNow();else checkUpdate(false);});
