@@ -77,6 +77,7 @@
   .mkhit{cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .dbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;gap:8px;justify-content:center;align-items:stretch;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));}
   .dbar button{min-height:48px;border-radius:12px;cursor:pointer;font-weight:700;font-size:.92rem;padding:0 14px;}
+  .dbar .tog[onclick="APP.docCopyTog()"]{min-width:7.5em;}
   .dbar .tog{border:1px solid var(--line);background:#fff;white-space:nowrap;}
   .dbar .tog.sel{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d);}
   .dbar .dbar-alt{border:1px solid var(--line);background:#fff;color:#374151;white-space:nowrap;font-weight:600;}
@@ -120,7 +121,10 @@
   #pv-paper .dck [data-a]{position:relative;z-index:1;}
   #pv-paper .dadv .dck{margin:0;white-space:normal;}
   #pv-paper .dadv.pick .dck{color:#7b8794;font-weight:400;}
-  #pv-paper .dadv.pick .dck.on{color:#000;font-weight:700;}
+  /* チェックで行の長さや折り返しが変わらないように、印の幅と文字の太さを固定 */
+  #pv-paper .dck.on,#pv-paper .dadv.pick .dck.on{color:#102a56;font-weight:400;text-shadow:.3px 0 currentColor;}
+  #pv-paper .pv-mark{display:inline-block;width:1.05em;line-height:1;vertical-align:baseline;}
+  #pv-paper .on>.pv-mark{color:var(--blue);}
   #pv-paper .pv-only{font-weight:400;font-size:8pt;color:#64748b;}
   #pv-paper .pv-link{float:right;font-size:9pt;color:var(--blue);text-decoration:underline;}
   .pzoom{position:fixed;z-index:24;left:6px;right:6px;bottom:76px;display:flex;flex-direction:column;background:var(--bg,#eef2f7);border:2px solid var(--blue);border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.4);max-height:56vh;}
@@ -129,6 +133,14 @@
   .pzoom-h{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 14px;color:#1e3a8a;font-size:1rem;}
   .pzoom-h .pvbtn{background:var(--blue);border-color:var(--blue);color:#fff;}
   .pzoom-b.dedit{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;max-width:none;margin:0;padding:0 8px 8px;}
+  .pzoom.time{top:calc(var(--hdrh,60px) + 6px);bottom:auto;z-index:31;max-width:760px;margin:auto;max-height:calc(100dvh - var(--hdrh,60px) - 12px);overflow:auto;}
+  .pzoom.time .pzoom-b{flex:none;overflow:visible;padding:10px;}
+  .pzoom.time .tmrow{gap:10px;justify-content:center;}
+  .pzoom.time .tm{flex-wrap:wrap;justify-content:center;}
+  .pzoom.time .tog{min-width:44px;}
+  .pzoom.time .duration{min-width:4em;text-align:center;}
+  .pzoom.time .duration small{display:block;color:var(--soft);font-size:.72rem;}
+  .pzoom.time .pvbtn{background:var(--blue);color:white;min-width:72px;}
   .pzoom-b .card:last-child{margin-bottom:0;}
   .pzoom-b .card>.ct{display:none;}
   .pzoom-b input.ic{min-height:44px;}
@@ -398,6 +410,8 @@
   html{scroll-padding-top:76px;}
   header.bar{display:flex;align-items:center;gap:12px;padding:8px 16px!important;min-height:60px;}
   header.bar .back{flex:0 0 auto;min-height:44px!important;padding:0 14px 0 4px!important;font-size:.9rem;font-weight:600;}
+  header.bar #auto-doc{min-width:6.3em;}
+  header.bar:has(#auto-doc) .editor-back{min-width:8.8em;}
   header.bar .htxt{flex:1;min-width:0;}
   header.bar h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   header.bar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2116,9 +2130,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.30.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.30.1';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.30.1','紙の画面でチェックを入れても用紙の位置が動かないようにしました。実地指導の時間を押すと、開始・終了の入力欄と「完了」が上に出ます。'],
   ['0.30.0','2本指で拡大・縮小できます。拡大中は「等倍に戻す」で元の大きさになります。検査と文書は入力中に自動保存し、患者ページへ移るときや次に進むときも記録します。印刷は「印刷する」を押してください。'],
   ['0.29.0','「今日すること」を選んで患者さんを開きます。検査中の変更は「今日の項目」、履歴と設定は右上の「メニュー」から。実地指導は初回・初診・前回の交付月から6か月経過で保存時に印刷します。紙が出なかったときはホームの「印刷待ち・未印刷」を開いてください。'],
   ['0.28.0','（見本）歯管と実地指導の入力に「📄 紙の画面」を足しました。印刷と同じ1枚の上で、チェックを直接押して入れます（後ろの文字を押しても入ります）。お口の図は押すと大きく開きます。「☰ 項目の画面」で今までの画面に戻せます。印刷のボタンは「印刷する」（Mac mini から）と、念のための「PDF」だけにしました（「そのまま印刷」は外しました）。まとめて印刷で、同じ日に実地指導の記録が2件あると6枚出ていたのを直しました（出すのは1件＝開いている記録か、新しい方）。'],
@@ -4292,6 +4307,7 @@ function updateZoomControl(){
   }
 }
 function zoomTarget(t){
+  if(t.closest&&t.closest('#pzoom.time'))return '';
   if(magnify.key)return magnify.key;
   for(const key of ['#pzoom .figsvg','#pzoom .pzoom-b>.card','#pv-paper','#pe-main','.dedit .figsvg','.dcols','#app>.wrap']){
     const el=document.querySelector(key);if(el&&el.contains(t))return key;
@@ -4554,7 +4570,60 @@ function paperWarn(d,kind){const w={},c=store.clinic||{};if(!d.doctor||!c.name||
   const fs=d.examType==='mixed'?['swelling','plaque','caries']:['pocket4','mobility','swelling','plaque','caries'];
   if(fs.some(f=>!d[f]))w.state=1;
   if(!d.examRef&&!d.carriedFrom&&!d.teethFrom&&!d.primDefault)w.fig=1;return w;}
-function paperDraw(){const box=document.getElementById('pv-paper');if(!box||!dc)return;paperCss();
+// 紙のチェックは入力欄や図を作り直さず、連動する選択肢も同時に更新する。
+function paperMarks(root){
+  root.querySelectorAll('.dck').forEach(el=>{
+    const text=el.firstChild;if(!text||text.nodeType!==3||!/^[☑□]/.test(text.data))return;
+    const mark=document.createElement('span');mark.className='pv-mark';mark.textContent=text.data[0];
+    text.deleteData(0,1);el.insertBefore(mark,text);
+    if(el.dataset.a)el.setAttribute('aria-pressed',String(el.classList.contains('on')));
+  });
+}
+function refreshChecks(){
+  const box=document.getElementById('pv-paper');
+  if(!box){render();return;}
+  refreshDocSave();
+  const d=dc.data,advice=box.querySelector('.dadv.pick'),opts=advice?docOpts('advice'):[];
+  // 旧版だけのコメントを外すと、選択肢の番号も変わる。
+  if(advice&&advice.querySelectorAll('.dck').length!==opts.length){
+    advice.outerHTML=pvAdviceHTML(d);
+    const list=box.querySelector('.dadv.pick');paperMarks(list);
+    list.querySelectorAll('[data-a]').forEach(el=>el.setAttribute('role','button'));
+  }
+  box.querySelectorAll('.dck').forEach(el=>{
+    const [k,f,v]=(el.dataset.a||'').split('|');
+    let on;
+    if(k==='ck')on=(d[f]||[]).includes((f==='advice'?opts:docOpts(f))[+v]);
+    else if(k==='seg')on=d[f]===v;
+    else if(k==='bool')on=!!d[f];
+    else if(k==='med')on=d.medState==='有';
+    else if(!k&&dc.kind==='s1c')on=!!(d.planPrev||[]).length; // 継続用の「重症化予防」の親項目
+    else return;
+    if(el.classList.contains('on')===on)return;
+    el.classList.toggle('on',on);
+    if(k)el.setAttribute('aria-pressed',String(on));
+    el.querySelector('.pv-mark').textContent=on?'☑':'□';
+  });
+  const state=box.querySelector('.s1fig>.dcell:nth-child(2)');
+  if(state)state.classList.toggle('zwarn',!!paperWarn(d,dc.kind).state);
+}
+function paperTimeText(d){return '時間（ '+(d.timeFrom||'　:　')+'　〜　'+(d.timeTo||'　:　')+' ）';}
+function refreshTime(f){
+  const d=dc.data,el=document.querySelector('#pv-paper .dtime');
+  const input=document.querySelector('.tm input[data-time="'+f+'"]');
+  if(input&&input.value!==d[f])input.value=d[f]||'';
+  if(el){el.textContent=paperTimeText(d);el.classList.toggle('zwarn',!!paperWarn(d,dc.kind).time);}
+  APP.docLive();
+}
+// 時刻欄は「完了」と同じ行に並べ、見出しの下に隠れないようにする。
+function timeRow(d,paper=false){
+  const tm=(f,l)=>`<div class="tm"><span>${l}</span><input type="time" data-time="${f}" class="ic" aria-label="指導の${l}時刻" value="${esc(d[f]||'')}" onchange="APP.docSet('${f}',this.value)"/><button class="tog" onclick="APP.docNow('${f}')">今</button>${f==='timeTo'?'<button class="tog" onclick="APP.docPlus15()">開始＋15分</button>':''}</div>`;
+  return `<div class="tmrow">${tm('timeFrom','開始')}${tm('timeTo','終了')}<span class="duration"><b id="doc-min">${guideMinHTML(d)}</b>${paper?'<small>15分以上</small>':''}</span>${paper?'<button class="pvbtn" id="pz-close" onclick="APP.docZone(null)">完了</button>':''}</div>`;
+}
+function paperTimePanel(d){
+  return `<div id="pzoom" class="pzoom time" role="dialog" aria-label="${PV_ZONES.time}"><div class="pzoom-b dedit" data-zone="time">${timeRow(d,true)}</div></div>`;
+}
+function paperDraw(){clearTimeout(pvT);pvT=null;const box=document.getElementById('pv-paper');if(!box||!dc)return;paperCss();
   const p=store.getPatient(dc.pid);if(!p)return;
   PV_PICK=true;try{box.innerHTML=docSheet(p,dc.kind,dc.data,dc.docId&&store.docs.find(x=>x.id===dc.docId))(false);}finally{PV_PICK=false;}
   const sh=box.querySelector('.dsheet');if(!sh)return;const w=paperWarn(dc.data,dc.kind);
@@ -4564,6 +4633,7 @@ function paperDraw(){const box=document.getElementById('pv-paper');if(!box||!dc)
   if(dc.kind!=='s3'){const cells=sh.querySelectorAll('.s1fig>.dcell');mark(cells[0],'fig',PV_ZONES.fig);if(cells[1]&&w.state)cells[1].classList.add('zwarn');
     mark(sh.querySelector('.dremarks'),'remarks',PV_ZONES.remarks);mark(sh.querySelector('.dfoot'),'doctor','担当歯科医');}
   else{mark(sh.querySelector('.dfig-print'),'fig',PV_ZONES.fig);mark(sh.querySelector('.dtime'),'time',PV_ZONES.time);mark(sh.querySelector('.dkf'),'kino',PV_ZONES.kino);mark(sh.querySelector('.dfoot-t'),'doctor','担当歯科医・歯科衛生士');}
+  paperMarks(sh);
   const open=dc.zone&&dc.zone.slice(0,2)==='t:'?dc.zone.slice(2):'';
   sh.querySelectorAll('[data-a]').forEach(el=>{const a=el.getAttribute('data-a');el.setAttribute('role','button');
     if(open&&(a==='txt|'+open||(open==='medsText'&&a==='med')))el.classList.add('zon');});
@@ -4571,7 +4641,7 @@ function paperDraw(){const box=document.getElementById('pv-paper');if(!box||!dc)
   fitPaper();}
 // 紙を画面に収める（幅と高さの小さい方）。入力欄は、押したまとまりが隠れない側（上か下）に開く。横向きは紙の右に並べる
 function fitPaper(){const box=document.getElementById('pv-paper'),pv=document.getElementById('pview');if(!box||!pv)return;const sh=box.querySelector('.dsheet');if(!sh)return;
-  sh.style.zoom='1';const w=sh.offsetWidth,h=sh.offsetHeight;if(!w||!h)return;
+  setHdrH();sh.style.zoom='1';const w=sh.offsetWidth,h=sh.offsetHeight;if(!w||!h)return;
   const bar=document.querySelector('.dbar'),bh=bar?bar.offsetHeight:0,pad=10;
   const top=box.getBoundingClientRect().top+(window.scrollY||0);
   const aw=pv.clientWidth-pad-2,ah=window.innerHeight-top-bh-pad-4;
@@ -4583,7 +4653,7 @@ function fitPaper(){const box=document.getElementById('pv-paper'),pv=document.ge
   // 縮めると行の折り返しが変わって高さが比例しないことがある（WebKit）。当てたあとの実寸がはみ出していれば詰め直す
   for(let i=0;i<3&&!scroll&&z>PV_MINZ;i++){const r=sh.getBoundingClientRect();if(r.height<=ah+.5&&r.width<=aw+.5)break;
     z=Math.max(PV_MINZ,z*Math.min(ah/r.height,aw/r.width)*.995);sh.style.zoom=z.toFixed(4);}
-  const zo=document.getElementById('pzoom');if(!zo)return;zo.classList.remove('at-t','at-b','big');zo.style.maxHeight='';zo.style.bottom=(bh+6)+'px';
+  const zo=document.getElementById('pzoom');if(!zo||zo.classList.contains('time'))return;zo.classList.remove('at-t','at-b','big');zo.style.maxHeight='';zo.style.bottom=(bh+6)+'px';
   if(zo.classList.contains('txt'))return;
   if(dc.zone==='fig'){zo.classList.add('big');return;}
   const el=sh.querySelector('[data-z="'+dc.zone+'"]'),hd=document.querySelector('#app header.bar'),hb=hd?hd.getBoundingClientRect().bottom:60;
@@ -4690,8 +4760,7 @@ function renderDoc(pid){
       ${!d.printedAt&&!firstS1(pid,d.date)?`<button type="button" id="guide-first" class="tog${d.firstVisit?' sel':''}" style="min-height:44px;margin-top:8px" aria-pressed="${!!d.firstVisit}" onclick="APP.guideFirst()">${d.firstVisit?'☑':'□'} 初診・再初診（印刷）</button>`:''}
       <p id="doc-paper-note" class="hint" style="white-space:pre-line;color:${s3st&&s3st.need&&!give?'var(--bad)':'var(--soft)'}">${esc(s3st.text)}</p></div>`;
     if(eisei){
-      const tm=(f,l)=>`<div class="tm"><span>${l}</span><input type="time" class="ic" aria-label="指導の${l}時刻" value="${esc(d[f]||'')}" onchange="APP.docSet('${f}',this.value);APP.docLive()"/><button class="tog" onclick="APP.docNow('${f}')">今</button>${f==='timeTo'?'<button class="tog" onclick="APP.docPlus15()">開始＋15分</button>':''}</div>`;
-      base+=C.time=sec('指導時間（15分以上）',`<div class="tmrow">${tm('timeFrom','開始')}${tm('timeTo','終了')}<b id="doc-min">${guideMinHTML(d)}</b></div>`);
+      base+=C.time=sec(PV_ZONES.time,timeRow(d));
       if(d.oralNote&&!dc.docId)base+=`<div class="banner blue">🔗 ${esc(d.oralNote)}</div>`;
       base+=sec('指導内容',`${chips('guidance')}
         ${(d.guidance||[]).indexOf('口唇閉鎖力の訓練')>=0?fl('口唇閉鎖力の訓練・内容')+ti('lip','例）ボタンプル 1日10回'):''}
@@ -4760,7 +4829,7 @@ function renderDoc(pid){
       <div class="pv-top"><button class="pvbtn${nNote?' warn':''}" id="pv-notes" aria-pressed="${dc.zone==='notes'}" onclick="APP.docZone('notes')">${nNote?'⚠ お知らせ '+nNote+'件':'⋯ その他'}</button>${kind==='s3'?`<button class="pvbtn${s3st&&s3st.need&&!give?' warn':''}" id="pv-opts" aria-pressed="${dc.zone==='opts'}" onclick="APP.docZone('opts')">${give?'紙を渡す':'記録だけ'}${kino?(eisei?'・口腔機能も':'・口腔機能だけ'):''} ▾</button>`:''}<span class="pv-hint">2本指で拡大・縮小　図はタップで編集</span><button class="pvbtn" id="pv-list" onclick="APP.docView('list')">☰ 項目の画面</button></div>
       <div class="pv-paper" id="pv-paper"></div>
     </div>
-    ${zone?`<div class="pzoom${tf?' txt':''}" id="pzoom" role="dialog" aria-label="${esc(zt)}"><div class="pzoom-h"><b>${esc(zt)}</b><button class="pvbtn" id="pz-close" onclick="APP.docZone(null)">文書に戻る</button></div><div class="pzoom-b dedit" data-zone="${esc(dc.zone)}">${zone}</div></div>`:''}
+    ${zone&&z==='time'?paperTimePanel(d):zone?`<div class="pzoom${tf?' txt':''}" id="pzoom" role="dialog" aria-label="${esc(zt)}"><div class="pzoom-h"><b>${esc(zt)}</b><button class="pvbtn" id="pz-close" onclick="APP.docZone(null)">文書に戻る</button></div><div class="pzoom-b dedit" data-zone="${esc(dc.zone)}">${zone}</div></div>`:''}
     <div class="dbar">${bar}</div>`;
     refreshDocSave();setHdrH();paperDraw();if(magnify.key)zoomDraw();else updateZoomControl();
     if(keep){const nb=document.querySelector('#pzoom .pzoom-b');if(nb)nb.scrollTop=keep;}
@@ -4900,7 +4969,7 @@ function buildDocS3(p,doc,copy){
     ${dsecH('指導内容')}
     <div class="dbox dsec">${dgridCk(2,guide)}
       ${PV_PICK?pvAdviceHTML(d):hasAdvice(d)?`<div class="dadv"><div class="dadv-h">コメント</div>${adviceList(d).map(x=>`<div>・${esc(x)}</div>`).join('')}${d.adviceText?`<div class="dadv-t">・${esc(d.adviceText)}</div>`:''}</div>`:''}
-      <div class="dtime">時間（ ${esc(d.timeFrom||'　:　')}　〜　${esc(d.timeTo||'　:　')} ）</div></div>
+      <div class="dtime">${esc(paperTimeText(d))}</div></div>
     ${d.kino?kfBoxHTML(d,''):''}
     ${s3FootHTML(d,c,copy)}`;
 }
@@ -6993,16 +7062,16 @@ window.APP={
     go({name:'doc',patientId:pid});},
   docSet:(f,v)=>{dc.data[f]=v;dc.dirty=true;
     if(f==='date'){dc.giveTouched=false;syncGuide(true);render();return;}
-    refreshDocSave();paperSoon();},
+    refreshDocSave();if(f==='timeFrom'||f==='timeTo')refreshTime(f);else paperSoon();},
   remarksCount:v=>{const el=document.getElementById('remarks-cnt');if(el)el.innerHTML=remarksCountHTML(v);},
-  docSeg:(f,v)=>{dc.data[f]=(dc.data[f]===v?'':v);dc.dirty=true;render();},
+  docSeg:(f,v)=>{dc.data[f]=(dc.data[f]===v?'':v);dc.dirty=true;refreshChecks();},
   docCk:(f,i)=>{const opt=docOpts(f)[i];const arr=dc.data[f]||(dc.data[f]=[]);const k=arr.indexOf(opt);
     if(k>=0)arr.splice(k,1);else{arr.push(opt);if(f==='oralFunc')dc.data.oralFuncNone=false;if(f==='pedoFunc')dc.data.pedoFuncNone=false;}
-    dc.dirty=true;render();},
+    dc.dirty=true;refreshChecks();},
   docBool:f=>{dc.data[f]=!dc.data[f];
     if(f==='oralFuncNone'&&dc.data[f])dc.data.oralFunc=[];
     if(f==='pedoFuncNone'&&dc.data[f])dc.data.pedoFunc=[];
-    dc.dirty=true;render();},
+    dc.dirty=true;refreshChecks();},
   docKind:k=>{if(dc.kind===k)return;dc.kind=k;dc.dirty=true;render();},
   docPrimary:n=>{const t=dc.data.teeth;t[n]=t[n]===2?0:2;
     const p=store.getPatient(dc.pid);
@@ -7011,7 +7080,12 @@ window.APP={
     dc.dirty=true;render();},
   docTooth:n=>{if(dc.auto8)dc.auto8=dc.auto8.filter(x=>x!==n); // 自分で直した8番は自動で戻さない
     const cur=dc.data.teeth[n]||0;dc.data.teeth[n]=cur===0?1:0;dc.dirty=true;render();},
-  docCopyTog:()=>{dc.copy=!dc.copy;render();},
+  docCopyTog:()=>{dc.copy=!dc.copy;
+    const btn=document.querySelector('.dbar .tog[onclick="APP.docCopyTog()"]');
+    if(!btn){render();return;}
+    btn.classList.toggle('sel',dc.copy);btn.setAttribute('aria-pressed',String(dc.copy));
+    btn.textContent=(dc.copy?'☑':'□')+' 控も印刷';
+    btn.title='印刷するとお渡し用'+(dc.copy?'＋控の2枚':'の1枚');},
   guideFirst:()=>{if(dc.kind!=='s3'||dc.data.printedAt)return;
     if(dc.data.firstVisit)delete dc.data.firstVisit;else dc.data.firstVisit=true;
     dc.giveTouched=false;syncGuide(true);dc.dirty=true;render();},
@@ -7032,7 +7106,15 @@ window.APP={
   },
   docZone:z=>{if(!dc)return;zoomReset();
     if(z==='date'||z==='doctor'){const el=document.querySelector(z==='date'?'#app header.bar .hdate':(dc.kind==='s3'&&!dc.data.hygienist?'#app header.bar .hsel':'#app header.bar .hdoc'));if(el){el.focus();if(z==='date'&&el.showPicker){try{el.showPicker();}catch(_){}}}return;}
-    dc.zone=(z&&dc.zone!==z)?z:null;render();},
+    const time=document.querySelector('#pv-paper .dtime'),prev=dc.zone;
+    dc.zone=(z&&prev!==z)?z:null;
+    if(time&&(!prev||prev==='time')&&(!dc.zone||dc.zone==='time')){
+      time.classList.toggle('zon',!!dc.zone);
+      if(dc.zone)app.insertAdjacentHTML('beforeend',paperTimePanel(dc.data));
+      else document.getElementById('pzoom')?.remove();
+      updateZoomControl();setHdrH();return;
+    }
+    render();},
   // 紙の画面：紙の上の data-a を押したとき。項目の名前と値は決まった表にあるものだけ受ける
   pvAct:a=>{if(!dc||!document.getElementById('pv-paper'))return;const s=String(a||'').split('|'),k=s[0],f=s[1],v=s[2],d=dc.data;
     const txt=f2=>{dc.zone=dc.zone==='t:'+f2?null:'t:'+f2;render();const el=document.getElementById('pv-ti');if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length);}catch(_){}}};
@@ -7060,10 +7142,10 @@ window.APP={
   oralFn:async(pid,v)=>{const p=store.getPatient(pid);if(!p)return;const bak=p.oralFn;if(v)p.oralFn=v;else delete p.oralFn;
     if(!await db.savePatient(p,false)){if(bak)p.oralFn=bak;else delete p.oralFn;showErr(SAVE_FAIL_MSG);}render();},
   docStaff:n=>{dc.data.hygienist=n;rememberExaminer(n);dc.dirty=true;render();},
-  docNow:f=>{const t=new Date();dc.data[f]=pad2(t.getHours())+':'+pad2(t.getMinutes());dc.dirty=true;render();},
+  docNow:f=>{const t=new Date();APP.docSet(f,pad2(t.getHours())+':'+pad2(t.getMinutes()));},
   docPlus15:()=>{const d=dc.data;if(!d.timeFrom){toast('⚠ 先に開始の時刻を入れてください');return;}
     const t=plus15(d.timeFrom);if(!t){toast('⚠ 終了の時刻を手で入れてください');return;}
-    d.timeTo=t;dc.dirty=true;render();},
+    APP.docSet('timeTo',t);},
   docAdvPrev:()=>{const pa=prevAdvice();if(!pa)return;const d=dc.data;
     d.advice=adviceList({advice:(d.advice||[]).concat(pa.data.advice||[])});if(!d.adviceText&&pa.data.adviceText)d.adviceText=pa.data.adviceText;
     dc.dirty=true;render();},
