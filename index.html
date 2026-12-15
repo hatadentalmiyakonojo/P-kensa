@@ -79,7 +79,7 @@
   .dbar button{min-height:48px;border-radius:12px;cursor:pointer;font-weight:700;font-size:.92rem;padding:0 14px;}
   .dbar .tog{border:1px solid var(--line);background:#fff;white-space:nowrap;}
   .dbar .tog.sel{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d);}
-  .dbar .dbar-pdf{border:1px solid var(--line);background:#fff;color:#374151;white-space:nowrap;}
+  .dbar .dbar-alt{border:1px solid var(--line);background:#fff;color:#374151;white-space:nowrap;font-weight:600;}
   .dbar-sub{border:1px solid var(--blue);background:#fff;color:var(--blue);}
   .dbar-main{border:0;background:var(--blue);color:#fff;flex:1;max-width:420px;}
   @media (min-width:1000px) and (orientation:landscape){
@@ -1979,9 +1979,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.25.1';const DATA_SCHEMA=1;
+const APP_VERSION='0.26.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.26.0','印刷は「PDFにして印刷」が基本になりました（検査の紙・歯管・実地指導）。PDF ができたら「プリント・保存の画面を開く」→「プリント」を選びます。同じ日の歯管と実地指導は「まとめてPDF」で1つにできます。今までの印刷は「そのまま印刷」に残しています'],
   ['0.25.1','実地指導のコメントの文を1つ直しました（フッ素入りの歯みがき粉を使いましょう）'],
   ['0.25.0','印刷の画面が出ないときのために「PDFにする」を付けました（検査の紙・歯管・実地指導）。できた PDF は「プリント・保存の画面を開く」から印刷します。実地指導は、終了の時刻に「開始＋15分」ボタン、紙に出るコメントの選択肢（フロスの頻度 など）を足しました。口腔機能アプリで口腔機能低下症・口腔機能発達不全症の診断が付いている方は、歯管の「口腔機能の問題」と実地指導の「指導内容」に、その項目が最初から入ります。同じ日の歯管と実地指導は「まとめて印刷」できます。歯管の継続用は、プラークを測っていない月に前回の「プラーク・歯石の付着状況」が最初から入ります（今日の状態に直してください）'],
   ['0.24.0','新しい検査では、動揺度を前回の値から始めず空にしました。前回動いていた歯は、マスに前回の動揺度を薄く出します。今日動いている歯だけ入れて「残りは全部0」を押してください。前回動いていた歯も0にするときは、その歯を確かめてから0にします。動揺度の入っていない歯が残っていれば、保存の前に知らせます'],
@@ -2431,7 +2432,7 @@ const HELP=[
   <li><b>深さ</b>：テンキーの数字を押すと次の歯へ進みます。10mm以上は「10+」（押すたび+1）のあと「次 →」。<b>前回の深さ・動揺度が最初から入っている</b>ので、変わった歯だけ直し、変わらなかった歯は「残りは前回と同じ（確認済み）」。</li>
   <li><b>動揺度</b>：テンキーの上の「動揺度」を押して 0〜3（押すと次の歯へ）。「動揺度：残りを全部0」でまとめて0にできます。</li>
   <li><b>出血（BOP）・排膿</b>は毎回空から。「🩸 出血」を押して、出た歯のマスをタップ（排膿は「排膿（青）」を選んでから）。「✓ 終わる」で深さに戻ります。</li>
-  <li>右上の「● 保存」で保存。紙が要るときは「🖨 保存して印刷・PDF出力」（必ず保存してから印刷します）。</li>
+  <li>右上の「● 保存」で保存。紙が要るときは「📄 保存してPDFにして印刷」（必ず保存してから PDF を作ります。できたら「プリント・保存の画面を開く」→「プリント」）。</li>
  </ol><p class="hp">押し間違えたら「↩ 一つ戻す」。入力位置も一緒に戻ります。途中で閉じても入力は控えてあり、ホームの「続きから再開」で戻れます。</p>`],
  ['marks','画面と紙の印',`<table class="ht"><tr><th>印</th><th>意味</th></tr>
   <tr><td>大きな数字</td><td>深さ（mm）。マスの色　緑＝1〜3／黄＝4〜5／赤＝6以上</td></tr>
@@ -2467,7 +2468,7 @@ const HELP=[
   <p class="hp">新しい検査は、欠損歯の登録のあと「🎤 声で入れる」を押すと、そのまま上の欄にキーボードが出ます。キーボードの🎤を押せば話せます。途中からは「🎤 音声入力」でも同じ欄が開きます。iPadのホーム画面のアイコンから開いたときは、「🎤 音声入力」を押すと上に欄が開きます。キーボードの🎤を押して話すと、話し終えて約1秒で入ります（「入力」を押さなくてよい）。キーボードの音声入力が「死」「後」のように同じ読みの字で返しても、数字として読みます。</p>`],
  ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「✏️ 編集する」。直して保存すると紙に「第2版」と出ます。</p>
   <p class="hp">検査をしない日も、患者ページの一番上「今月の管理」から <b>📄 治療のお知らせ</b>（歯管・様式1）と <b>🪥 指導を記録</b>（衛生実地指導・様式3）を作れます。内容は直近の検査と前回の記録から自動で入ります。<b>空欄の項目</b>は確かめて入れてください。</p>
-  <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。印刷するとお渡し用＋控が出ます。「記録だけ」の日は控だけ印刷することもできます。「保存だけ（印刷はあとで）」にした記録は「紙は未印刷」と出て、渡した回数に数えません。</p>
+  <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「📄 PDFにして印刷」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめてPDF」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。「保存だけ」にした記録は「紙は未印刷」と出て、渡した回数に数えません。</p>
   <p class="hp"><b>歯式の図</b>：上のボタンで「欠損・乳歯／プラーク／歯石／出血・腫れ」を選んでから図をタップします。印は丸の面ごと（外側が頬側）で、もう一度で消えます。紙の図にそのまま出るので、手で書き込む必要はありません。同じ日の精密検査・P混検のプラークと、同じ日に歯管・衛生実地で付けた印は写ります。前回の印は薄く出るので、変わっていなければ「前回の印を使う」を押します（薄い印は紙に出ません）。</p>
   <p class="hp"><b>口腔機能実地指導</b>は、口腔機能管理アプリの最新の評価が診断基準を満たす方に自動で出ます（同じカルテ番号・Mac mini で記録を共有しているとき）。指導の画面には評価に合った練習が入るので、今日指導したものに直してください。患者ごとに「対象から外す」「対象にする」ができます。</p>`],
  ['backup','バックアップ（大切）',`<p class="hp">Mac mini の院内保管庫を設定した iPad は、保存するたびに Mac mini へ自動で控えが送られます（画面の上に「🖥 保管 時刻」）。この iPad では JSON の書き出しはふだん要りません。Mac mini に1日以上届かないとホームに知らせが出ます。</p>
@@ -2708,17 +2709,31 @@ let pdfBusy=false,pdfRun=0; // pdfBusy＝画像にする処理が動いている
 // いま PDF を始められるか（始められないのに「渡した」印だけ保存しないように、印を付ける前に呼ぶ）
 function pdfFree(){if(pdfState&&pdfState.st==='making')return false;
   if(pdfBusy){toast('⚠ 前のPDFの片づけが終わっていません。少し待ってから押してください');return false;}return true;}
+// v0.26 印刷・PDF のボタンは、保存して始めるまでの間、ほかの印刷のボタンを受け付けない
+//（続けて押したとき、まとめてPDF が始まらないのに「印刷した」印だけ付くのを防ぐ。PDF を作っている間は覆いが画面をふさぐ）
+let printLock=false;
+const printOnce=fn=>async function(){if(printLock)return;printLock=true;try{return await fn.apply(this,arguments);}finally{printLock=false;}};
+// PDF を作れなかった・途中でやめたときは、いま付けた「渡した・印刷した」印を外す（紙は出ていないので「紙は未印刷」に戻す）。
+// marks＝[[記録のid,{given,printedAt}（付ける前の値）],…]／now＝付けた時刻。その間に印刷し直していたら（時刻が違えば）触らない
+function pdfUnmarkOnFail(run,marks,now){return Promise.resolve(run).then(async r=>{if(r==='ready')return false;let any=false;
+  const put=(o,v)=>{for(const k of ['given','printedAt']){if(v[k]===undefined)delete o[k];else o[k]=v[k];}};
+  for(const [id,v] of marks){const doc=store.docs.find(x=>x.id===id);if(!doc||!doc.data||doc.data.printedAt!==now)continue;
+    const keep={given:doc.data.given,printedAt:doc.data.printedAt};put(doc.data,v);
+    let ok=false;try{ok=await db.saveDoc(doc,false);}catch(_){}
+    if(!ok){put(doc.data,keep);continue;} // 外した印を保存できなければ、保存先に合わせて印を残す
+    if(dc&&dc.docId===id&&dc.data&&dc.data.printedAt===now)put(dc.data,v);any=true;}
+  if(any&&route&&(route.name==='doc'||route.name==='patientDetail'))render();return any;}).catch(()=>false);}
 async function startPdf(job){
-  if(!pdfFree())return;
+  if(!pdfFree())return 'busy';
   printWatchOff();hidePrintHint();
   const run=++pdfRun;pdfBusy=true;
   pdfSet({st:'making',done:0,all:0});
   try{const r=await makePrintPdf(job,(d,n)=>{if(run===pdfRun)pdfSet({st:'making',done:d,all:n});},()=>run!==pdfRun);
-    if(run!==pdfRun)return; // 途中で「やめる」
+    if(run!==pdfRun)return 'cancel'; // 途中で「やめる」
     const name=job.file+'.pdf';const blob=new Blob([r.bytes],{type:'application/pdf'});
     let file=null;try{file=new File([blob],name,{type:'application/pdf'});}catch(_){}
-    pdfSet({st:'ready',file,blob,url:URL.createObjectURL(blob),pages:r.pages,name,label:PRINT_SPEC[job.spec].label});
-  }catch(e){if(run===pdfRun)pdfSet({st:'error',msg:(e&&e.message)||String(e)});}
+    pdfSet({st:'ready',file,blob,url:URL.createObjectURL(blob),pages:r.pages,name,label:PRINT_SPEC[job.spec].label});return 'ready';
+  }catch(e){if(run!==pdfRun)return 'cancel';pdfSet({st:'error',msg:(e&&e.message)||String(e)});return 'error';}
   finally{pdfBusy=false;}}
 window.addEventListener('afterprint',()=>{if(printTitle!=null){document.title=printTitle;printTitle=null;}});
 function toast(msg){const warn=/^⚠/.test(msg);const t=document.getElementById('toast');t.innerHTML='<div class="toast"'+(warn?' style="background:#b45309"':'')+'>'+(warn?'':'✅ ')+esc(msg)+'</div>';setTimeout(()=>{t.innerHTML='';},warn?2800:1500);}
@@ -2888,9 +2903,9 @@ function monthPanelHTML(pid){
   else{const note=p.oralFn==='off'&&tg.auto?'口腔機能実地指導は「対象外」にしています':tg.mismatch?'⚠ 口腔機能アプリに同じカルテ番号で生年月日が違う人がいます':tg.a?`口腔機能の評価（${ymdJP(tg.a.date)}）は診断基準を満たしていません`:'';
     under=`<p style="font-size:.72rem;color:${tg.mismatch?'var(--bad)':'var(--soft)'};margin:8px 2px 0">${esc(note)}${note?'　':''}<button class="linkbtn" style="font-size:.72rem" onclick="APP.oralFn(${jsq(pid)},${p.oralFn==='off'&&tg.auto?"''":"'on'"})">${p.oralFn==='off'&&tg.auto?'対象に戻す':'口腔機能実地指導の対象にする'}</button></p>`;}
   const st=olStatusText();
-  // 同じ日の歯管と実地指導がそろっていれば、まとめて印刷（お渡し用→控の順）
+  // 同じ日の歯管と実地指導がそろっていれば、まとめてPDF（お渡し用→控の順）。PDF にしない印刷は横の小さいボタン
   const bd=c1?bothDocs(pid,c1.date):null;
-  const both=bd&&bd.s3.length?`<div class="mboth"><button class="tog" id="m-both" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)})">🖨 歯管と実地指導をまとめて印刷</button><button class="linkbtn" id="m-both-pdf" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)},true)">📄 PDFにする</button><span class="hint" style="margin:0">${ymdJP(c1.date)} の記録${bd.s3.some(x=>x.data.given===false)?'（「記録だけ」の実地指導は控だけ）':''}</span></div>`:'';
+  const both=bd&&bd.s3.length?`<div class="mboth"><button class="tog" id="m-both-pdf" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)},true)">📄 歯管と実地指導をまとめてPDF</button><button class="linkbtn" id="m-both" onclick="APP.printBoth(${jsq(pid)},${jsq(c1.date)})">🖨 そのまま印刷</button><span class="hint" style="margin:0">${ymdJP(c1.date)} の記録${bd.s3.some(x=>x.data.given===false)?'（「記録だけ」の実地指導は控だけ）':''}</span></div>`:'';
   return `<h2 style="font-size:.82rem;font-weight:600;color:var(--soft);margin:18px 0 10px;padding:0 2px">今月（${+today.slice(5,7)}月）の管理</h2>
     <div class="mgrid">
       ${card('歯管',c1,i1,!!c1&&!paperGiven(c1),'📄 治療のお知らせ',`APP.newDoc(${jsq(pid)},'s1')`,'#0f766e','',!!c1&&!paperGiven(c1))}
@@ -3771,13 +3786,14 @@ function renderDoc(pid){
   const figHTML=hasFig?`<section class="dpane dfig${tab==='fig'?' on':''}" data-pane="fig">${markSec()}</section>`:'';
   // ── 下に固定する保存・印刷 ──
   const bd=bothDocs(pid,d.date||ymdToday());const other=kind==='s3'?bd.s1:bd.s3[0]; // 同じ日のもう一方の記録があれば「まとめて印刷」
-  const bothBtn=other?`<button class="dbar-sub" id="dbar-both" onclick="APP.docPrintBoth()" title="同じ日の歯管と実地指導を続けて印刷">🖨 ${kind==='s3'?'歯管':'実地指導'}とまとめて印刷</button>`:'';
-  const pdfBtn=f=>`<button class="dbar-pdf" id="dbar-pdf" onclick="APP.${f}(true)" title="印刷の画面が出ないときは PDF にして印刷">📄 PDF</button>`;
+  // v0.26 PDF にして印刷が基本（院長 12/15）。PDF にしない印刷は灰色の小さいボタンに残す
+  const bothBtn=other?`<button class="dbar-sub" id="dbar-both" onclick="APP.docPrintBoth(true)" title="同じ日の歯管と実地指導を1つのPDFにして印刷">📄 ${kind==='s3'?'歯管':'実地指導'}とまとめてPDF</button>`:'';
+  const directBtn=(f,l)=>`<button class="dbar-alt" id="dbar-print" onclick="APP.${f}()" title="PDF にしないで、そのまま印刷の画面を出す">🖨 ${l}</button>`;
   const bar=give?`<button class="tog${dc.copy?' sel':''}" aria-pressed="${dc.copy}" onclick="APP.docCopyTog()" title="印刷するとお渡し用${dc.copy?'＋控の2枚':'の1枚'}">${dc.copy?'☑':'□'} 控も印刷</button>
-      <button class="dbar-sub" onclick="APP.docSave()">保存だけ（印刷はあとで）</button>
-      ${pdfBtn('docPrint')}${bothBtn}
-      <button class="dbar-main" onclick="APP.docPrint()">🖨 印刷して保存</button>`
-    :`${pdfBtn('docPrintCopy')}${bothBtn}<button class="dbar-sub" onclick="APP.docPrintCopy()">🖨 カルテ用の控だけ印刷して保存</button>
+      <button class="dbar-sub" onclick="APP.docSave()" title="保存だけ（印刷はあとで）">保存だけ</button>
+      ${directBtn('docPrint','そのまま印刷')}${bothBtn}
+      <button class="dbar-main" id="dbar-pdf" onclick="APP.docPrint(true)">📄 PDFにして印刷</button>`
+    :`${directBtn('docPrintCopy','控をそのまま印刷')}${bothBtn}<button class="dbar-sub" id="dbar-pdf" onclick="APP.docPrintCopy(true)">📄 控だけPDFにして保存</button>
       <button class="dbar-main" onclick="APP.docSave()">保存する（紙は渡さない）</button>`;
   app.innerHTML=`
     <header class="bar"><button class="back" onclick="APP.go({name:'patientDetail',patientId:${jsq(pid)}})">◀ 戻る</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span>${a!=null?' ・ '+a+'歳':''}</div></div>${fields}<div class="hbtns"><button id="hdr-dsave" style="border:none;color:#fff;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:12px;cursor:pointer;min-height:44px" onclick="APP.docSave()"></button></div></header>
@@ -3952,7 +3968,7 @@ async function printBoth(pid,date,pdf,copy){
   const cp=copy===false?docs.filter(x=>gives.indexOf(x)<0):docs; // 控を刷らない設定でも、「記録だけ」の記録は控が唯一の紙なので出す
   const html=gives.map(x=>docSheet(p,x.kind,x.data,x)(false)).join('')+cp.map(x=>docSheet(p,x.kind,x.data,x)(true)).join('');
   const job={spec:'doc',file:pdfFileName('歯管と実地指導',p,date)};
-  if(pdf)startPdf(Object.assign({html},job));
+  if(pdf)pdfUnmarkOnFail(startPdf(Object.assign({html},job)),gives.map(x=>[x.id,bk.get(x)]),now);
   else startPrint(html,'歯管と実地指導_'+((p.name||'').replace(/\s/g,''))+'_'+date,DOC_PAGE_CSS,job);
   return true;}
 // 歯管・実地指導の紙は B5（院長 2026-11-29）。割り付けは幅193mmのまま 0.86 倍＝印刷できる幅166mm。
@@ -4826,8 +4842,8 @@ function renderPerio(pid,examId,newType){
       ${type==='mixed'?`<div class="card" style="padding:12px 16px;margin-top:12px;font-size:.82rem;color:#4c1d95;background:#faf5ff;border-color:#ddd6fe">🍼 P混検は<b>乳歯も含めて</b>検査し、ポケット（深さ）は測りません。歯式で「乳歯」「欠損」を登録し、「プラーク」のタブで染め出した面を入れ、口全体の所見を入れてください。まだ生えていない歯は「欠損」で登録し、生えてきたら<b>その歯をタップ</b>すると欠損から戻せます。</div>`:''}
       ${readOnly||type!=='basic'?'':'<div class="card" id="voice-panel" style="padding:10px 16px;margin-top:14px"></div>'}
       ${readOnly?`<button class="btn-primary" style="margin-top:16px" onclick="APP.startEdit()">✏️ この検査を編集する</button>`:`<button class="btn-primary" style="margin-top:16px" onclick="APP.peSave()">${fixed?'変更を保存する':'検査を保存する'}</button>`}
-      <button style="width:100%;padding:12px;border:1px solid var(--soft);border-radius:16px;background:#fff;color:#374151;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:10px" onclick="APP.printExam()">🖨 保存して印刷・PDF出力</button>
-      <button class="pdfline" onclick="APP.printExam(true)">📄 保存してPDFにする（印刷の画面が出ないとき）</button>
+      <button id="pe-pdf" style="width:100%;padding:12px;border:1px solid var(--soft);border-radius:16px;background:#fff;color:#374151;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:10px" onclick="APP.printExam(true)">📄 保存してPDFにして印刷</button>
+      <button class="pdfline" id="pe-print" onclick="APP.printExam()">🖨 保存して、PDFにしないでそのまま印刷</button>
       ${fixed?`<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--bad);min-height:40px" onclick="APP.peDelete()">この検査を取り消す</button>`:''}
      </div>
     </div>`;
@@ -5721,8 +5737,8 @@ window.APP={
     const idx=VORDER.indexOf(pe.sel);const rest=VORDER.slice(idx+1).some(n=>!pe.teeth[n].missing&&!pe.teeth[n].primary);
     if(!rest){finishAll();return;} pe.prevTooth=pe.sel;APP.advanceSite(1);},
   // 検査の印刷は「保存してから印刷」（紙＝原本とアプリの記録を必ず一致させる。文書の印刷と同じ動き）
-  printExam:async(pdf)=>{const cur=pe;if(!gapConfirm())return;const r=await saveExamCore();if(!r||pe!==cur)return;if(r!=='unchanged')toast(r==='recreated'?'元の検査が見つからないため、新しい検査として保存しました':'保存しました');
-    printExam(pe.patient,{teeth:pe.teeth,type:pe.type,date:pe.date,examiner:pe.examiner,carried:carriedList(),createdAt:pe.createdAt,updatedAt:pe.updatedAt,rev:pe.rev,findings:pe.findings},pdf===true);},
+  printExam:printOnce(async(pdf)=>{if(pdf===true&&!pdfFree())return;const cur=pe;if(!gapConfirm())return;const r=await saveExamCore();if(!r||pe!==cur)return;if(r!=='unchanged')toast(r==='recreated'?'元の検査が見つからないため、新しい検査として保存しました':'保存しました');
+    printExam(pe.patient,{teeth:pe.teeth,type:pe.type,date:pe.date,examiner:pe.examiner,carried:carriedList(),createdAt:pe.createdAt,updatedAt:pe.updatedAt,rev:pe.rev,findings:pe.findings},pdf===true);}),
   // 音声入力
   vToggle:()=>{if(vc.active){vStop();return;}if(vc.dict){APP.dictClose();return;}if(pe&&pe.intro){APP.introDone('voice');return;}if(voiceEngine()==='kbd')APP.dictOpen();else vStart();},
   rsOn:async()=>{if(!rsCfg()){alert('先に、この画面の下の「院内保管庫」で Mac mini の住所と合言葉を設定してください。');return;}
@@ -5866,22 +5882,23 @@ window.APP={
     const n=document.getElementById('doc-paper-note');if(n&&dc.kind==='s3'){const st=s3PaperNote(d);n.textContent=st.text;n.style.color=st.need&&d.given===false?'var(--bad)':'var(--soft)';}},
   docSave:async()=>{if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('足りないものがあります：'+g.join('・')+'\n\nこのまま保存しますか？'))return;}
     if(!await docSaveCore())return;toast('記録を保存しました');go({name:'patientDetail',patientId:dc.pid});},
-  docPrint:async(pdf)=>{if(pdf===true&&!pdfFree())return;const d=dc.data;
+  docPrint:printOnce(async(pdf)=>{pdf=pdf===true;if(pdf&&!pdfFree())return;const d=dc.data;
     const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean);
     if(miss.length&&!confirm('確認してください：'+miss.join('・')+'\n\nこのまま印刷しますか？'))return;
-    const bak={given:d.given,printedAt:d.printedAt,dirty:dc.dirty};d.given=true;d.printedAt=new Date().toISOString();dc.dirty=true;
+    const bak={given:d.given,printedAt:d.printedAt,dirty:dc.dirty},now=new Date().toISOString();d.given=true;d.printedAt=now;dc.dirty=true;
     if(!await docSaveCore()){d.given=bak.given;d.printedAt=bak.printedAt;return;}
-    render();printDoc(false,pdf===true);}, // 画面を描き直してから印刷（印刷用の中身は次の画面移動まで残す）
-  docPrintCopy:async(pdf)=>{if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('確認してください：'+g.join('・')+'\n\nこのまま印刷しますか？'))return;}
-    if(!await docSaveCore())return;render();printDoc(true,pdf===true);},
-  // いま開いている記録を保存してから、同じ日の歯管と実地指導をまとめて印刷
-  docPrintBoth:async()=>{const cur=dc,d=dc.data,pid=dc.pid,date=d.date,copy=dc.copy;
+    const id=dc.docId;render();const run=printDoc(false,pdf); // 画面を描き直してから印刷（印刷用の中身は次の画面移動まで残す）
+    if(pdf)pdfUnmarkOnFail(run,[[id,bak]],now);}),
+  docPrintCopy:printOnce(async(pdf)=>{if(pdf===true&&!pdfFree())return;if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('確認してください：'+g.join('・')+'\n\nこのまま印刷しますか？'))return;}
+    if(!await docSaveCore())return;render();printDoc(true,pdf===true);}),
+  // いま開いている記録を保存してから、同じ日の歯管と実地指導をまとめて出す（pdf===true で PDF・それ以外はそのまま印刷）
+  docPrintBoth:printOnce(async(pdf)=>{pdf=pdf===true;if(pdf&&!pdfFree())return;const cur=dc,d=dc.data,pid=dc.pid,date=d.date,copy=dc.copy;
     const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean);
     if(miss.length&&!confirm('確認してください：'+miss.join('・')+'\n\nこのまま印刷しますか？'))return;
     if(!await docSaveCore())return; // 書きかけを保存するだけ。「印刷した」印は、両方の記録がそろって保存できたときに printBoth が付ける
     if(dc!==cur||!route||route.name!=='doc')return; // 保存を待つ間に別の画面へ移っていたら印刷しない
-    await printBoth(pid,date,false,copy);},
-  printBoth:async(pid,date,pdf)=>{await printBoth(pid,date,pdf===true,true);},
+    await printBoth(pid,date,pdf,copy);}),
+  printBoth:printOnce(async(pid,date,pdf)=>{await printBoth(pid,date,pdf===true,true);}),
   pdfLast:()=>{if(lastJob)startPdf(lastJob);},
   printHintOff:()=>hidePrintHint(),
   pdfShare:async()=>{const s=pdfState;if(!s||s.st!=='ready'||!s.file)return;
