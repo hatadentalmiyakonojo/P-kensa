@@ -498,6 +498,10 @@
   header.bar #auto-doc{min-width:6.3em;}
   header.bar:has(#auto-doc) .editor-back{min-width:8.8em;}
   header.bar .htxt{flex:1;min-width:0;}
+  #age-note:empty{display:none}
+  #age-note{flex:1 0 100%;display:flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:8px;padding:4px 8px;color:#854d0e;background:#fef3c7;font-size:.85rem;font-weight:600}
+  #age-note button{flex:none;min-height:44px;}
   header.bar h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   header.bar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   header.bar .hbtns{flex:0 0 auto;display:flex;gap:8px;align-items:center;}
@@ -2215,9 +2219,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.32.1';const DATA_SCHEMA=1;
+const APP_VERSION='0.32.2';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.32.2','名簿と入力が違うときは、患者情報の編集で受付の確認結果を保存できます。生年月日が後から分かったお子さんは、入力中の画面で歯式を確認できます。'],
   ['0.32.1','画面上部にお知らせが出ても「歯式表示」と「文書に戻る」が隠れないようにしました。'],
   ['0.32.0','歯管と実地指導の「お口の図」でアーチ表示と歯式表示を切り替えられます。上下2段の歯式は左右を拡大できます。面をタップするか、なぞって入力します。中央の歯番号で選択中の印を4面まとめて付け外しできます。印刷は従来のアーチ図です。'],
   ['0.31.0','初診・急患の方は、カルテ番号を検索して氏名を入力し「診療を開始する」を押してください。名簿に番号と氏名が一致する方がいれば、後から生年月日などの空欄を補います。'],
@@ -2329,6 +2334,7 @@ function sanitizeLoaded(d){
     ['no','chartNo','sei','mei','seiKana','meiKana','name','kana','notes','recNo'].forEach(k=>{o[k]=str(p[k]);});
     if(!o.name)o.name=(o.sei+' '+o.mei).trim();if(!o.kana)o.kana=(o.seiKana+' '+o.meiKana).trim();
     if(!['wait','check','partial'].includes(o.rosterPending))delete o.rosterPending;
+    if(o.rosterPending||typeof o.rosterVerified!=='string'||!/^[0-9a-f]{64}$/.test(o.rosterVerified))delete o.rosterVerified;
     o.gender=p.gender==='male'||p.gender==='female'?p.gender:'';o.birth=ymdOk(p.birth);if(o.oralFn!=null&&o.oralFn!=='on'&&o.oralFn!=='off')delete o.oralFn;return o;});
   const pids=new Set(pts.map(p=>p.id));const mapPid=v=>{const k=str(v);return pmap.has(k)?pmap.get(k):k;};
   const exs=(Array.isArray(d.exams)?d.exams:[]).filter(e=>e&&typeof e==='object').map(e=>{const o=Object.assign({},e);o.id=fixId('e',e.id);o.patientId=mapPid(e.patientId);if(!pids.has(o.patientId))rep.orphan++;
@@ -2611,10 +2617,10 @@ async function draftReadAll(){
   if(out.doc&&!(out.doc.data&&store.getPatient(out.doc.pid)))out.doc=null;
   if(out.pf&&!(out.pf.pf&&out.pf.pf.bd&&(out.pf.for==='new'||store.getPatient(out.pf.for))))out.pf=null;
   return out;}
-function examDraftObj(){return (pe&&pe.dirty)?{v:1,visit:visitDraft(pe.pid),
+function examDraftObj(){return (pe&&pe.dirty)?{v:1,visit:visitDraft(pe.pid),birthPending:pe.birthPending,
   cursor:{sel:pe.sel,site:pe.site,view:pe.view,padMode:pe.padMode,done:pe.done,auto:pe.auto},pid:pe.pid,examId:pe.examId||null,type:pe.type,date:pe.date,examiner:pe.examiner,teeth:clone(pe.teeth),
   touch:{ppd:[...touchSet('ppd')],mob:[...touchSet('mob')],bop:[...touchSet('bop')],site:[...touchSet('site')]},findings:pe.findings,at:new Date().toISOString()}:null;}
-function docDraftObj(){return (dc&&dc.dirty)?{v:1,visit:visitDraft(dc.pid),giveTouched:dc.giveTouched,pid:dc.pid,docId:dc.docId||null,kind:dc.kind,data:clone(dc.data),copy:dc.copy,at:new Date().toISOString()}:null;}
+function docDraftObj(){return (dc&&dc.dirty)?{v:1,visit:visitDraft(dc.pid),birthPending:dc.birthPending,giveTouched:dc.giveTouched,pid:dc.pid,docId:dc.docId||null,kind:dc.kind,data:clone(dc.data),copy:dc.copy,at:new Date().toISOString()}:null;}
 function pfDraftObj(){return (pf&&pf._dirty)?{v:1,for:pf._for,pf:clone(Object.assign({},pf,{errs:{}})),at:new Date().toISOString()}:null;}
 // 入力途中の値は端末に自動保存し、戻る・終了・次へ・印刷で記録へ反映する。
 const draftVersion={exam:0,doc:0,pf:0},draftDue={};
@@ -2721,7 +2727,7 @@ const HELP=[
  ['flow','毎日の流れ',`<ol class="hl">
   <li>ホームの「歯周検査」「歯管」「実地指導」から今日することを選びます。選び直すときは入力中に「今日の項目」を押します。設定、バックアップ、以前の記録は右上の「メニュー」から開きます。</li>
   <li>カルテ番号で検索します。登録済みなら氏名を確認してタップします。初診・急患で見つからない方は、下の氏名欄にフルネームを入れ「診療を開始する」を押します。名簿の返事を待たずに始められます。</li>
-  <li>後で名簿の番号と氏名が一致すれば、生年月日・フリガナ・性別の空欄を補います。「名簿と相違・要確認」が出たときは、患者ページの「患者情報を確認」で受付の記録と照らし合わせてください。</li>
+  <li>後で名簿の番号と氏名が一致すれば、生年月日・フリガナ・性別の空欄を補います。「名簿と相違・要確認」が出たときは、患者ページの「患者情報を確認」で受付の記録と照らし合わせてください。同じ方と確認でき、名簿と異なる内容を残す場合は「受付で確認済みとして保存」を押します。</li>
   <li>歯周検査を選んだ日は「基本検査」「精密検査」「P混検」のどれかを押します。<b>初めての検査だけ、最初に欠損歯の登録</b>：ない歯（まだ生えていない歯も）を歯式でタップ。終わったら「🎤 声で入れる」か「テンキーで入れる」。2回目からは前回までの欠損が入った状態ですぐ数値の入力。欠損が増えたら上の「🦷 欠損歯登録」。</li>
   <li><b>深さ</b>：テンキーの数字を押すと次の歯へ進みます。10mm以上は「10+」（押すたび+1）のあと「次 →」。<b>前回の深さが入っている</b>ので、変わった歯だけ直し、変わらなかった歯は「残りは前回と同じ（確認済み）」。</li>
   <li><b>動揺度</b>：テンキーの上の「動揺度」を押して 0〜3（押すと次の歯へ）。「動揺度：残りを全部0」でまとめて0にできます。</li>
@@ -3207,7 +3213,7 @@ function restoreVisit(d,bit){
 function startPatient(pid){
   const person=store.getPatient(pid);
   if(!registering&&person?.rosterPending==='check'&&!confirm('名簿と患者情報が違います。カルテ '+person.chartNo+' '+person.name+' さんの記録を開きますか？'))return;
-  if(person?.rosterPending&&!registering)checkRosterPatient(person);
+  if((person?.rosterPending||person?.rosterVerified)&&!registering)checkRosterPatient(person);
   if(!visitMask||visitBrowse||!store.getPatient(pid))return go({name:'patientDetail',patientId:pid});
   const mask=visitMask;
   visitReset();
@@ -3466,6 +3472,7 @@ function renderPatientForm(pid){
     if(ex&&/^\d{4}-\d{2}-\d{2}$/.test(ex.birth||'')){const[y,m,d]=ex.birth.split('-').map(Number);const w=toWareki(y);bd={era:w.era,ey:w.ey,m,d};}
     else if(!ex){bd.era='昭和';}
     pf={_for:pid||'new',chartNo:ex?.chartNo||'',recNo:ex?.recNo||'',sei:ex?.sei||'',mei:ex?.mei||'',seiKana:ex?.seiKana||'',meiKana:ex?.meiKana||'',gender:ex?.gender||'',notes:ex?.notes||'',bd,birth:ex?.birth||'',errs:{},kanaLock:{seiKana:!!ex?.seiKana,meiKana:!!ex?.meiKana}};
+    if(ex?.rosterPending==='check')NR.key=''; // 別の画面で受け取った名簿を再利用しない
     if(ex)rsEditMark('patients',pid); // 直し始めたときの版（保存のときに別の iPad の変更を黙って上書きしない）
   }
   const westYear=b=>{const eo=eraObj(b.era);return(eo&&b.ey)?eo.start+b.ey-1:'';};
@@ -3484,7 +3491,7 @@ function renderPatientForm(pid){
           <div class="grid2"><input id="f-seik" class="ic" value="${esc(pf.seiKana)}" placeholder="セイ）ヤマダ" aria-label="セイ（フリガナ）"/><input id="f-meik" class="ic" value="${esc(pf.meiKana)}" placeholder="メイ）タロウ" aria-label="メイ（フリガナ）"/></div>
           <p id="kana-hint" style="font-size:.72rem;color:var(--soft);margin:4px 0 0">氏名を入力すると自動で入ります。氏名を直したらフリガナも確かめてください（保存するとカタカナにそろえます）</p>
           ${pf.errs.kana?`<div class="err">${pf.errs.kana}</div>`:''}</div>
-        <div style="margin-bottom:14px"><label class="fl">生年月日（和暦）${ex?.rosterPending&&!ex.birth?'（後から入力可）':'*'}</label>
+        <div style="margin-bottom:14px"><label class="fl">生年月日（和暦）${(ex?.rosterPending||ex?.rosterVerified)&&!ex.birth?'（後から入力可）':'*'}</label>
           <div class="row" style="gap:8px">
             <select class="ic" style="flex:1.1" onchange="APP.pfBirth('era',this.value)">
               <option value="">元号</option>${ERAS.map(e=>`<option ${pf.bd.era===e.name?'selected':''}>${e.name}</option>`).join('')}</select>
@@ -3499,6 +3506,8 @@ function renderPatientForm(pid){
           ${!pf.gender?'<p style="font-size:.72rem;color:var(--soft);margin:4px 0 0">未選択のまま保存できます（紙の性別欄は空欄）</p>':''}</div>
         <div><label class="fl">メモ（任意）</label><textarea class="ic" rows="2" style="resize:none" oninput="APP.pfSet('notes',this.value)" placeholder="特記事項など">${esc(pf.notes)}</textarea></div>
       </div>
+      ${ex?.rosterPending==='check'?`<div class="banner warn">名簿と患者情報が違います。受付で番号・氏名・生年月日を照合し、入力した内容を使う場合だけ、次のボタンを押してください。
+        <button type="button" class="tbtn" style="min-height:44px" onclick="APP.pfSave(${jsq(pid)},true)">受付で確認済みとして保存</button></div>`:''}
       <button class="btn-primary" style="margin-top:18px" onclick="APP.pfSave(${jsq(pid||'')})">保存する</button>
       ${ex?(()=>{const ne=store.exams.filter(e=>e.patientId===ex.id).length,nd=store.docs.filter(d=>d.patientId===ex.id).length;
         return ne||nd?`<p class="note" style="color:var(--soft)">検査 ${ne}件・文書 ${nd}件がある患者は削除できません（記録を残すため）。</p>`
@@ -3515,7 +3524,7 @@ function dictCandsHTML(){if(!pf)return '';
   if(nrUse())return nrCandsHTML();
   if(!roster)return pf._for==='new'&&hasNR()?'<p style="font-size:.72rem;color:var(--soft);margin:0">「💾 バックアップ・データ管理」の「患者名簿（Mac mini）」でつなぐと、カルテ番号を入れるだけで氏名・生年月日が入ります。</p>':'';
   if(pf._for!=='new'){const it=pf.chartNo&&rosterMap().get(normNo(pf.chartNo));if(!it)return '';
-    const same=nz(it[1]+it[2])===nz(pf.sei+pf.mei)&&(!it[3]||it[3]===pf.birth);
+    const same=nz(it[1]+it[2])===nz(pf.sei+pf.mei)&&(!it[3]||it[3]===pf.birth)&&(!it[6]||it[6]===pf.gender);
     return same?'':`<div class="banner" style="padding:8px 12px">名簿では：${rosterLine(it)} <button class="tbtn" onclick="APP.pfDictPick(${jsq(it[0])})">名簿の値にする</button></div>`;}
   if(pf._dictPicked)return '';const c=rosterCands(pf.chartNo);if(!pf.chartNo)return '';
   if(!c.length)return '<p style="font-size:.74rem;color:var(--soft);margin:0">名簿にこのカルテ番号の人はいません（氏名は手で入れてください）。</p>';
@@ -3991,6 +4000,74 @@ const isPrimAge=birth=>{const a=computeAge(birth);return a!=null&&a<=PRIM_AGE;};
 function primaryDentition(){const t={};ORDER.forEach(n=>{t[n]=canBePrimary(n)?2:1;});return t;}
 const hasPrimary=teeth=>ORDER.some(n=>teeth[n]===2);
 function eighthsFor(teeth,birth){const a=computeAge(birth);if(!hasPrimary(teeth)||a==null||a>=18)return [];return EIGHTS.filter(n=>(teeth[n]||0)===0);}
+// 生年月日が後から届いても、開いている図や入力中の値は書き換えない。
+// 新規の歯管・実地指導・P混検に限り、現在の歯式から安全にできる操作をその都度判定する。
+function lateTeethPlan(p,ed){
+  if(!p||ed?.pid!==p.id||!ed.birthPending||!p.birth||p.rosterPending==='check'||
+    ed.readOnly||ed.docId||ed.examId||(!ed.data&&ed.type!=='mixed')||
+    (ed.kind==='s3'&&!hasEisei(ed)))return null;
+  const age=computeAge(p.birth);
+  if(age==null||age>=18)return null;
+  const d=ed.data,teeth=d?d.teeth:docTeethFromExam(ed);
+  const empty=n=>d?!d.marks?.[n]?.some(Boolean):(!ed.teeth[n].plq&&ed.teeth[n].ppd==null&&
+    ed.teeth[n].mobility==null&&!ed.teeth[n].bop&&!ed.teeth[n].pus&&!ed.teeth[n].ppd6&&!ed.teeth[n].bop6);
+  if(isPrimAge(p.birth)&&ORDER.every(n=>!teeth[n]&&empty(n))&&
+    !ed.baseline&&!d?.teethFrom&&!d?.examRef&&!store.patientExams(p.id).length&&
+    !store.patientDocs(p.id).some(x=>x.kind!=='s3'||hasEisei(x)))return {age,primary:true};
+  const add=eighthsFor(teeth,p.birth).filter(empty);
+  if(add.length)return {age,add};
+  return isPrimAge(p.birth)&&!hasPrimary(teeth)?{age,manual:true}:null;
+}
+function ageMessage(p,ed){
+  if(!p)return '';
+  if(p.rosterPending==='check')return '名簿と相違があります。受付で患者情報を確認してください。';
+  if(!p.birth)return '生年月日未確認　年齢による歯式の設定は保留中です。';
+  const plan=lateTeethPlan(p,ed);
+  if(!plan)return '';
+  const button=plan.primary?'乳歯列にする':plan.add?'8番を×にする':'';
+  return plan.age+'歳です。歯式を確認してください。'+(button?
+    `<button class="tbtn" onclick="APP.applyAgeTeeth()">${button}</button>`:'入力した内容はそのままです。');
+}
+function ageNote(p,ed){return `<div id="age-note" role="status">${ageMessage(p,ed)}</div>`;}
+function refreshEditorAge(p){
+  const ed=route.name==='doc'?dc:route.name==='perio'?pe:null;
+  if(!ed||ed.pid!==p.id)return;
+  const note=document.getElementById('age-note');
+  if(note)note.innerHTML=ageMessage(p,ed);
+  if(ed===dc){
+    const label=document.getElementById('doc-age'),age=computeAge(p.birth);
+    if(label)label.textContent=age==null?'':' ・ '+age+'歳';
+    setHdrH();if(docView()==='paper')paperDraw();else fitMarkGrid();
+  }else fitPe();
+}
+function applyAgeTeeth(){
+  const ed=route.name==='doc'?dc:route.name==='perio'?pe:null;
+  if(!ed||ed.pid!==route.patientId||docBusy||saveBusy)return;
+  const p=store.getPatient(ed.pid);
+  if(ed===dc)mkEnd();
+  const plan=lateTeethPlan(p,ed);
+  if(!plan||plan.manual){refreshEditorAge(p);return;}
+  if(ed===dc){
+    figRemember(figBefore());
+    if(plan.primary){ed.data.teeth=primaryDentition();ed.data.primDefault=true;}
+    else{plan.add.forEach(n=>{ed.data.teeth[n]=1;});ed.auto8=(ed.auto8||[]).concat(plan.add);}
+    ed.dirty=true;figRender();
+  }else{
+    pushHist();
+    if(plan.primary){
+      const primary=primaryDentition();
+      ORDER.forEach(n=>{ed.teeth[n].primary=primary[n]===2;ed.teeth[n].missing=primary[n]===1;});
+      ed.primDefault=true;
+    }else plan.add.forEach(n=>{ed.teeth[n].missing=true;});
+    ed.dirty=true;refreshArch();refreshPlaque();updateStats();renderEditor();refreshMissBar();refreshSaveBtn();
+  }
+}
+function checkLateTeeth(ed){
+  if(!ed?.birthPending)return true;
+  const p=store.getPatient(ed.pid),plan=lateTeethPlan(p,ed);
+  if(!plan)return true;
+  return confirm(plan.age+'歳です。現在の歯式のまま保存しますか？\nキャンセルすると入力画面で歯式を確認できます。');
+}
 function docPresent(teeth){let c=0;ORDER.forEach(n=>{const st=teeth[n]||0;if(st===0||st===2)c++;});return c;}
 // ── 今月の管理（歯管＝様式1・衛生実地指導＝様式3）v0.19.0 ──
 // 記録は毎回残し、紙を渡すかは記録ごとに選ぶ（data.given）。衛生実地指導の文書は
@@ -4425,7 +4502,7 @@ function fitMarkGrid(){
 // 履歴は今開いている文書の中だけ。1回のなぞり、歯番号による4面操作は各1手。
 function figBefore(){
   const d=dc.data;
-  return {marks:d.marks,teeth:{...d.teeth},auto8:dc.auto8?.slice(),from:d.marksFrom,state:d.state?.slice()};
+  return {marks:d.marks,teeth:{...d.teeth},primDefault:d.primDefault,auto8:dc.auto8?.slice(),from:d.marksFrom,state:d.state?.slice()};
 }
 function figRemember(before){
   const history=dc.figHistory||(dc.figHistory=[]);
@@ -4435,7 +4512,7 @@ function figRemember(before){
 }
 function figRestore(before,cancel=false){
   const d=dc.data;
-  d.marks=before.marks;d.teeth=before.teeth;dc.auto8=before.auto8;d.marksFrom=before.from;
+  d.marks=before.marks;d.teeth=before.teeth;d.primDefault=before.primDefault;dc.auto8=before.auto8;d.marksFrom=before.from;
   if(cancel&&before.state)d.state=before.state;
   else if(before.added?.length)d.state=d.state.filter(s=>!before.added.includes(s));
 }
@@ -4769,6 +4846,10 @@ const remarksLimit=()=>dc&&dc.kind==='s1c'?180:300;
 function remarksCountHTML(v){const n=String(v||'').length,lim=remarksLimit();return n>lim?`<span style="color:var(--bad);font-weight:700">${n}字（目安 ${lim}字を超えています。紙が2枚にこぼれることがあります）</span>`:`<span style="color:var(--soft)">${n}字（目安 ${lim}字まで）</span>`;}
 function refreshDocSave(){
   if(!dc||route.name!=='doc')return;
+  if(dc.birthPending){
+    const el=document.getElementById('age-note');
+    if(el){const msg=ageMessage(store.getPatient(dc.pid),dc);if(el.innerHTML!==msg){el.innerHTML=msg;setHdrH();}}
+  }
   if(dc.dirty)scheduleDraft('doc');
   else autoStatus('doc',dc.docId?'記録済み':'自動保存');
 }
@@ -5058,7 +5139,7 @@ function renderDoc(pid){
       <button class="dbar-main" id="dbar-pdf" onclick="APP.docPrint(true)"${mpOn()?` title="Mac mini のプリンター（${esc(MP.printer)}）から印刷します"`:''}>印刷する</button>`
     :`${pdfOnlyBtn('docPrintCopy','控をPDF')}${bothBtn}<button class="dbar-sub" id="dbar-pdf" onclick="APP.docPrintCopy(true)">控だけ印刷</button>
       <button class="dbar-main" onclick="APP.docSave()">記録のみで終了</button>`;
-  const hdr=`<header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span>${a!=null?' ・ '+a+'歳':''}</div></div>${fields}<div class="hbtns">${visitButton()}<span id="auto-doc" class="auto-status" title="入力中は下書きに自動保存します"></span></div></header>`;
+  const hdr=`<header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span><span id="doc-age">${a!=null?' ・ '+a+'歳':''}</span></div></div>${fields}<div class="hbtns">${visitButton()}<span id="auto-doc" class="auto-status" title="入力中は下書きに自動保存します"></span></div>${ageNote(p,dc)}</header>`;
   // ── v0.28 見本：紙の画面。印刷と同じ1枚を画面に収め、チェックは紙を直接押す。図・特記事項・時間は押すと入力欄が開き、字を書く欄は1行の入力が開く ──
   const swBtn=`<button class="pvbtn pv-sw" id="pv-sw" onclick="APP.docView('paper')" title="印刷と同じ1枚を見ながら直す（見本）">📄 紙の画面</button>`;
   if(docView()==='paper'){
@@ -5099,7 +5180,7 @@ async function voidRecord(col,r,a){const bak={voided:r.voided,history:r.history,
   if(await (col==='exams'?db.saveExam(r,false):db.saveDoc(r,false)))return true;
   Object.assign(r,bak);if(bak.voided===undefined)delete r.voided;if(bak.history===undefined)delete r.history;return false;}
 async function docSaveCore(){ // 戻り値false＝端末への保存失敗（画面の入力と dirty は残し、保存済みの文書は元の内容に戻す）
-  if(docBusy||!dc||route.name!=='doc')return false;docBusy=true;
+  if(docBusy||!dc||route.name!=='doc'||!checkLateTeeth(dc))return false;docBusy=true;
   try{
     const editor=dc,stampData=JSON.stringify([dc.kind,dc.data]);
     const settle=()=>{
@@ -5406,7 +5487,7 @@ function nrCandsHTML(){const k=normNo(pf.chartNo);
   if(k&&NR.key!==k)nrAsk(pf.chartNo,true);                      // 編集の画面を開いたとき・番号が入っている新規の画面
   const small=(s,c)=>`<p style="font-size:.74rem;color:${c||'var(--soft)'};margin:0">${s}</p>`;
   if(pf._for!=='new'){const it=NR.cand&&normNo(NR.cand[0])===k?NR.cand:null;if(!it)return NR.err&&k?small(esc(NR.err),'#b91c1c'):'';
-    const same=nz(it[1]+it[2])===nz(pf.sei+pf.mei)&&(!it[3]||it[3]===pf.birth);
+    const same=nz(it[1]+it[2])===nz(pf.sei+pf.mei)&&(!it[3]||it[3]===pf.birth)&&(!it[6]||it[6]===pf.gender);
     return same?'':`<div class="banner" style="padding:8px 12px">名簿では：${rosterLine(it)} <button class="tbtn" onclick="APP.pfDictPick(${jsq(it[0])})">名簿の値にする</button></div>`;}
   if(pf._dictPicked||!k)return '';
   if(NR.err)return small(esc(NR.err)+'（氏名は手で入れてください）','#b91c1c');
@@ -5477,8 +5558,46 @@ function rosterPatch(p,it){
   patch.rosterPending=next.birth&&next.kana&&next.gender?'':'partial';
   return patch;
 }
+// 名簿側の別の氏名等は保存しない。確認した時点の双方の情報を照合するための値だけを残す。
+const rosterIdentity=p=>[normNo(p.chartNo),nz(p.name),p.birth||'',p.gender||''];
+const rosterComplete=p=>!!(p.birth&&nz(p.kana)&&p.gender);
+async function rosterSignature(p,it){
+  const pair=[rosterIdentity(p),normNo(it[0]),nz(it[1]+it[2]),it[3],it[6]];
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(pair)));
+  return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
+}
+function rosterSaveState(p,before){
+  if(before.rosterVerified&&JSON.stringify(rosterIdentity(before))!==JSON.stringify(rosterIdentity(p))){
+    delete p.rosterVerified;p.rosterPending='check';
+  }
+  if(['partial','wait'].includes(p.rosterPending)&&rosterComplete(p))delete p.rosterPending;
+}
+async function verifyRosterException(current,form,payload){
+  const no=payload.chartNo,key=normNo(no);
+  if(current?.rosterPending!=='check'||!chartKey(no)||normNo(current.chartNo)!==key||rosterRegistered(no,current.id)){
+    alert('カルテ番号の変更や重複があります。患者情報を確認してから保存してください。');return null;
+  }
+  if(!nrUse()||!hasNR()){alert('名簿に接続してから確認してください。');return null;}
+  const snapshot=JSON.stringify([current,form]);
+  try{
+    const j=await HataRoster.lookup(no);
+    if(!j?.found||j.stale||!j.item||normNo(j.no)!==key||normNo(j.item.no)!==key)throw Error();
+    const it=nrItem(j.item);
+    if(!nz(it[1]+it[2]))throw Error();
+    const signature=await rosterSignature(payload,it);
+    if(!nrUse()||tabBlocked||route.name!=='patientForm'||route.patientId!==current.id||form!==pf||
+       store.getPatient(current.id)!==current||rosterRegistered(no,current.id)||snapshot!==JSON.stringify([current,form])){
+      toast('⚠ 照会中に内容が変わりました。もう一度確認してください');return null;
+    }
+    const sex=v=>v==='male'?'男性':v==='female'?'女性':'性別未登録';
+    const label=(name,birth,gender)=>[name,birth||'生年月日未登録',sex(gender)].join('　');
+    if(!confirm('カルテ '+no+'\n名簿　'+label(it[1]+' '+it[2],it[3],it[6])+'\n入力　'+label(payload.name,payload.birth,payload.gender)+
+      '\n\n受付で同じ方と確認しましたか？ 入力した内容で保存します。'))return null;
+    return rosterPatch(payload,it)?.rosterPending==='check'?signature:'';
+  }catch(_){alert('新しい名簿で番号を確認できません。要確認のままです。');return null;}
+}
 function applyRosterPatch(p,patch){
-  Object.assign(p,patch);
+  Object.assign(p,patch);delete p.rosterVerified;
   if(!p.rosterPending)delete p.rosterPending;
 }
 async function startByName(confirmed=false){
@@ -5513,6 +5632,7 @@ async function startByName(confirmed=false){
 // 照合待ちだけを1件ずつ再照会。未登録のたびに予約の再取得を繰り返さない。
 const rosterBusy=new Set(),rosterDue=new Map();
 function confirmRosterPrint(p){
+  if(p&&!p.birth&&p.rosterPending!=='check')return confirm('生年月日が未確認です。年齢による歯式の設定は保留中です。歯式を確認して印刷しますか？');
   return p?.rosterPending!=='check'||confirm('名簿と患者情報が違います。受付で確認しましたか？\nカルテ '+p.chartNo+'　'+p.name+' さんの名前で印刷します。');
 }
 function rosterBadge(p){
@@ -5526,7 +5646,7 @@ function rosterNotice(p){
     <button class="tbtn" onclick="APP.go({name:'patientForm',patientId:${jsq(p.id)}})">患者情報を確認</button></div>`;
 }
 async function checkRosterPatient(p,request){
-  if(!p||!p.rosterPending||!nrUse()||!hasNR()||!chartKey(p.chartNo)||tabBlocked||rosterBusy.has(p.id))return;
+  if(!p||(!p.rosterPending&&!p.rosterVerified)||!nrUse()||!hasNR()||!chartKey(p.chartNo)||tabBlocked||rosterBusy.has(p.id))return;
   const no=p.chartNo,id=p.id,snapshot=JSON.stringify(p),key=normNo(no);
   rosterBusy.add(id);rosterDue.set(id,Date.now()+(p.rosterPending==='wait'?90000:1800000));
   try{
@@ -5534,13 +5654,20 @@ async function checkRosterPatient(p,request){
     if(!j||j.stale||!j.found||!j.item||normNo(j.no)!==key||normNo(j.item.no)!==key||
        !nrUse()||tabBlocked||store.getPatient(id)!==p||JSON.stringify(p)!==snapshot||
        (route.name==='patientForm'&&route.patientId===id)||drafts.pf?.for===id)return;
-    const patch=store.patients.some(x=>x!==p&&chartMatches(x,key))?{rosterPending:'check'}:rosterPatch(p,nrItem(j.item));
-    if(!patch||Object.keys(patch).every(k=>patch[k]===p[k]))return;
+    const it=nrItem(j.item);
+    const verified=p.rosterVerified&&await rosterSignature(p,it);
+    if(verified&&(!nrUse()||tabBlocked||store.getPatient(id)!==p||JSON.stringify(p)!==snapshot||
+      (route.name==='patientForm'&&route.patientId===id)||drafts.pf?.for===id))return;
+    const duplicate=rosterRegistered(no,id);
+    if(!duplicate&&verified&&verified===p.rosterVerified){rosterDue.delete(id);return;}
+    const patch=duplicate?{rosterPending:'check'}:rosterPatch(p,it);
+    if(!patch||(!p.rosterVerified&&Object.keys(patch).every(k=>patch[k]===p[k])))return;
     const bak={...p};applyRosterPatch(p,patch);
     let saved=false;
-    try{saved=await db.savePatient(p,false);}finally{if(!saved)Object.assign(p,bak);}
+    try{saved=await db.savePatient(p,false);}finally{if(!saved){Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,bak);}}
     if(!saved)return;
     if(!p.rosterPending)rosterDue.delete(id);
+    if(route.patientId===id&&store.getPatient(id)===p)refreshEditorAge(p);
     if(route.name==='patientDetail'&&route.patientId===id)renderPatientDetail(id);
     if(route.name==='visit'&&visit?.pid===id){const note=document.getElementById('roster-note');if(note)note.innerHTML=rosterNotice(p);}
     if(route.name==='home'){
@@ -6218,7 +6345,7 @@ function renderPerio(pid,examId,newType){
       if(src){ORDER.forEach(n=>{if(src[n]===1)teeth[n].missing=true;else if(src[n]===2)teeth[n].primary=true;});primDefault=!lt.from;}}}
   // 「変」の判定の基準＝前回値（判定は出血を除く NOBOP なので、新規・保存済みとも同じ歯に「変」が付く）
   const cmpBase=baseline?clone(baseline):null;
-  pe={pid,examId,type,readOnly,primDefault,baseline:baseline?clone(baseline):null,cmpBase,baseDate,reflected,baseNote:pb.note,newerBasic:pb.newerBasic,baseSig:baseSigOf(pb,pool),
+  pe={pid,examId,type,readOnly,birthPending:!fixed&&(!patient?.birth||!!dr?.birthPending),primDefault,baseline:baseline?clone(baseline):null,cmpBase,baseDate,reflected,baseNote:pb.note,newerBasic:pb.newerBasic,baseSig:baseSigOf(pb,pool),
       teeth,date:D,examiner:fixed?(fixed.examiner||''):lastExaminer(),sel:null,site:0,auto:true,tapMode:null,bopPaint:'bop',mobPaint:1,patient,dirty:false,hist:[],
       touch:{ppd:new Set(),mob:new Set(),bop:new Set()}, // 今回実際に入力・確認した歯（深さ／動揺度／出血）
       carriedIn:fixed?(fixed.carried||[]).slice():null,   // 保存済み検査の「前回値のまま」の歯
@@ -6256,7 +6383,7 @@ function renderPerio(pid,examId,newType){
           ${store.staff.map(s=>`<option ${pe.examiner===s.name?'selected':''}>${esc(s.name)}</option>`).join('')}
           ${pe.examiner&&!store.staff.some(s=>s.name===pe.examiner)?`<option selected>${esc(pe.examiner)}</option>`:''}
         </select></div>
-      <div class="hbtns">${readOnly?(visitFor(pid,1)?'<button class="tog" onclick="APP.visitExamDone()">この検査で進む</button>':''):visitButton()}<button class="hbtn-help" onclick="APP.help('marks')" aria-label="印の見方">❓</button>${readOnly?'<button id="hdr-save" class="tog" onclick="APP.startEdit()">編集する</button>':'<span id="auto-exam" class="auto-status" title="入力中は下書きに自動保存します"></span>'}</div></header>
+      <div class="hbtns">${readOnly?(visitFor(pid,1)?'<button class="tog" onclick="APP.visitExamDone()">この検査で進む</button>':''):visitButton()}<button class="hbtn-help" onclick="APP.help('marks')" aria-label="印の見方">❓</button>${readOnly?'<button id="hdr-save" class="tog" onclick="APP.startEdit()">編集する</button>':'<span id="auto-exam" class="auto-status" title="入力中は下書きに自動保存します"></span>'}</div>${ageNote(patient,pe)}</header>
     <div class="wrap wide pe-wrap">
      <div id="pe-main" class="${peMainClass()}">
       ${fixed?fixedBarHTML(fixed,'exams'):''}
@@ -6404,6 +6531,7 @@ function refreshBanner(){const b=document.getElementById('banner');if(!b||!pe)re
 function refreshSaveBtn(){
   if(!pe||route.name!=='perio'||pe.readOnly)return;
   visitExamLabel();
+  if(pe.birthPending&&pe.patient?.birth)refreshEditorAge(pe.patient);
   if(pe.dirty)scheduleDraft('exam');
   else autoStatus('exam',pe.examId?'記録済み':'自動保存');
 }
@@ -6690,13 +6818,13 @@ function renderEditorNow(){
   ed.innerHTML=`<div class="card ed-info" id="ed-info">${infoHTML()}</div>${pbHTML()}<div class="card ed-pad" id="ed-pad">${padHTML()}</div>`;
 }
 // 統一undo：編集直前に歯式スナップショットを積む（タップ・編集・音声すべて対象）
-function histSnap(){return {teeth:clone(pe.teeth),touch:{ppd:[...touchSet('ppd')],mob:[...touchSet('mob')],bop:[...touchSet('bop')],site:[...touchSet('site')]},
+function histSnap(){return {primDefault:pe.primDefault,teeth:clone(pe.teeth),touch:{ppd:[...touchSet('ppd')],mob:[...touchSet('mob')],bop:[...touchSet('bop')],site:[...touchSet('site')]},
   sel:pe.sel,site:pe.site,done:!!pe.done,measureReturn:pe.measureReturn||null,prevTooth:pe.prevTooth==null?null:pe.prevTooth,lastEntry:pe.lastEntry||null,findings:Object.assign({},pe.findings||{}),
   vcur:vc.cursor,vlast:vc.lastTooth,dirty:!!pe.dirty};}
 function pushHist(){if(!pe)return;(pe.hist=pe.hist||[]).push(histSnap());if(pe.hist.length>80)pe.hist.shift();}
 // 戻したスナップショットを返す（無ければ null）。音声の位置（vcur）の戻し方は呼び出し側で決める
 function undoOne(){if(!pe||!pe.hist||!pe.hist.length)return null;const h=pe.hist.pop();
-  pe.teeth=h.teeth;if(!pe.touch)pe.touch={ppd:new Set(),mob:new Set(),bop:new Set()};TOUCH_KEYS.forEach(k=>{pe.touch[k]=new Set(h.touch[k]||[]);});
+  pe.primDefault=h.primDefault;pe.teeth=h.teeth;if(!pe.touch)pe.touch={ppd:new Set(),mob:new Set(),bop:new Set()};TOUCH_KEYS.forEach(k=>{pe.touch[k]=new Set(h.touch[k]||[]);});
   pe.sel=h.sel;pe.site=h.site;pe.done=h.done;pe.measureReturn=h.measureReturn||null;pe.prevTooth=h.prevTooth;pe.lastEntry=h.lastEntry;if(pe.findings)pe.findings=h.findings;
   if(pe.sel!=null&&!pe.teeth[pe.sel])pe.sel=null;
   // 何も変えていない状態まで戻ったら未保存の印を外す（日付・担当・所見を変えていれば残す）
@@ -6770,7 +6898,7 @@ function afterChange(n){pe.dirty=true;refreshSaveBtn();refreshTooth(n);updateSta
 // 検査を画面を移らずに保存。戻り値 false＝失敗（入力は画面に残す）／'updated'／'created'／'recreated'（元の検査が消えていた）／'unchanged'
 let saveBusy=false,clinicTimer=null;
 async function saveExamCore(){
-  if(saveBusy)return false;
+  if(saveBusy||!checkLateTeeth(pe))return false;
   if(!ymdOk(pe.date)){showErr('検査日を入れてください。');return false;}
   const cur=pe; // 保存中に別の検査へ移っても、保存の結果は保存を始めた検査にだけ反映する
   if(cur.examId&&!cur.dirty&&store.exams.some(e=>e.id===cur.examId))return 'unchanged';
@@ -7005,6 +7133,7 @@ function examsCsv(){const head=['患者番号','カルテ番号','レセコン�
   return '\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');}
 // ───────── 公開API（inline onclick から呼ぶ） ─────────
 window.APP={
+  applyAgeTeeth,
   go,startByName,newPatient:()=>go({name:'patientForm'}),openPatient:startPatient,
   visitExamDone:()=>{if(pe&&pe.readOnly&&visitFor(pe.pid,1)&&pe.date===visit.day)visitDone(1);},
   pendingOpen,saveVisitDoc,
@@ -7091,7 +7220,7 @@ window.APP={
       go({name:'perio',patientId:d.pid,examId:exists?d.examId:null,type:d.type,draft:d});
       if(d.examId&&!exists)toast('元の検査が見つからないため、新しい検査として再開します');}
     else{const exists=d.docId&&store.docs.some(x=>x.id===d.docId);
-      dc={pid:d.pid,docId:exists?d.docId:null,kind:d.kind,data:clone(d.data),copy:d.copy!==false,dirty:true,giveTouched:!!d.giveTouched};drafts.doc=d;syncGuide(false);
+      dc={pid:d.pid,birthPending:!!d.birthPending,docId:exists?d.docId:null,kind:d.kind,data:clone(d.data),copy:d.copy!==false,dirty:true,giveTouched:!!d.giveTouched};drafts.doc=d;syncGuide(false);
       go({name:'doc',patientId:d.pid});}},
   discardDraft:kind=>{if(!confirm('保存されていない'+DRAFT_LABEL[kind]+'の入力を破棄します。よろしいですか？'))return;if(kind==='pf')pf=null;clearDraft(kind);render();},
   cancelImport:()=>{importData=null;go({name:'home'});},
@@ -7101,12 +7230,12 @@ window.APP={
   pfDictPick:no=>{const it=rosterGet(no);if(!it||!pf)return;
     const reg=rosterRegistered(it[0]);if(reg&&pf._for==='new'&&confirm(`${reg.no} ${reg.name} として登録済みです。その患者のページを開きますか？\n（「キャンセル」で入力画面に戻ります）`)){pf=null;clearDraft('pf');startPatient(reg.id);return;}if(reg&&pf._for==='new')return;
     ['sei','mei','seiKana','meiKana'].forEach(k=>{const el=document.getElementById({sei:'f-sei',mei:'f-mei',seiKana:'f-seik',meiKana:'f-meik'}[k]);if(el)pf[k]=el.value;});
-    if(pf._for!=='new'&&(nz(pf.sei+pf.mei)!==nz(it[1]+it[2])||(it[3]&&pf.birth&&it[3]!==pf.birth))&&
-      !confirm('氏名または生年月日が違います。同じ方か確認してから、名簿の情報に変更してください。変更しますか？'))return;
+    if(pf._for!=='new'&&(nz(pf.sei+pf.mei)!==nz(it[1]+it[2])||(it[3]&&pf.birth&&it[3]!==pf.birth)||(it[6]&&pf.gender&&it[6]!==pf.gender))&&
+      !confirm('氏名・生年月日・性別のいずれかが違います。同じ方か確認してから、名簿の情報に変更してください。変更しますか？'))return;
     pf.chartNo=it[0];if(!pf.recNo)pf.recNo=it[0];pf.sei=it[1];pf.mei=it[2];
     if(it[4]){pf.seiKana=it[4];pf.meiKana=it[5];pf.kanaLock={seiKana:true,meiKana:true};}
     if(it[3]){pf.birth=it[3];const[y,m,d]=it[3].split('-').map(Number);const w=toWareki(y);pf.bd={era:w.era,ey:w.ey,m,d};}
-    if(it[6]&&!pf.gender)pf.gender=it[6];pf._dictPicked=true;pfTouch();renderPatientForm(pf._for==='new'?null:pf._for);
+    if(it[6])pf.gender=it[6];pf._dictPicked=true;pfTouch();renderPatientForm(pf._for==='new'?null:pf._for);
     setTimeout(()=>{const el=document.getElementById(it[4]?'f-seik':'f-seik');if(el&&!it[4])el.focus();},60);
     toast(it[4]?'名簿から氏名・フリガナ・生年月日を入れました':'名簿から氏名・生年月日を入れました（フリガナは入れてください）');},
   // ホームの検索で見つかった名簿の人を、新規登録に入れて開く
@@ -7188,11 +7317,11 @@ window.APP={
     pf.birth=(y&&pf.bd.m&&pf.bd.d)?(y+'-'+pad2(pf.bd.m)+'-'+pad2(pf.bd.d)):'';
     pfTouch();renderPatientForm(pf._for==='new'?null:pf._for);
   },
-  pfSave:async(pid)=>{
+  pfSave:async(pid,verified=false)=>{
     pf.sei=document.getElementById('f-sei').value;pf.mei=document.getElementById('f-mei').value;
     pf.seiKana=document.getElementById('f-seik').value;pf.meiKana=document.getElementById('f-meik').value;
-    const current=pid&&store.getPatient(pid),waiting=current?.rosterPending&&!current.birth&&!!pf.chartNo.trim();
-    const e={};if(!pf.sei.trim()||(!pf.mei.trim()&&!(current?.rosterPending&&!current.mei)))e.name='姓・名を入力してください';
+    const current=pid&&store.getPatient(pid),pending=current?.rosterPending||current?.rosterVerified,waiting=pending&&!current.birth&&!!pf.chartNo.trim();
+    const e={};if(!pf.sei.trim()||(!pf.mei.trim()&&!(pending&&!current.mei)))e.name='姓・名を入力してください';
     if(!pf.birth&&(!waiting||pf.bd.ey||pf.bd.m||pf.bd.d))e.birth='生年月日を入力してください';
     else if(pf.birth>ymdToday())e.birth='未来の日付になっています。生年月日を確かめてください';
     pf.errs=e;if(Object.keys(e).length){renderPatientForm(pid||null);return;}
@@ -7206,8 +7335,22 @@ window.APP={
     // 同じ人の二重登録に気づけるように（同じ氏名＋生年月日／同じカルテ番号）
     const dup=store.patients.find(x=>x.id!==pid&&((nz(x.name)===nz(payload.name)&&x.birth===payload.birth)||(payload.chartNo&&normNo(x.chartNo)===normNo(payload.chartNo))));
     if(dup&&!confirm(`同じ患者さんが登録済みかもしれません：\n${dup.no} ${dup.name}（${ymdJP(dup.birth)}${dup.chartNo?'・カルテ'+dup.chartNo:''}）\n\nそれでも${pid?'保存':'新しく登録'}しますか？`))return;
+    const signature=verified?await verifyRosterException(current,pf,payload):null;
+    if(verified&&signature===null)return;
     if(pid){const p=store.getPatient(pid);const bak=Object.assign({},p);Object.assign(p,payload);
+      rosterSaveState(p,bak);
+      // 手入力がそろっても、すでに届いた名簿との相違や番号の重複は見落とさない。
+      if(!verified&&bak.rosterPending&&chartKey(p.chartNo)){
+        const it=nrUse()&&!NR.stale&&NR.key===normNo(p.chartNo)&&NR.cand;
+        if(rosterRegistered(p.chartNo,pid)||(it&&rosterPatch(p,it)?.rosterPending==='check'))p.rosterPending='check';
+      }
+      if(verified){
+        if(signature){p.rosterVerified=signature;delete p.rosterPending;}
+        else if(rosterComplete(p))delete p.rosterPending;
+        else p.rosterPending='partial';
+      }
       if(!await db.savePatient(p,false)){Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,bak);showErr(SAVE_FAIL_MSG);return;}
+      if(!p.rosterPending)rosterDue.delete(pid);
       toast('患者情報を更新しました');pf=null;clearDraft('pf');go({name:'patientDetail',patientId:pid});if(p.rosterPending)checkRosterPatient(p);}
     else{const np={id:generateId(),no:store.nextNo(),...payload};
       if(!await db.savePatient(np,true)){showErr(SAVE_FAIL_MSG);return;}
@@ -7466,7 +7609,7 @@ window.APP={
     for(const t of ORDER)if(data.teeth[t]===1)delete data.marks[t];
     data.marksFrom=same?`今日の「${docLabel(same)}」で付けた印を写しています。`:hasMarks(exm)?'今日の歯周検査のプラークチャートを写しています。':'';data.showPcr=false;
     if(kind==='s3')applyMarkStates(data,data.marks,true);
-    dc={pid,docId:null,kind,data,copy:!(visitFor(pid,4)&&visit.s1&&visit.copy===false),dirty:false}; // 自動入力しただけでは未保存の確認を出さない（保存ボタンは「● 保存」）
+    dc={pid,birthPending:!store.getPatient(pid).birth,docId:null,kind,data,copy:!(visitFor(pid,4)&&visit.s1&&visit.copy===false),dirty:false}; // 自動入力しただけでは未保存の確認を出さない（保存ボタンは「● 保存」）
     go({name:'doc',patientId:pid});},
   openDoc:(pid,id)=>{const doc=store.patientDocs(pid).find(x=>x.id===id);if(!doc)return;if(printingDocs.has(id)){toast('この文書は印刷中です');return;}if(!draftGuard('doc'))return;
     dc={pid,docId:id,kind:doc.kind,data:clone(doc.data),copy:!(visitFor(pid,4)&&visit.s1&&visit.copy===false),dirty:false};rsEditMark('docs',id);
@@ -8068,6 +8211,27 @@ function runSelfTest(){
     eq('生年月日が違えば自動で書き換えない',rosterPatch({...p,birth:'2000-02-28'},it),{rosterPending:'check'});
     eq('入力済みの読みは残す',rosterPatch({...p,kana:'テスト'},it).kana||'','');
     eq('生年月日なしで年齢による判定をしない',[isPrimAge(''),eighthsFor({55:2,18:0},'').length,olTarget(p).kind],[false,0,'']);
+  }
+  {
+    const p={id:'age-test',name:'見本',chartNo:'123',birth:(new Date().getFullYear()-5)+'-01-01',gender:'female',kana:'ミホン'};
+    for(const state of ['wait','partial','check']){
+      const x={...p,rosterPending:state};rosterSaveState(x,{...x});
+      eq('手入力がそろった場合 '+state,x.rosterPending||'',state==='check'?'check':'');
+    }
+    const partial={...p,kana:'',rosterPending:'wait'};rosterSaveState(partial,{...partial});
+    eq('入力が不足していれば照会を続ける',partial.rosterPending,'wait');
+    const changed={...p,rosterVerified:'test',name:'見本変更'};rosterSaveState(changed,{...p,rosterVerified:'test'});
+    eq('患者情報が変われば確認し直す',[changed.rosterPending,!!changed.rosterVerified],['check',false]);
+    const doc={pid:p.id,birthPending:true,data:{teeth:docTeethFromExam(null)}};
+    eq('遅着した年齢は同じ患者の新規歯式だけに提案',[lateTeethPlan(p,doc)?.primary,lateTeethPlan({...p,id:'other'},doc),lateTeethPlan(p,{...doc,docId:'saved'}),lateTeethPlan({...p,rosterPending:'check'},doc)],[true,null,null,null]);
+    doc.data.marks={11:[1,0,0,0]};
+    eq('図に印があれば乳歯列で上書きしない',lateTeethPlan(p,doc)?.manual,true);
+    doc.data.teeth[11]=2;doc.data.marks[18]=[1,0,0,0];
+    eq('既に印のある8番は除外',lateTeethPlan(p,doc)?.add,[28,38,48]);
+    const exam={pid:p.id,birthPending:true,type:'mixed',teeth:freshTeeth()};
+    eq('P混検も未入力時だけ提案',lateTeethPlan(p,exam)?.primary,true);
+    exam.teeth[11].plq=[false,false,false,false];
+    eq('染め出し0の記録も保護',lateTeethPlan(p,exam)?.manual,true);
   }
   eq('歯式：左右と上下で近心を正中側に配置',[16,26,36,46].map(t=>markFaces(t).join('')),['0213','0123','0123','0213']);
   eq('歯式：4面すべてにある印だけ解除の対象',[1,2,4].map(v=>allFaces({16:[7,5,3,1]},16,v)),[true,false,false]);
