@@ -51,6 +51,17 @@
   .dedit .ct{font-weight:700;font-size:.88rem;margin-bottom:8px;color:#1e3a8a;}
   .dedit .advice-spots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 12px;}
   .dedit .advice-spots .tog{text-align:left;}
+  .spot-groups{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0;}
+  .spot-groups button{font:inherit;font-weight:700;background:#fff;color:#16558b;border:1px solid #8bb5d9;border-radius:8px;min-height:42px;padding:4px 0;white-space:nowrap;}
+  .spot-groups button[aria-expanded=true]{background:#16558b;color:white;}
+  .spot-groups button::before{content:'＋';}
+  .spot-groups button[aria-expanded=true]::before{content:'−';}
+  .spot-groups b:not(:empty){display:inline-block;background:#d3edff;color:#104981;border-radius:1em;margin-left:3px;min-width:1.5em;font-size:.88em;}
+  .advice-spots[hidden]{display:none;}
+  .advice-spots{scroll-margin-bottom:100px;}
+  #pv-paper .advice-spots:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1mm 2mm;}
+  #pv-paper .dadv .dck.spot::before{inset:0;}
+  @media(max-width:500px){.dedit .spot-groups{grid-template-columns:repeat(2,minmax(0,1fr));}}
   .dedit .chips{display:flex;gap:6px;flex-wrap:wrap;}
   .dedit .chips+.chips,.dedit .chips+.ic,.dedit .ic+.ic{margin-top:8px;}
   .dedit .tog{min-height:44px;padding:8px 12px;font-size:.86rem;}
@@ -2254,9 +2265,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.34.2';const DATA_SCHEMA=1;
+const APP_VERSION='0.35.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.35.0','実地指導で汚れがついていたところを49か所から選べます。よく使う12か所を先に表示し、選んだ部位は一文にまとめて印刷します。'],
   ['0.34.2','実地指導のコメントに、朝の歯みがき、おやつ、仕上げ磨き、染め出し液などの8文を追加しました。汚れがついていたところも4か所から選べます。'],
   ['0.34.1','患者情報の編集を開くと、Mac miniの名簿を番号で照会します。名簿の更新待ちでも「Mac miniで再検索」で照会できます。生年月日などを反映し「保存する」を押してください。'],
   ['0.34.0','画面の数字キーで検索できます。患者一覧には受付の番号だけを表示します。印刷待ちや患者ページで今日の記録を長押しすると、確認してその1件を削除できます。以前に一覧から外した文書も印刷待ちに表示します。閲覧モードと再編集の色を変えました。'],
@@ -2360,7 +2372,7 @@ function cleanDocData(raw,date){
     if(dd.kinoItems!=null)dd.kinoItems=Array.isArray(dd.kinoItems)?dd.kinoItems.filter(x=>typeof x==='string'):[];
     ['kinoOther','kinoFrom','adviceText','oralNote','oralAuto','oralAutoF','oralAutoLip','oralAutoTongue'].forEach(k=>{if(dd[k]!=null)dd[k]=str(dd[k]);});
     if(dd.oralAutoG!=null)dd.oralAutoG=Array.isArray(dd.oralAutoG)?dd.oralAutoG.filter(x=>typeof x==='string'&&x).slice(0,10):[];
-    if(dd.advice!=null)dd.advice=Array.isArray(dd.advice)?dd.advice.filter(x=>typeof x==='string'&&x).slice(0,30):[];if(dd.kinoKind!=null&&dd.kinoKind!=='ped')dd.kinoKind='adult';if(dd.printedAt!=null&&isNaN(new Date(str(dd.printedAt))))delete dd.printedAt;return dd;}
+    if(dd.advice!=null)dd.advice=Array.isArray(dd.advice)?dd.advice.filter(x=>typeof x==='string'&&x).slice(0,100):[];if(dd.kinoKind!=null&&dd.kinoKind!=='ped')dd.kinoKind='adult';if(dd.printedAt!=null&&isNaN(new Date(str(dd.printedAt))))delete dd.printedAt;return dd;}
 // 履歴の中の「前の内容」
 function cleanExamPrev(v){const o=Object.assign({},v);delete o.history;delete o.voided;o.patientId=str(v.patientId);o.id=str(v.id);return cleanExam(o,v);}
 function cleanDocPrev(v){const o=Object.assign({},v);delete o.history;delete o.voided;o.kind=DOC_KIND[v.kind]?v.kind:'s3';o.date=ymdOk(v.date);o.data=cleanDocData(v.data,o.date);return o;}
@@ -2937,6 +2949,17 @@ function fitDocSheets(area){
       const advice=sh.querySelector('.dadv');
       if(advice&&sh.getBoundingClientRect().height>lim+.5){
         advice.style.lineHeight='1.2';advice.style.rowGap='.2mm';
+        if(sh.getBoundingClientRect().height>lim+.5){
+          advice.style.marginTop='.6mm';advice.style.paddingTop='.6mm';
+          sh.querySelectorAll('.dsec-h,.dfoot-t,.dtime').forEach(el=>{el.style.marginTop='1mm';});
+        }
+        // 部位と指導内容が特に多いときだけ、枠内の余白を節約する。長文は切らずに改ページ。
+        if(sh.getBoundingClientRect().height>lim+.5){
+          sh.style.lineHeight='1.25';advice.style.fontSize='9.5pt';
+          sh.querySelectorAll('.dbox,.dfoot-t td,.dfoot-t th').forEach(el=>{
+            el.style.paddingTop=el.style.paddingBottom='.7mm';
+          });
+        }
       }
     });}catch(_){}}
 // ───────── v0.25 PDFに書き出して印刷（院長 2026-12-15「機能検査と同じ仕組みを」） ─────────
@@ -4072,9 +4095,25 @@ const D_S3_STATE=['よく磨けています','磨き残しがあります','歯�
 const D_S3_OTHER=['舌苔（舌の汚れ）','義歯下粘膜の汚れ'];
 const D_S3_GUIDE=['ブラッシングおよびプラーク除去','唾液腺マッサージ','口唇閉鎖力の訓練','舌圧改善の訓練','咀嚼機能訓練'];
 // 実地指導のコメント（紙の「指導内容」の欄に出す）。院長 2026-12-15「フロスの頻度を上げましょうとか…何個か選択肢を」
-// 部位は画面で短く表示し、記録・印刷には他のコメントと同じく全文を使う。
-const S3_SPOTS=['前歯の裏','新しく生えた大人の歯','親知らず','下の奥歯の内側'];
-const S3_SPOT_TEXT=S3_SPOTS.map(place=>place+'に汚れがついていました');
+// 最初の12項目は常に表示。保存する文は旧版と同じにして、印刷時だけ一文にまとめる。
+const S3_COMMON=['歯と歯の間','歯と歯ぐきの境目','前歯の裏側','歯が重なっているところ',
+  '上の奥歯の外側','下の奥歯の内側','一番奥の歯の後ろ側','奥歯のかみ合わせの溝',
+  '親知らず','新しく生えた大人の歯','生えかけの大人の歯','お口全体'];
+const S3_GROUPS=[
+  ['小児',['6歳臼歯','12歳臼歯','グラグラしている乳歯の周り','乳歯と大人の歯の間',
+    '奥の乳歯と乳歯の間','生え替わりで段差のあるところ','シーラントをした歯の周り','上の前歯の歯ぐき付近']],
+  ['補綴',['被せ物と歯ぐきの境目','詰め物の周り','ブリッジの下','ブリッジの支えになっている歯',
+    'インプラントの周り','入れ歯のバネがかかる歯','入れ歯の内側','入れ歯のバネの周り']],
+  ['矯正',['矯正装置の周り','ワイヤーの下','ブラケットと歯ぐきの間','奥歯のバンドの周り',
+    '拡大装置の周り','固定式の保定装置の周り','マウスピースの内側','アタッチメントの周り']],
+  ['その他',['上の前歯の表側','上の前歯の裏側','下の前歯の表側','下の前歯の裏側',
+    '上の奥歯の内側','下の奥歯の外側','親知らずの手前の歯','歯の根元','歯並びが凸凹しているところ',
+    '歯が抜けたところの隣の歯','右側の奥歯','左側の奥歯','舌の表面']]
+];
+const S3_SPOTS=S3_COMMON.concat(...S3_GROUPS.map(g=>g[1]));
+const S3_SUFFIX='に汚れがついていました';
+const spotKey=place=>(place==='前歯の裏側'?'前歯の裏':place)+S3_SUFFIX;
+const S3_SPOT_TEXT=S3_SPOTS.map(spotKey);
 const D_S3_ADVICE=[
   'フロスの頻度を上げましょう',
   '歯と歯ぐきの境目を意識して磨きましょう',
@@ -4097,6 +4136,12 @@ const D_S3_ADVICE=[
   ...S3_SPOT_TEXT];
 // 紙に出す順（選択肢の順→いまは選択肢に無い前の文）
 const adviceList=d=>{const a=[...new Set((d&&Array.isArray(d.advice)?d.advice:[]).filter(x=>typeof x==='string'&&x))];return D_S3_ADVICE.filter(x=>a.includes(x)).concat(a.filter(x=>!D_S3_ADVICE.includes(x)));};
+function printedAdvice(d){
+  const lines=adviceList(d).filter(x=>!S3_SPOT_TEXT.includes(x));
+  const spots=[...new Set(d&&Array.isArray(d.advice)?d.advice:[])].map(x=>S3_SPOTS[S3_SPOT_TEXT.indexOf(x)]).filter(Boolean);
+  if(spots.length)lines.push(spots.join('、')+S3_SUFFIX+'。');
+  return lines;
+}
 const hasAdvice=d=>adviceList(d).length>0||!!(d&&d.adviceText);
 // 終了の時刻＝開始＋15分（院長 2026-12-15）。開始が空・日付をまたぐときは null
 function plus15(hhmm){const m=/^(\d{1,2}):(\d{2})$/.exec(hhmm||'');if(!m)return null;const t=+m[1]*60+ +m[2]+15;if(+m[1]>23||+m[2]>59||t>=1440)return null;return pad2(Math.floor(t/60))+':'+pad2(t%60);}
@@ -5191,6 +5236,7 @@ function refreshChecks(){
     if(k)el.setAttribute('aria-pressed',String(on));
     el.querySelector('.pv-mark').textContent=on?'☑':'□';
   });
+  box.querySelectorAll('.spot-groups b').forEach((el,i)=>{el.textContent=spotCount(S3_GROUPS[i][1],d.advice||[]);});
   const state=box.querySelector('.s1fig>.dcell:nth-child(2)');
   if(state)state.classList.toggle('zwarn',!!paperWarn(d,dc.kind).state);
 }
@@ -5497,7 +5543,7 @@ function renderDoc(pid){
     if(eisei){const pa=prevAdvice(),n=adviceList(d).length+(d.adviceText?1:0);
       panes.push(['adv','コメント'+(n?` <b class="mono">${n}</b>`:''),sec('コメント（紙の「指導内容」の欄に出ます）',`${adviceChoicesHTML(d,false)}
         ${ti('adviceText','そのほかのコメント（自由記入）')}
-        ${pa?`<div class="prevrow"><button class="tog" onclick="APP.docAdvPrev()">↩ 前回のコメントを入れる（${ymdJP(pa.date)}）</button><span class="hint">${esc(adviceList(pa.data).concat(pa.data.adviceText||[]).join('／'))}</span></div>`:''}`)]);}
+        ${pa?`<div class="prevrow"><button class="tog" onclick="APP.docAdvPrev()">↩ 前回のコメントを入れる（${ymdJP(pa.date)}）</button><span class="hint">${esc(printedAdvice(pa.data).concat(pa.data.adviceText||[]).join('／'))}</span></div>`:''}`)]);}
   }
   const hasFig=kind!=='s3'||eisei;
   const saved=dc.docId&&store.docs.find(x=>x.id===dc.docId);
@@ -5605,20 +5651,26 @@ const dck=(on,l,a)=>`<span class="dck${on?' on':''}"${a?` data-a="${esc(a)}"`:''
 const dtx=(f,inner)=>`<span data-a="txt|${f}">${inner}</span>`;
 let PV_PICK=false; // 紙の画面を描いている間だけ true（コメントの選択肢を全部並べる）
 function adviceChoicesHTML(d,paper){
-  const selected=adviceList(d),normal=[],spots=[];
+  const selected=adviceList(d),normal=[],spots=new Map();
   docOpts('advice').forEach((text,i)=>{
     const index=S3_SPOT_TEXT.indexOf(text),spot=index>=0,on=selected.includes(text);
     const label=esc(spot?S3_SPOTS[index]:text);
     const choice=paper
       ?`<div class="dck${spot?' spot':''}${on?' on':''}" data-a="ck|advice|${i}">${on?'☑':'□'}${label}</div>`
       :`<button type="button" class="tog${on?' sel':''}" aria-pressed="${on}" onclick="APP.docCk('advice',${i})">${label}</button>`;
-    (spot?spots:normal).push(choice);
+    if(spot)spots.set(S3_SPOTS[index],choice);else normal.push(choice);
   });
   const title='汚れがついていたところ（複数選択可）';
-  return paper
-    ?`${normal.join('')}<div class="spot-title">${title}</div>${spots.join('')}`
-    :`<div class="chips">${normal.join('')}</div><div class="ct" style="margin-top:14px">${title}</div><div class="advice-spots">${spots.join('')}</div>`;
+  const top=paper
+    ?`${normal.join('')}<div class="spot-title">${title}</div>`
+    :`<div class="chips">${normal.join('')}</div><div class="ct" style="margin-top:14px">${title}</div>`;
+  const grid=places=>places.map(x=>spots.get(x)).join('');
+  const buttons=S3_GROUPS.map(([name,places],i)=>
+    `<button type="button" aria-expanded="${dc.spotGroup===i}" aria-controls="spots-${i}" onclick="APP.spotGroup(${i})">${name}<b>${spotCount(places,selected)}</b></button>`);
+  const panels=S3_GROUPS.map(([,places],i)=>`<div id="spots-${i}" class="advice-spots"${dc.spotGroup===i?'':' hidden'}>${grid(places)}</div>`);
+  return top+`<div class="advice-spots">${grid(S3_COMMON)}</div><div class="spot-groups">${buttons.join('')}</div>`+panels.join('');
 }
+function spotCount(places,selected){return places.filter(x=>selected.includes(spotKey(x))).length||'';}
 function pvAdviceHTML(d){const pa=prevAdvice();
   return `<div class="dadv pick"><div class="dadv-h">コメント<span class="pv-only">　選んだ文だけ紙に出ます</span>${pa?'<span class="pv-only pv-link" data-a="advprev">↩ 前回のコメントを入れる</span>':''}</div>${adviceChoicesHTML(d,true)}<div class="dadv-t" data-a="txt|adviceText">・${d.adviceText?esc(d.adviceText):'<span class="pv-only">そのほかのコメント（押して書く）</span>'}</div></div>`;} // l は生の文字（ここで1回だけエスケープ）
 function docWareki(iso){const[y,m,dd]=(iso||ymdToday()).split('-').map(Number);const w=toWareki(y);return `${w.era}${w.ey===1?'元':w.ey}年${m}月${dd}日`;}
@@ -5696,7 +5748,7 @@ function buildDocS3(p,doc,copy){
     <div class="dfig-print${d.kino?' small':''}">${docArchSVG(d.teeth,null,d.marks,d.showPcr?markPcr(d.marks,d.teeth):null)}</div>
     ${dsecH('指導内容')}
     <div class="dbox dsec">${dgridCk(2,guide)}
-      ${PV_PICK?pvAdviceHTML(d):hasAdvice(d)?`<div class="dadv"><div class="dadv-h">コメント</div>${adviceList(d).map(x=>`<div>・${esc(x)}</div>`).join('')}${d.adviceText?`<div class="dadv-t">・${esc(d.adviceText)}</div>`:''}</div>`:''}
+      ${PV_PICK?pvAdviceHTML(d):hasAdvice(d)?`<div class="dadv"><div class="dadv-h">コメント</div>${printedAdvice(d).map(x=>`<div${x.endsWith(S3_SUFFIX+'。')?' class="dadv-t"':''}>・${esc(x)}</div>`).join('')}${d.adviceText?`<div class="dadv-t">・${esc(d.adviceText)}</div>`:''}</div>`:''}
       <div class="dtime">${esc(paperTimeText(d))}</div></div>
     ${d.kino?kfBoxHTML(d,''):''}
     ${s3FootHTML(d,c,copy)}`;
@@ -8258,6 +8310,19 @@ window.APP={
     refreshDocSave();if(f==='timeFrom'||f==='timeTo')refreshTime(f);else paperSoon();},
   remarksCount:v=>{const el=document.getElementById('remarks-cnt');if(el)el.innerHTML=remarksCountHTML(v);},
   docSeg:(f,v)=>{if(!dc||dc.readOnly)return;dc.data[f]=(dc.data[f]===v?'':v);dc.dirty=true;refreshChecks();},
+  spotGroup:i=>{
+    if(!dc||dc.readOnly||!S3_GROUPS[i])return;
+    dc.spotGroup=dc.spotGroup===i?null:i;
+    document.querySelectorAll('.spot-groups button').forEach((btn,j)=>{
+      const open=dc.spotGroup===j;
+      btn.setAttribute('aria-expanded',String(open));
+      document.getElementById(btn.getAttribute('aria-controls')).hidden=!open;
+    });
+    if(dc.spotGroup!==null){
+      document.getElementById('pview')?.classList.add('scroll');
+      document.getElementById('spots-'+i).scrollIntoView({block:'nearest'});
+    }
+  },
   docCk:(f,i)=>{if(!dc||dc.readOnly)return;const opt=docOpts(f)[i];
     if(f==='state')for(const step of dc.figHistory||[])step.added=step.added.filter(x=>x!==opt);
     const arr=dc.data[f]||(dc.data[f]=[]);const k=arr.indexOf(opt);
@@ -8740,8 +8805,11 @@ function runSelfTest(){
   {const p={name:'試験 太郎',chartNo:'1'},base={date:'2026-12-01',teeth:{},guidance:[],state:[],other:[]};
    const a=buildDocS3(p,{kind:'s3',data:Object.assign({},base,{advice:[D_S3_ADVICE[0]],adviceText:'<b>x</b>'})},false),b=buildDocS3(p,{kind:'s3',data:base},false);
    ok('v25 紙：コメントがあれば「指導内容」の欄に出し、無ければ見出しも出さない（記号は文字のまま）',a.includes('dadv')&&a.includes('・'+D_S3_ADVICE[0])&&a.includes('&lt;b&gt;x&lt;/b&gt;')&&!a.includes('<b>x</b>')&&!b.includes('dadv'));}
-  {const c=cleanDocData({advice:[1,'',D_S3_ADVICE[0]].concat(Array.from({length:40},(_,i)=>'x'+i)),adviceText:5},'2026-12-01');
-   eq('v25 復元のときの掃除（コメントは文字だけ・30個まで）',[c.advice.length,c.advice[0],c.adviceText,cleanDocData({advice:'a'},'2026-12-01').advice.length],[30,D_S3_ADVICE[0],'5',0]);}
+  {const c=cleanDocData({advice:[1,'',D_S3_ADVICE[0]].concat(Array.from({length:110},(_,i)=>'x'+i)),adviceText:5},'2026-12-01');
+   eq('v25 復元のときの掃除（コメントは文字だけ・100個まで）',[c.advice.length,c.advice[0],c.adviceText,cleanDocData({advice:'a'},'2026-12-01').advice.length],[100,D_S3_ADVICE[0],'5',0]);}
+  eq('v35 部位の数と重複',[S3_COMMON.length,S3_SPOTS.length,new Set(S3_SPOT_TEXT).size],[12,49,49]);
+  eq('v35 旧版の部位と通常文は分けて印刷',printedAdvice({advice:['前歯の裏に汚れがついていました','以前の文',spotKey('歯と歯の間'),spotKey('前歯の裏側')]}),['以前の文','前歯の裏側、歯と歯の間に汚れがついていました。']);
+  eq('v35 すべての選択肢を復元',cleanDocData({advice:D_S3_ADVICE},'2026-12-16').advice.length,67);
   eq('v25 PDFの改ページ（1枚・紙の変わり目・行の途中では切らない）',[JSON.stringify(pdfPageBreaks(900,1000,[],[])),JSON.stringify(pdfPageBreaks(1800,1000,[900],[])),JSON.stringify(pdfPageBreaks(1500,1000,[],[[950,1050]])),pdfPageBreaks(3000,1000,[],[[10,2990]]).length],['[[0,900]]','[[0,900],[900,1800]]','[[0,950],[950,1500]]',3]);
   {const j=new Uint8Array([255,216,255,217]);const b=buildPdfBytes([{jpeg:j,pxW:1,pxH:1,xmm:8,ymm:8,wmm:166,hmm:100},{jpeg:j,pxW:1,pxH:1,xmm:8,ymm:8,wmm:166,hmm:100}],{w:182,h:257});
    let t='';for(let i=0;i<b.length;i++)t+=String.fromCharCode(b[i]);const x=+(/startxref\n(\d+)/.exec(t)||[])[1];const offs=[];t.replace(/(\d{10}) 00000 n /g,(m,o)=>{offs.push(+o);return m;});
