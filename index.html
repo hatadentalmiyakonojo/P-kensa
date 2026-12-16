@@ -2130,9 +2130,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.30.1';const DATA_SCHEMA=1;
+const APP_VERSION='0.31.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.31.0','初診・急患の方は、カルテ番号を検索して氏名を入力し「診療を開始する」を押してください。名簿に番号と氏名が一致する方がいれば、後から生年月日などの空欄を補います。'],
   ['0.30.1','紙の画面でチェックを入れても用紙の位置が動かないようにしました。実地指導の時間を押すと、開始・終了の入力欄と「完了」が上に出ます。'],
   ['0.30.0','2本指で拡大・縮小できます。拡大中は「等倍に戻す」で元の大きさになります。検査と文書は入力中に自動保存し、患者ページへ移るときや次に進むときも記録します。印刷は「印刷する」を押してください。'],
   ['0.29.0','「今日すること」を選んで患者さんを開きます。検査中の変更は「今日の項目」、履歴と設定は右上の「メニュー」から。実地指導は初回・初診・前回の交付月から6か月経過で保存時に印刷します。紙が出なかったときはホームの「印刷待ち・未印刷」を開いてください。'],
@@ -2240,6 +2241,7 @@ function sanitizeLoaded(d){
     if(p.id!=null&&!pmap.has(String(p.id)))pmap.set(String(p.id),nid);o.id=nid;
     ['no','chartNo','sei','mei','seiKana','meiKana','name','kana','notes','recNo'].forEach(k=>{o[k]=str(p[k]);});
     if(!o.name)o.name=(o.sei+' '+o.mei).trim();if(!o.kana)o.kana=(o.seiKana+' '+o.meiKana).trim();
+    if(!['wait','check','partial'].includes(o.rosterPending))delete o.rosterPending;
     o.gender=p.gender==='male'||p.gender==='female'?p.gender:'';o.birth=ymdOk(p.birth);if(o.oralFn!=null&&o.oralFn!=='on'&&o.oralFn!=='off')delete o.oralFn;return o;});
   const pids=new Set(pts.map(p=>p.id));const mapPid=v=>{const k=str(v);return pmap.has(k)?pmap.get(k):k;};
   const exs=(Array.isArray(d.exams)?d.exams:[]).filter(e=>e&&typeof e==='object').map(e=>{const o=Object.assign({},e);o.id=fixId('e',e.id);o.patientId=mapPid(e.patientId);if(!pids.has(o.patientId))rep.orphan++;
@@ -2631,7 +2633,8 @@ function watchVaultCover(){try{vault.onStatus(()=>{const vc=vaultCover(store.exa
 const HELP=[
  ['flow','毎日の流れ',`<ol class="hl">
   <li>ホームの「歯周検査」「歯管」「実地指導」から今日することを選びます。選び直すときは入力中に「今日の項目」を押します。設定、バックアップ、以前の記録は右上の「メニュー」から開きます。</li>
-  <li>患者を探す（氏名・フリガナ・番号の一部でよい。空白や全角半角は気にしなくてよい）。いなければ「＋ 新規」。<b>「📖 患者名簿（レセコンCSV）」を読み込んでおくと</b>、まだ登録していない人も検索に出てタップで登録でき、新規登録でカルテ番号を入れるだけで氏名・生年月日が入ります（名簿は毎月など定期的に読み込み直す）。</li>
+  <li>カルテ番号で検索します。登録済みなら氏名を確認してタップします。初診・急患で見つからない方は、下の氏名欄にフルネームを入れ「診療を開始する」を押します。名簿の返事を待たずに始められます。</li>
+  <li>後で名簿の番号と氏名が一致すれば、生年月日・フリガナ・性別の空欄を補います。「名簿と相違・要確認」が出たときは、患者ページの「患者情報を確認」で受付の記録と照らし合わせてください。</li>
   <li>歯周検査を選んだ日は「基本検査」「精密検査」「P混検」のどれかを押します。<b>初めての検査だけ、最初に欠損歯の登録</b>：ない歯（まだ生えていない歯も）を歯式でタップ。終わったら「🎤 声で入れる」か「テンキーで入れる」。2回目からは前回までの欠損が入った状態ですぐ数値の入力。欠損が増えたら上の「🦷 欠損歯登録」。</li>
   <li><b>深さ</b>：テンキーの数字を押すと次の歯へ進みます。10mm以上は「10+」（押すたび+1）のあと「次 →」。<b>前回の深さが入っている</b>ので、変わった歯だけ直し、変わらなかった歯は「残りは前回と同じ（確認済み）」。</li>
   <li><b>動揺度</b>：テンキーの上の「動揺度」を押して 0〜3（押すと次の歯へ）。「動揺度：残りを全部0」でまとめて0にできます。</li>
@@ -3090,11 +3093,11 @@ let homeQ='';
 let visitMask=0,visitBrowse=false,visit=null;
 const VISIT_BITS=[1,2,4],VISIT_NAME={1:'歯周検査',2:'歯管',4:'実地指導'};
 function visitReset(){
-  visit=null;visitMask=0;visitBrowse=false;homeQ='';homeMore=false;NR.home=null;
+  intake=null;visit=null;visitMask=0;visitBrowse=false;homeQ='';homeMore=false;NR.home=null;
   clearTimeout(nrHomeTimer);
 }
 function pickVisit(bit){
-  if(route.name!=='home')return;
+  if(route.name!=='home'||registering)return;
   if(bit===0){visitBrowse=!visitBrowse;visitMask=0;}
   else if(VISIT_BITS.includes(bit)){visitBrowse=false;visitMask^=bit;}
   if(!visitMask&&!visitBrowse)visitReset();
@@ -3115,6 +3118,9 @@ function restoreVisit(d,bit){
   }
 }
 function startPatient(pid){
+  const person=store.getPatient(pid);
+  if(!registering&&person?.rosterPending==='check'&&!confirm('名簿と患者情報が違います。カルテ '+person.chartNo+' '+person.name+' さんの記録を開きますか？'))return;
+  if(person?.rosterPending&&!registering)checkRosterPatient(person);
   if(!visitMask||visitBrowse||!store.getPatient(pid))return go({name:'patientDetail',patientId:pid});
   const mask=visitMask;
   visitReset();
@@ -3207,7 +3213,7 @@ function renderVisit(){
   }else body='<button class="btn-primary" onclick="APP.visitContinue()">'+VISIT_NAME[v.current]+'へ進む</button>';
   const pending=visitS1();
   if(pending&&v.current===4)body+='<div class="banner warn">歯管が未印刷です。'+(v.current===4?'実地指導と一緒に印刷できます。':'患者ページから印刷できます。')+'</div>';
-  app.innerHTML='<header class="bar"><button class="back" onclick="APP.go({name:\'home\'})">◀ ホームへ</button><div class="htxt"><h1>'+esc(p.name)+'</h1><div class="sub">'+esc(p.no)+(p.chartNo?' ・ カルテ'+esc(p.chartNo):'')+'</div></div>'+detail+'</header><div class="wrap visit-wrap"><div class="visit-progress">'+progress+'</div><div class="card">'+body+'</div><div id="visit-pending">'+(v.current===4?'':pendingHTML(v.pid))+'</div></div>';
+  app.innerHTML='<header class="bar"><button class="back" onclick="APP.go({name:\'home\'})">◀ ホームへ</button><div class="htxt"><h1>'+esc(p.name)+'</h1><div class="sub">'+esc(p.no)+(p.chartNo?' ・ カルテ'+esc(p.chartNo):'')+'</div></div>'+detail+'</header><div class="wrap visit-wrap"><div class="visit-progress">'+progress+'</div><div id="roster-note">'+rosterNotice(p)+'</div><div class="card">'+body+'</div><div id="visit-pending">'+(v.current===4?'':pendingHTML(v.pid))+'</div></div>';
 }
 function visitS1(){
   if(!visit||!visit.s1)return null;
@@ -3268,7 +3274,16 @@ function renderHome(){
       .visit-home .visit-search-row{margin:0 0 14px}
       .visit-home .visit-search-row input{min-width:0}
       .visit-home .visit-search-row button{width:auto;padding:0 16px;white-space:nowrap;min-height:44px}
+      .quick-card{background:#f3f9f9;border:1px solid #bddbd7;border-radius:14px;padding:14px;margin:0 0 12px;}
+      .quick-top,.quick-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+      .quick-top{color:#104b49;font-size:.95rem;margin-bottom:10px;}
+      .quick-top span{color:#475a65;font-size:.8rem;}
+      .quick-row label{font-size:.92rem;font-weight:600;}
+      .quick-row input{flex:1;min-width:150px;font-size:1rem;min-height:48px;}
+      .quick-row button{background:var(--teal,#0f766e);min-height:48px;padding:10px 18px;width:auto;flex:none;}
+      #quick-error:not(:empty){font-size:.87rem;color:var(--bad);margin-top:8px;}
       @container (max-width:465px){
+        .quick-row button{width:100%;}
         .visit-home .visit-choice-grid{grid-template-columns:1fr;gap:9px;margin-top:12px}
         .visit-home .visit-choice{flex-direction:row;justify-content:start;min-height:73px;padding:12px 16px;font-size:19px}
         .visit-home .visit-choice svg{width:34px;height:34px}
@@ -3305,6 +3320,7 @@ function renderHome(){
             <input id="q" class="ic" aria-label="患者を検索" placeholder="氏名・フリガナ・番号で検索" value="${esc(homeQ)}"/>
             ${visitBrowse?'':'<button class="btn-primary" type="button" onclick="APP.newPatient()">＋ 新規</button>'}
           </div>
+          <div id="intake"></div>
           <div id="plist">${showPatients?patientListHTML():''}</div>
         </section>
       </div>
@@ -3318,33 +3334,37 @@ function renderHome(){
   menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;summary.focus();}});
   // 一覧だけを更新し、日本語の変換中は待つ。
   const q=document.getElementById('q');
-  const upd=()=>{homeQ=q.value;const pl=document.getElementById('plist');if(pl)pl.innerHTML=patientListHTML();if(!visitBrowse)nrHomeAuto();};
+  intakePaint();
+  if(visitMask&&isNoQ(homeQ))nrHomeAuto();
+  const upd=()=>{if(homeQ!==q.value)NR.home=null;homeQ=q.value;intakePaint();const pl=document.getElementById('plist');if(pl)pl.innerHTML=patientListHTML();if(!visitBrowse)nrHomeAuto();};
   q.addEventListener('input',e=>{if(!e.isComposing)upd();});
   q.addEventListener('compositionend',upd);
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)document.getElementById('quick-name')?.focus();});
 }
 const SAMPLE_PIDS=new Set(['p001','p002','p003']); // 見本の患者（初めて開いたときに入っている練習用）
 const HOME_LIMIT=200; // 一覧に一度に出す人数（検索すれば全員から探せる）
 let homeMore=false;
 function patientListHTML(){
   const q=nz(homeQ);
-  const useNet=!visitBrowse&&nrUse();const nrBox=useNet&&q?nrHomeHTML():'';
+  const key=isNoQ(homeQ)?normNo(homeQ):'',exact=key&&rosterRegistered(key);
+  const useNet=!visitBrowse&&nrUse();const nrBox=useNet&&q&&(!key||(!exact&&intakeItem()))?nrHomeHTML():'';
   if(!store.patients.length&&visitBrowse)return '<p>まだ登録がありません。</p>';
-  if(!store.patients.length&&!nrBox)return `<div class="card" style="text-align:center;color:var(--soft);padding:28px 16px;font-size:.92rem;line-height:1.7">まだ患者さんが登録されていません。<br>上の検索欄にカルテ番号を入れると、Mac mini の名簿から1回で登録できます（「＋ 新規」でも登録できます）。</div>`;
+  if(!store.patients.length&&!nrBox&&!key)return `<div class="card" style="text-align:center;color:var(--soft);padding:28px 16px;font-size:.92rem;line-height:1.7">まだ患者さんが登録されていません。<br>上の検索欄にカルテ番号を入れると、Mac mini の名簿から1回で登録できます（「＋ 新規」でも登録できます）。</div>`;
   // 最近記録した（検査・歯管・実地）患者を上に（記録の無い患者は登録の新しい順で後ろ）
   const last=new Map();const ym=ymdToday().slice(0,7);const done1=new Set(),done3=new Set(),doneK=new Set(),todo1=new Set();
   const touch=x=>{if(x.date&&(!last.has(x.patientId)||x.date>last.get(x.patientId)))last.set(x.patientId,x.date);};
   store.exams.forEach(e=>{if(!e.voided)touch(e);});
   store.docs.forEach(x=>{if(x.voided)return;touch(x);if(String(x.date).slice(0,7)!==ym)return;if(isS1(x.kind))(paperGiven(x)?done1:todo1).add(x.patientId);if(hasEisei(x))done3.add(x.patientId);if(hasKino(x))doneK.add(x.patientId);});
   const order=new Map(store.patients.map((p,i)=>[p,i]));
-  let list=store.patients.filter(p=>!q||nz(p.name).includes(q)||nz(p.kana).includes(q)||nz(p.no).includes(q)||nz(p.chartNo).includes(q)||nz(p.recNo).includes(q));
-  list.sort((a,b)=>{const la=last.get(a.id)||'',lb=last.get(b.id)||'';if(la!==lb)return la<lb?1:-1;return order.get(b)-order.get(a);});
+  let list=store.patients.filter(p=>!q||chartMatches(p,key)||nz(p.name).includes(q)||nz(p.kana).includes(q)||nz(p.no).includes(q)||nz(p.chartNo).includes(q)||nz(p.recNo).includes(q));
+  list.sort((a,b)=>{const diff=Number(chartMatches(b,key))-Number(chartMatches(a,key));if(diff)return diff;const la=last.get(a.id)||'',lb=last.get(b.id)||'';if(la!==lb)return la<lb?1:-1;return order.get(b)-order.get(a);});
   const rs=[];   // 段階3（v0.18.0）：この端末の名簿は使わない
   const rosterHTML=rs.length?`<div class="card" style="padding:10px 14px;margin:6px 0 12px;border:1px dashed #93c5fd"><div style="font-size:.8rem;color:#1e3a8a;font-weight:700;margin-bottom:6px">📖 名簿にいる人（まだ登録していません）</div>${rs.map(it=>`<button class="dcand" onclick="APP.newFromRoster(${jsq(it[0])})"><span class="mono">No.${esc(it[0])}</span> ${rosterLine(it)} <span class="ibadge" style="color:#1e3a8a;background:var(--blue-bg)">＋ 登録する</span></button>`).join('')}</div>`:'';
-  if(!list.length)return nrBox+rosterHTML+(rosterHTML||nrBox?'':'<p style="text-align:center;color:var(--soft);padding:40px 0;font-size:.9rem">該当する患者がいません。氏名・フリガナ・番号の一部で探してください。</p>');
+  if(!list.length)return nrBox+rosterHTML+(rosterHTML||nrBox||(key&&!visitBrowse)?'':'<p style="text-align:center;color:var(--soft);padding:40px 0;font-size:.9rem">該当する患者がいません。氏名・フリガナ・番号の一部で探してください。</p>');
   const more=!q&&!homeMore&&list.length>HOME_LIMIT;const shown=more?list.slice(0,HOME_LIMIT):list;
   return nrBox+rosterHTML+shown.map(p=>{const a=computeAge(p.birth);const lt=last.get(p.id);return `
         <button class="plist-item" onclick="APP.openPatient(${jsq(p.id)})">
-          <span><span class="pname">${esc(p.name)}</span>${SAMPLE_PIDS.has(p.id)?'<span class="sbadge">見本</span>':''}<span class="pkana">${esc(p.kana)}</span>
+          <span><span class="pname">${esc(p.name)}</span>${SAMPLE_PIDS.has(p.id)?'<span class="sbadge">見本</span>':''}<span class="pkana">${esc(p.kana)}</span>${p.rosterPending?'<span class="ibadge">'+rosterBadge(p)+'</span>':''}
             <div class="pmeta"><span class="mono">${esc(p.no)}</span>${p.chartNo?' ・ カルテ'+esc(p.chartNo):''}${p.recNo&&normNo(p.recNo)!==normNo(p.chartNo)?' ・ レセ'+esc(p.recNo):''}${a!=null?' ・ '+a+'歳':''}${lt?' ・ 最終 '+ymdJP(lt):''}${done1.has(p.id)?' <span class="mdone">歯管済</span>':todo1.has(p.id)?' <span class="mdone" style="color:#92400e;background:#fef3c7">歯管の紙が未印刷</span>':''}${done3.has(p.id)?' <span class="mdone">実地済</span>':''}${doneK.has(p.id)?' <span class="mdone">口機能済</span>':''}</div></span>
           <span class="chev">›</span>
         </button>`;}).join('')+(more?`<button class="nb" style="width:100%;margin-top:4px" onclick="APP.homeMore()">さらに表示（ほか ${list.length-HOME_LIMIT}名）</button>`:'');}
@@ -3377,7 +3397,7 @@ function renderPatientForm(pid){
           <div class="grid2"><input id="f-seik" class="ic" value="${esc(pf.seiKana)}" placeholder="セイ）ヤマダ" aria-label="セイ（フリガナ）"/><input id="f-meik" class="ic" value="${esc(pf.meiKana)}" placeholder="メイ）タロウ" aria-label="メイ（フリガナ）"/></div>
           <p id="kana-hint" style="font-size:.72rem;color:var(--soft);margin:4px 0 0">氏名を入力すると自動で入ります。氏名を直したらフリガナも確かめてください（保存するとカタカナにそろえます）</p>
           ${pf.errs.kana?`<div class="err">${pf.errs.kana}</div>`:''}</div>
-        <div style="margin-bottom:14px"><label class="fl">生年月日（和暦）*</label>
+        <div style="margin-bottom:14px"><label class="fl">生年月日（和暦）${ex?.rosterPending&&!ex.birth?'（後から入力可）':'*'}</label>
           <div class="row" style="gap:8px">
             <select class="ic" style="flex:1.1" onchange="APP.pfBirth('era',this.value)">
               <option value="">元号</option>${ERAS.map(e=>`<option ${pf.bd.era===e.name?'selected':''}>${e.name}</option>`).join('')}</select>
@@ -3440,7 +3460,8 @@ function monthPanelHTML(pid){
   const paperInfo=(cur,test)=>{if(cur)return {info:paperLabel(cur),warn:paperLabel(cur)==='紙は未印刷'};const st=s3PaperState(pid,today,null,test);return {info:esc(s3PaperText(st,today)),warn:st.need};};
   const c3=monthDoc(pid,hasEisei,today);const i3=paperInfo(c3,hasEisei);
   const tg=olTarget(p);let kino='',under='';
-  if(tg.on){const ck=monthDoc(pid,hasKino,today);const ik=paperInfo(ck,hasKino);
+  if(!p.birth||p.rosterPending==='check')under='<p class="note">患者情報の確認後に口腔機能の判定を行います。</p>';
+  else if(tg.on){const ck=monthDoc(pid,hasKino,today);const ik=paperInfo(ck,hasKino);
     const why=tg.a&&tg.a.q?`${olName(tg.kind)}（${ymdJP(tg.a.date)} の評価で該当）`:`${olName(tg.kind)}（このアプリで対象にした方）`;
     kino=card('口腔機能実地指導',ck,`<span style="color:var(--soft)">${esc(why)}</span><br>${ik.info}`,ik.warn,'🗣 指導を記録',`APP.newDoc(${jsq(pid)},'s3','kino')`,'#6d28d9',
       `<button class="linkbtn" style="font-size:.7rem;color:var(--faint)" onclick="APP.oralFn(${jsq(pid)},'off')">対象から外す</button>`);}
@@ -3468,6 +3489,7 @@ function renderPatientDetail(pid){
   app.innerHTML=`
     <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>${esc(p.name)}</h1><div class="sub"><span class="mono">${esc(p.no)}</span>${p.chartNo?' ・ カルテ'+esc(p.chartNo):''}${a!=null?' ・ '+a+'歳':''}</div></div></header>
     <div class="wrap pd">
+      ${rosterNotice(p)}
       ${p.notes&&p.notes.trim()?`<div class="banner" style="margin-top:12px;background:#f8fafc;border-color:#cbd5e1;color:#334155;white-space:pre-wrap">📝 メモ：${esc(p.notes)}</div>`:''}
       ${(()=>{const d=likelyDups(p);return d.length?`<div class="banner" style="margin-top:12px">⚠ 同じ人が重なって登録されているかもしれません：${d.slice(0,3).map(x=>`${esc(x.no)} ${esc(x.name)}`).join('・')} <button class="tbtn" onclick="APP.mergeOpen(${jsq(p.id)})">まとめる</button></div>`:'';})()}
       <div class="pdcols"><div>
@@ -3818,6 +3840,7 @@ function buildPrint(patient,ex){
     <div class="pfoot">出力日 ${ymdJP(ymdToday())}${ver}　・　歯周検査アプリ v${APP_VERSION}（本紙は診療録綴じ込み用）</div>`;
 }
 function printExam(patient,ex,pdf){
+  if(!confirmRosterPrint(patient))return;
   const html=`<div class="psheet p-${ex.type||'basic'}">${buildPrint(patient,ex)}</div>`;
   const job={spec:'exam',file:pdfFileName('歯周検査',patient,ex.date)};
   if(pdf)return startPdf(Object.assign({html},job));
@@ -3873,14 +3896,14 @@ function latestTeeth(pid){
   const doc=store.patientDocs(pid).find(x=>x.data&&x.data.teeth&&(x.kind!=='s3'||hasEisei(x)))||null;
   if(doc&&(!ex||doc.date>=ex.date))return {teeth:Object.assign(docTeethFromExam(ex),doc.data.teeth),from:doc,ex};
   return {teeth:docTeethFromExam(ex),from:null,ex};}
-// 乳歯がある子どもは親知らず（8番）を×にする（院長 2026-11-29）。大人の乳歯残存では生えていることがあるので18歳未満だけ（生年月日が無ければ入れる）
+// 乳歯がある子どもは親知らず（8番）を×にする（院長 2026-11-29）。大人の乳歯残存では生えていることがあるので18歳未満だけ（生年月日が無ければ保留）
 const EIGHTS=[18,28,38,48];
 // 7歳以下で検査も前の記録もないときは乳歯列から始める（院長 2026-11-29・歯式の図と P混検の両方）＝1〜5番は乳歯・6〜8番は×
 const PRIM_AGE=7;
 const isPrimAge=birth=>{const a=computeAge(birth);return a!=null&&a<=PRIM_AGE;};
 function primaryDentition(){const t={};ORDER.forEach(n=>{t[n]=canBePrimary(n)?2:1;});return t;}
 const hasPrimary=teeth=>ORDER.some(n=>teeth[n]===2);
-function eighthsFor(teeth,birth){const a=computeAge(birth);if(!hasPrimary(teeth)||(a!=null&&a>=18))return [];return EIGHTS.filter(n=>(teeth[n]||0)===0);}
+function eighthsFor(teeth,birth){const a=computeAge(birth);if(!hasPrimary(teeth)||a==null||a>=18)return [];return EIGHTS.filter(n=>(teeth[n]||0)===0);}
 function docPresent(teeth){let c=0;ORDER.forEach(n=>{const st=teeth[n]||0;if(st===0||st===2)c++;});return c;}
 // ── 今月の管理（歯管＝様式1・衛生実地指導＝様式3）v0.19.0 ──
 // 記録は毎回残し、紙を渡すかは記録ごとに選ぶ（data.given）。衛生実地指導の文書は
@@ -4087,6 +4110,7 @@ function olLookup(p){
   return {a,mismatch:mismatch&&!ids.size};}
 // 口腔機能実地指導の対象か。自動＝最新の評価が診断基準を満たす。患者ごとに p.oralFn='on'/'off' で上書きできる
 function olTarget(p){
+  if(!p.birth||p.rosterPending==='check')return {on:false,auto:false,a:null,mismatch:false,kind:''};
   const {a,mismatch}=olLookup(p);const auto=!!(a&&a.q);
   const on=p.oralFn==='on'||(p.oralFn!=='off'&&auto);
   const age=computeAge(p.birth);const kind=a?(a.type==='adult'?'adult':'ped'):(age!=null&&age<18?'ped':'adult');
@@ -4496,6 +4520,7 @@ function outputVisitDocs(pid,docs,copy,pdfOnly){
   const p=store.getPatient(pid);
   if(!p||!docs.length||docs.some(x=>x.patientId!==pid||x.voided||x.date!==docs[0].date||printingDocs.has(x.id)))return;
   if(pdfState||pdfBusy){toast('⚠ 保存済みです。印刷待ちから開いてください。');return;}
+  if(!confirmRosterPrint(p)){toast('保存しました。印刷待ちに残しています');return;}
   try{
     const sheets=docs.map(x=>docSheet(p,x.kind,x.data,x));
     const html=sheets.map(sheet=>sheet(false)).join('')+(copy?sheets.map(sheet=>sheet(true)).join(''):'');
@@ -4738,7 +4763,7 @@ function renderDoc(pid){
        ${fl('小児口腔機能の問題')}<div class="chips">${bool('pedoFuncNone','無（問題なし）')}</div>${chips('pedoFunc')}
        ${ti('pedoOther','小児・その他')}`)
       +(C.remarks=sec('その他・特記事項',
-      `${kind==='s1i'&&(a==null||a>=18)?(()=>{const on=String(d.remarks||'').includes(XRAY_TEXT);return `<button class="tog${on?' sel':''}" aria-pressed="${on}" style="margin-bottom:8px" onclick="APP.docXray()">${on?'☑':'□'} レントゲンを撮影して説明した文を入れる</button>`;})():''}
+      `${kind==='s1i'&&a!=null&&a>=18?(()=>{const on=String(d.remarks||'').includes(XRAY_TEXT);return `<button class="tog${on?' sel':''}" aria-pressed="${on}" style="margin-bottom:8px" onclick="APP.docXray()">${on?'☑':'□'} レントゲンを撮影して説明した文を入れる</button>`;})():''}
        <textarea class="ic" rows="3" style="resize:vertical" aria-label="その他・特記事項" oninput="APP.docSet('remarks',this.value);APP.remarksCount(this.value)">${esc(d.remarks||'')}</textarea>
        <div id="remarks-cnt" style="font-size:.74rem;margin-top:4px">${remarksCountHTML(d.remarks||'')}</div>`))]);
     panes.push(['plan','目標・予定',sec('改善目標',`${chips('goals')}${fl('その他')}${ti('goalsOther','')}`)
@@ -4998,7 +5023,7 @@ function docSheet(p,kind,data,saved){const n=editCount(saved);
   const build=kind!=='s3'?buildDocS1:data.eisei===false?buildDocKino:buildDocS3;
   return copy=>`<div class="dsheet">${build(p,doc,copy)}</div>`;}
 function printDoc(copyOnly,pdf){
-  const p=store.getPatient(dc.pid);
+  const p=store.getPatient(dc.pid);if(!confirmRosterPrint(p))return;
   const sheet=docSheet(p,dc.kind,dc.data,dc.docId&&store.docs.find(x=>x.id===dc.docId));
   const html=copyOnly?sheet(true):sheet(false)+(dc.copy?sheet(true):'');
   const job={spec:'doc',file:pdfFileName(docLabel(dc),p,dc.data.date)};
@@ -5114,7 +5139,7 @@ function buildRoster(rows){
   const items=[...by.values()].filter(x=>x[1]).sort((a,b)=>(parseInt(normNo(a[0]),10)||0)-(parseInt(normNo(b[0]),10)||0));
   return{roster:{v:1,at:new Date().toISOString(),n:items.length,kana:ci.kana>=0,items},total:rows.length-1,noNo,noBirth:items.filter(x=>!x[3]).length};}
 // 登録済みの患者（カルテ番号・レセコン番号のどちらかが同じ）
-const rosterRegistered=no=>{const k=normNo(no);return store.patients.find(p=>(p.chartNo&&normNo(p.chartNo)===k)||(p.recNo&&normNo(p.recNo)===k))||null;};
+const rosterRegistered=(no,except)=>{const k=normNo(no);return store.patients.find(p=>p.id!==except&&chartMatches(p,k))||null;};
 // カルテ番号の前方一致（ぴったり一致を先頭に・8人まで）
 function rosterCands(q){const m=rosterMap();const k=normNo(q);if(!m||!k)return [];const ex=m.get(k);const out=ex?[ex]:[];
   for(const it of roster.items){if(out.length>=8)break;const n=normNo(it[0]);if(n!==k&&n.startsWith(k))out.push(it);}return out;}
@@ -5135,7 +5160,7 @@ const nrLookup=(no,onWait)=>HataRoster.lookupFresh?HataRoster.lookupFresh(String
 const NR_REFRESHING='名簿にまだいないので、Mac mini が今日の予約を取り直しています（1分ほど）…　急ぐときは手で入れてもかまいません';
 const NR_FAILED='名簿の取り直しがうまくいきませんでした（Mac mini がどこでもアポから予約を取れませんでした）。手で入れてください';
 const NR_WAITED='取り直しても名簿にこのカルテ番号の人はいません。どこでもアポの予約にカルテ番号が入っているか確かめるか、手で入れてください';
-function nrInit(){if(!hasNR())return Promise.resolve();return HataRoster.info().then(i=>{NR.paired=i;if(i&&route&&(route.name==='home'||route.name==='backup'||route.name==='patientForm'))render();}).catch(()=>{});}
+function nrInit(){if(!hasNR())return Promise.resolve();return HataRoster.info().then(i=>{NR.paired=i;if(i)checkRosterQueue();if(i&&route?.name==='home'&&document.activeElement?.matches('#q,#quick-name')){intakePaint();nrHomeAuto();return;}if(i&&route&&(route.name==='home'||route.name==='backup'||route.name==='patientForm'))render();}).catch(()=>{});}
 function nrErr(e){NR.errKind=e&&e.kind||'';NR.err=NR.errKind==='net'?'名簿（Mac mini）につながりません（院内の Wi-Fi か確かめてください）':(e&&e.message||'名簿（Mac mini）でエラー');
   if(NR.errKind==='unpaired')NR.paired=null;}
 // カルテ番号を打ち終えて少し止まったら聞く。打ち直したあとに届いた古い返事は捨てる（返事に付いた番号と今の欄を比べる）
@@ -5168,8 +5193,149 @@ function nrCandsHTML(){const k=normNo(pf.chartNo);
     <p style="font-size:.72rem;color:var(--soft);margin:4px 0 0">タップすると氏名・生年月日が入ります（名簿：Mac mini・${esc(nrAsofText())}${NR.stale?'・<b style="color:#b45309">古くなっています</b>':''}）。</p>`;}
 // ホームにカルテ番号（数字だけ）を入れたら、止まって少しで自動で名簿に聞く（v0.17.1・院長「手順が多すぎる」）。名前は「名簿から探す」を押したとき
 const isNoQ=s=>/^[0-9０-９]+$/.test(String(s||'').trim());
+// カルテ番号が発行済みの方。名簿の返事を待たずに、同じ患者IDで記録を始める。
+let intake=null,registering=false;
+const chartKey=s=>isNoQ(s)?String(s).normalize('NFKC').trim():'';
+const chartMatches=(p,k)=>!!k&&(normNo(p.chartNo)===k||normNo(p.recNo)===k);
+function intakeItem(){
+  const h=NR.home;
+  return h&&h.q===homeQ&&h.items&&h.items.find(it=>normNo(it[0])===normNo(homeQ));
+}
+// 名簿の候補だけが変わっても氏名欄は置き換えない（iPadの日本語変換中も同じ欄を使う）。
+function intakePaint(){
+  const host=document.getElementById('intake');if(!host)return;
+  const no=visitMask&&!visitBrowse?chartKey(homeQ):'';
+  if(registering)return;
+  if(!no||rosterRegistered(no)){
+    intake=null;host.replaceChildren();return;
+  }
+  if(!intake||intake.no!==no)intake={no,name:''};
+  const h=NR.home&&NR.home.q===homeQ?NR.home:null,found=intakeItem();
+  if(found&&!intake.name&&document.activeElement!==document.getElementById('quick-name')){
+    host.replaceChildren();return;
+  }
+  if(host.dataset.no!==no||!host.firstChild){
+    host.dataset.no=no;
+    host.innerHTML=`<div class="quick-card">
+      <div class="quick-top"><b>カルテ ${esc(no)}</b><span id="quick-status"></span></div>
+      <div class="quick-row"><label for="quick-name">氏名</label>
+        <input class="ic" id="quick-name" value="${esc(intake.name)}" autocomplete="off" enterkeyhint="done" maxlength="100" placeholder="姓と名を入力"/>
+        <button type="button" class="btn-primary" id="quick-start" onclick="APP.startByName()">診療を開始する</button>
+      </div><div role="alert" id="quick-error"></div></div>`;
+    const el=document.getElementById('quick-name');
+    el.addEventListener('input',()=>{intake.name=el.value;document.getElementById('quick-error').textContent='';});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();APP.startByName();}});
+  }
+  const st=document.getElementById('quick-status');
+  st.textContent=found?'名簿に候補があります。氏名を確認してください':!nrUse()||h&&h.err?'名簿に未接続・手入力できます':
+    !h||h.busy?'名簿を確認中・そのまま入力できます':h.failed?'名簿を更新できません・手入力できます':'名簿に未登録';
+  document.getElementById('quick-start').disabled=registering;
+}
+function intakeLock(on){
+  registering=on;
+  for(const el of document.querySelectorAll('#q,#quick-name,#quick-start,.visit-choice,.visit-search-row button,#plist button'))el.disabled=on;
+}
+// 判定に使うのは照会したカルテ番号とフルネーム。名簿の情報で入力済みの値を置き換えない。
+function rosterPatch(p,it){
+  if(!it||!p.chartNo||normNo(p.chartNo)!==normNo(it[0]))return null;
+  const name=str(it[1])+str(it[2]),birth=ymdOk(it[3]),gender=['male','female'].includes(it[6])?it[6]:'';
+  if(!nz(name)||nz(name)!==nz(p.name)||(p.birth&&birth&&birth!==p.birth)||
+    (gender&&p.gender&&gender!==p.gender)||(it[3]&&(!birth||birth>ymdToday())))return {rosterPending:'check'};
+  const patch={};
+  if(!p.birth&&birth)patch.birth=birth;
+  if(!p.gender&&gender)patch.gender=gender;
+  if(!p.mei&&it[1]&&it[2]&&nz(p.sei)===nz(name)){patch.sei=it[1];patch.mei=it[2];}
+  if(!p.kana&&!p.seiKana&&!p.meiKana&&(it[4]||it[5])){
+    patch.seiKana=toKata(it[4]);patch.meiKana=toKata(it[5]);patch.kana=(patch.seiKana+' '+patch.meiKana).trim();
+  }
+  const next={...p,...patch};
+  patch.rosterPending=next.birth&&next.kana&&next.gender?'':'partial';
+  return patch;
+}
+function applyRosterPatch(p,patch){
+  Object.assign(p,patch);
+  if(!p.rosterPending)delete p.rosterPending;
+}
+async function startByName(confirmed=false){
+  const form=intake,el=document.getElementById('quick-name'),error=document.getElementById('quick-error');
+  if(registering||!form||!el||!error||!visitMask||visitBrowse||route.name!=='home')return;
+  const no=form.no,name=el.value.trim().replace(/\s+/g,' ');
+  if(!no||no!==chartKey(homeQ)||no!==chartKey(document.getElementById('q').value))return;
+  if(!name){error.textContent='氏名を入力してください';el.focus();return;}
+  if(rosterRegistered(no)){intakePaint();document.getElementById('plist').innerHTML=patientListHTML();toast('⚠ 登録済みです。患者さんを一覧で確認してください');return;}
+  const it=intakeItem(),h=NR.home&&NR.home.q===homeQ?NR.home:null;
+  const np={id:generateId(),no:store.nextNo(),chartNo:no,recNo:no,...splitName(name),name,seiKana:'',meiKana:'',kana:'',birth:'',gender:'',notes:'',rosterPending:'wait'};
+  if(it){
+    const patch=rosterPatch(np,it);
+    if(!patch||patch.rosterPending==='check'){
+      if(!confirmed){
+        error.innerHTML='名簿と氏名が違います。受付でカルテ番号と氏名を確認してください。 <button type="button" class="tbtn" id="quick-confirm">入力した氏名で続ける</button>';
+        document.getElementById('quick-confirm').onclick=()=>{
+          if(el.value.trim().replace(/\s+/g,' ')===name&&intakeItem()===it&&confirm('カルテ '+no+'　'+name+' さんで間違いありませんか？'))startByName(true);
+        };return;
+      }
+      np.rosterPending='check';
+    }else if(!h.stale)applyRosterPatch(np,patch);
+  }
+  const before=route;
+  intakeLock(true);
+  try{
+    if(!await db.savePatient(np,true)){error.textContent=SAVE_FAIL_MSG;return;}
+    if(route===before&&intake===form&&homeQ&&chartKey(homeQ)===no)startPatient(np.id);
+    if(np.rosterPending)checkRosterPatient(np,h&&h.request);
+  }finally{intakeLock(false);}
+}
+// 照合待ちだけを1件ずつ再照会。未登録のたびに予約の再取得を繰り返さない。
+const rosterBusy=new Set(),rosterDue=new Map();
+function confirmRosterPrint(p){
+  return p?.rosterPending!=='check'||confirm('名簿と患者情報が違います。受付で確認しましたか？\nカルテ '+p.chartNo+'　'+p.name+' さんの名前で印刷します。');
+}
+function rosterBadge(p){
+  if(!p.rosterPending)return '';
+  return p.rosterPending==='check'?'名簿と相違・要確認':!p.birth?'生年月日未確認':'名簿の一部未登録';
+}
+function rosterNotice(p){
+  if(!p||!p.rosterPending)return '';
+  const conflict=p.rosterPending==='check';
+  return `<div class="banner ${conflict?'warn':'blue'}" style="margin-top:10px">${conflict?'名簿と患者情報が違います。カルテ番号と氏名を確認してください。':!p.birth?'生年月日が未確認のため、年齢に応じた自動入力を保留しています。':'名簿の不足項目は後で補います。'}
+    <button class="tbtn" onclick="APP.go({name:'patientForm',patientId:${jsq(p.id)}})">患者情報を確認</button></div>`;
+}
+async function checkRosterPatient(p,request){
+  if(!p||!p.rosterPending||!nrUse()||!hasNR()||!chartKey(p.chartNo)||tabBlocked||rosterBusy.has(p.id))return;
+  const no=p.chartNo,id=p.id,snapshot=JSON.stringify(p),key=normNo(no);
+  rosterBusy.add(id);rosterDue.set(id,Date.now()+(p.rosterPending==='wait'?90000:1800000));
+  try{
+    const j=await (request||HataRoster.lookup(no));
+    if(!j||j.stale||!j.found||!j.item||normNo(j.no)!==key||normNo(j.item.no)!==key||
+       !nrUse()||tabBlocked||store.getPatient(id)!==p||JSON.stringify(p)!==snapshot||
+       (route.name==='patientForm'&&route.patientId===id)||drafts.pf?.for===id)return;
+    const patch=store.patients.some(x=>x!==p&&chartMatches(x,key))?{rosterPending:'check'}:rosterPatch(p,nrItem(j.item));
+    if(!patch||Object.keys(patch).every(k=>patch[k]===p[k]))return;
+    const bak={...p};applyRosterPatch(p,patch);
+    let saved=false;
+    try{saved=await db.savePatient(p,false);}finally{if(!saved)Object.assign(p,bak);}
+    if(!saved)return;
+    if(!p.rosterPending)rosterDue.delete(id);
+    if(route.name==='patientDetail'&&route.patientId===id)renderPatientDetail(id);
+    if(route.name==='visit'&&visit?.pid===id){const note=document.getElementById('roster-note');if(note)note.innerHTML=rosterNotice(p);}
+    if(route.name==='home'){
+      const pl=document.getElementById('plist');if(pl&&!document.activeElement?.closest('#plist'))pl.innerHTML=patientListHTML();
+    }
+    if(p.rosterPending==='check'&&route.patientId===id)toast('⚠ 名簿と患者情報が違います。患者ページで確認してください');
+  }catch(_){/* 未接続時は照合待ちのまま次回再試行 */}
+  finally{rosterBusy.delete(id);}
+}
+async function checkRosterQueue(force=false){
+  if(!nrUse()||document.hidden||tabBlocked||registering)return;
+  const pending=store.patients.filter(p=>p.rosterPending&&chartKey(p.chartNo)&&!rosterBusy.has(p.id))
+    .sort((a,b)=>(rosterDue.get(a.id)||0)-(rosterDue.get(b.id)||0));
+  for(const p of pending.slice(0,5)){
+    if(document.hidden||!nrUse())break;
+    if(force||Date.now()>=(rosterDue.get(p.id)||0))await checkRosterPatient(p);
+  }
+}
 let nrHomeTimer=0;
-function nrHomeAuto(){clearTimeout(nrHomeTimer);if(!nrUse()||!isNoQ(homeQ))return;const q=homeQ;
+function nrHomeAuto(){clearTimeout(nrHomeTimer);if(!nrUse()||!isNoQ(homeQ)||rosterRegistered(homeQ))return;const q=homeQ;
   nrHomeTimer=setTimeout(()=>{if(homeQ===q&&route.name==='home'&&!(NR.home&&NR.home.q===q))APP.nrHome();},450);}
 function nrHomeHTML(){const h=NR.home&&NR.home.q===homeQ?NR.home:null;let body;
   if(!h&&isNoQ(homeQ))body='<p style="font-size:.74rem;color:var(--soft);margin:0">名簿（Mac mini）に聞いています…</p>';
@@ -6614,7 +6780,7 @@ function examsCsv(){const head=['患者番号','カルテ番号','レセコン�
   return '\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');}
 // ───────── 公開API（inline onclick から呼ぶ） ─────────
 window.APP={
-  go,newPatient:()=>go({name:'patientForm'}),openPatient:startPatient,
+  go,startByName,newPatient:()=>go({name:'patientForm'}),openPatient:startPatient,
   visitExamDone:()=>{if(pe&&pe.readOnly&&visitFor(pe.pid,1)&&pe.date===visit.day)visitDone(1);},
   pendingOpen,saveVisitDoc,
   pickVisit,visitContinue,visitEdit,visitToggle,visitEditClose,visitOpen,visitExam,visitSkip,
@@ -6708,8 +6874,10 @@ window.APP={
   pfSet:(k,v)=>{pf[k]=v;pfTouch();},
   pfChart:v=>{pf.chartNo=v;pf._dictPicked=false;pfTouch();if(NR.paired)nrAsk(v);const el=document.getElementById('dict-cands');if(el)el.innerHTML=dictCandsHTML();},
   pfDictPick:no=>{const it=rosterGet(no);if(!it||!pf)return;
-    const reg=rosterRegistered(it[0]);if(reg&&pf._for==='new'&&confirm(`${reg.no} ${reg.name} として登録済みです。その患者のページを開きますか？\n（「キャンセル」で、このまま新しく登録を続けます）`)){pf=null;clearDraft('pf');startPatient(reg.id);return;}
+    const reg=rosterRegistered(it[0]);if(reg&&pf._for==='new'&&confirm(`${reg.no} ${reg.name} として登録済みです。その患者のページを開きますか？\n（「キャンセル」で入力画面に戻ります）`)){pf=null;clearDraft('pf');startPatient(reg.id);return;}if(reg&&pf._for==='new')return;
     ['sei','mei','seiKana','meiKana'].forEach(k=>{const el=document.getElementById({sei:'f-sei',mei:'f-mei',seiKana:'f-seik',meiKana:'f-meik'}[k]);if(el)pf[k]=el.value;});
+    if(pf._for!=='new'&&(nz(pf.sei+pf.mei)!==nz(it[1]+it[2])||(it[3]&&pf.birth&&it[3]!==pf.birth))&&
+      !confirm('氏名または生年月日が違います。同じ方か確認してから、名簿の情報に変更してください。変更しますか？'))return;
     pf.chartNo=it[0];if(!pf.recNo)pf.recNo=it[0];pf.sei=it[1];pf.mei=it[2];
     if(it[4]){pf.seiKana=it[4];pf.meiKana=it[5];pf.kanaLock={seiKana:true,meiKana:true};}
     if(it[3]){pf.birth=it[3];const[y,m,d]=it[3].split('-').map(Number);const w=toWareki(y);pf.bd={era:w.era,ey:w.ey,m,d};}
@@ -6718,15 +6886,23 @@ window.APP={
     toast(it[4]?'名簿から氏名・フリガナ・生年月日を入れました':'名簿から氏名・生年月日を入れました（フリガナは入れてください）');},
   // ホームの検索で見つかった名簿の人を、新規登録に入れて開く
   // 名簿の人を1回のタップで登録して、患者さんのページを開く（フリガナは名簿にあれば入れる・無くてよい＝院長 2026-10-30）
-  quickAdd:async no=>{const it=rosterGet(no);if(!it)return;const reg=rosterRegistered(it[0]);if(reg){startPatient(reg.id);return;}
+  quickAdd:async no=>{if(registering)return;const it=NR.home?.items?.find(x=>normNo(x[0])===normNo(no));if(!it)return;
+    const reg=rosterRegistered(it[0]);if(reg){toast('⚠ この番号は登録済みです。患者一覧で確認してください');return;}
+    if(intake?.name.trim()&&nz(intake.name)!==nz(it[1]+it[2])&&!confirm('入力した氏名と違います。名簿の '+it[1]+' '+it[2]+' さんを登録しますか？'))return;
+    if(!it[3]&&visitMask&&it[1]&&it[2]){
+      homeQ=String(it[0]);NR.home={q:homeQ,items:[it],stale:NR.home.stale};
+      intake={no:chartKey(homeQ),name:it[1]+' '+it[2]};renderHome();return startByName();
+    }
     if(!it[3]){APP.newFromRoster(no);return;}                 // 生年月日が名簿に無い人は、登録の画面で入れてもらう
     const sk=toKata(it[4]||''),mk=toKata(it[5]||'');
     const np={id:generateId(),no:store.nextNo(),chartNo:it[0],recNo:it[0],sei:it[1],mei:it[2],seiKana:sk,meiKana:mk,gender:it[6]||'',notes:'',birth:it[3],
       name:it[1]+' '+it[2],kana:(sk||mk)?sk+' '+mk:''};
     const dup=store.patients.find(x=>nz(x.name)===nz(np.name)&&x.birth===np.birth);
     if(dup&&!confirm(`同じ患者さんが登録済みかもしれません：\n${dup.no} ${dup.name}（${ymdJP(dup.birth)}${dup.chartNo?'・カルテ'+dup.chartNo:''}）\n\nそれでも新しく登録しますか？`)){startPatient(dup.id);return;}
-    if(!await db.savePatient(np,true)){showErr(SAVE_FAIL_MSG);return;}
-    toast('登録しました：'+np.name);homeQ='';NR.home=null;startPatient(np.id);},
+    const before=route;intakeLock(true);
+    try{if(!await db.savePatient(np,true)){showErr(SAVE_FAIL_MSG);return;}
+      if(route===before){toast('登録しました：'+np.name);homeQ='';NR.home=null;startPatient(np.id);}
+    }finally{intakeLock(false);}},
   newFromRoster:no=>{const it=rosterGet(no);if(!it)return;
     if(drafts.pf&&drafts.pf.for==='new'&&!confirm('保存されていない新規患者の控えがあります。破棄して、名簿の人を登録しますか？'))return;
     if(drafts.pf&&drafts.pf.for==='new')clearDraft('pf');
@@ -6759,13 +6935,18 @@ window.APP={
   // 患者名簿（Mac mini）
   nrHome:()=>{const q=homeQ,raw=String(q||'').trim();if(!raw||!hasNR())return;const isNo=/^[0-9０-９]+$/.test(raw);
     if(!isNo&&nz(raw).length<2){toast('⚠ 名前は2文字以上で探してください');return;}
-    const paint=()=>{const pl=document.getElementById('plist');if(pl&&route.name==='home')pl.innerHTML=patientListHTML();};
-    NR.home={q,busy:true};paint();
-    (isNo?nrLookup(raw,()=>{if(NR.home&&NR.home.q===q){NR.home={q,busy:true,refreshing:true};paint();}})
-        .then(j=>{NR.asof=j.asof||NR.asof;const r=j.found&&j.item?[nrItem(j.item)]:[];r.waited=!!j.waited;r.failed=!!j.refresh_failed;return r;}):HataRoster.search(raw).then(j=>(j.items||[]).map(nrItem)))
-      .then(items=>{if(NR.home&&NR.home.q===q)NR.home={q,items,waited:!!items.waited,failed:!!items.failed};paint();},e=>{nrErr(e);if(NR.home&&NR.home.q===q)NR.home={q,err:NR.err};paint();});},
+    const h=NR.home={q,busy:true};
+    const paint=()=>{const pl=document.getElementById('plist');if(!registering&&pl&&route.name==='home'&&NR.home===h&&homeQ===q){intakePaint();pl.innerHTML=patientListHTML();}};
+    paint();
+    h.request=isNo?nrLookup(chartKey(raw),()=>{h.refreshing=true;paint();}):HataRoster.search(raw);
+    h.request.then(j=>{
+      if(NR.home!==h||homeQ!==q)return;
+      h.busy=false;h.stale=!!j.stale;h.waited=!!j.waited;h.failed=!!j.refresh_failed;NR.asof=j.asof||NR.asof;
+      h.items=isNo?(j.found&&j.item&&normNo(j.no)===normNo(q)&&normNo(j.item.no)===normNo(q)?[nrItem(j.item)]:[]):(j.items||[]).map(nrItem);
+      paint();
+    },e=>{if(NR.home!==h)return;nrErr(e);h.busy=false;h.err=NR.err;paint();});},
   nrPair:()=>{const el=document.getElementById('nr-code');const v=el?el.value:'';if(!hasNR())return;
-    HataRoster.pair(v,'perio').then(()=>HataRoster.info()).then(i=>{NR.paired=i;NR.err='';toast('名簿（Mac mini）につなぎました：'+(i&&i.name||''));render();},
+    HataRoster.pair(v,'perio').then(()=>HataRoster.info()).then(i=>{NR.paired=i;NR.err='';checkRosterQueue(true);toast('名簿（Mac mini）につなぎました：'+(i&&i.name||''));render();},
       e=>{alert('⚠ '+(e.kind==='net'?'Mac mini につながりません（院内の Wi-Fi か確かめてください）':e.message));});},
   nrForget:()=>{if(!hasNR()||!confirm('この iPad の名簿の鍵を消します（もう一度つなぐには、院長に番号を出してもらいます）。よろしいですか？'))return;
     HataRoster.forget().then(r=>{NR.paired=null;NR.cand=undefined;NR.key='';NR.statusText='';toast(r&&r.told===false?'⚠ 名簿の鍵を消しました（Mac mini に伝えられなかったので、院長の画面で「止める」を押してください）':'名簿の鍵を消しました');render();});},
@@ -6785,18 +6966,24 @@ window.APP={
   pfSave:async(pid)=>{
     pf.sei=document.getElementById('f-sei').value;pf.mei=document.getElementById('f-mei').value;
     pf.seiKana=document.getElementById('f-seik').value;pf.meiKana=document.getElementById('f-meik').value;
-    const e={};if(!pf.sei.trim()||!pf.mei.trim())e.name='姓・名を入力してください';if(!pf.birth)e.birth='生年月日を入力してください';
+    const current=pid&&store.getPatient(pid),waiting=current?.rosterPending&&!current.birth&&!!pf.chartNo.trim();
+    const e={};if(!pf.sei.trim()||(!pf.mei.trim()&&!(current?.rosterPending&&!current.mei)))e.name='姓・名を入力してください';
+    if(!pf.birth&&(!waiting||pf.bd.ey||pf.bd.m||pf.bd.d))e.birth='生年月日を入力してください';
     else if(pf.birth>ymdToday())e.birth='未来の日付になっています。生年月日を確かめてください';
     pf.errs=e;if(Object.keys(e).length){renderPatientForm(pid||null);return;}
     const sk=toKata(pf.seiKana),mk=toKata(pf.meiKana);
     // レセコン番号はカルテ番号と同じ（院長 2026-10-30）＝欄はなくし、カルテ番号を入れる
     const payload={chartNo:pf.chartNo.trim(),recNo:pf.chartNo.trim()||String(pf.recNo||'').trim(),sei:pf.sei.trim(),mei:pf.mei.trim(),seiKana:sk,meiKana:mk,gender:pf.gender||'',notes:pf.notes,birth:pf.birth,name:pf.sei.trim()+' '+pf.mei.trim(),kana:(sk||mk)?sk+' '+mk:''};
+    payload.name=payload.name.trim();
+    if(payload.chartNo&&(!current||normNo(payload.chartNo)!==normNo(current.chartNo))&&rosterRegistered(payload.chartNo,pid)){
+      alert('このカルテ番号は登録済みです。番号を確認してください。');return;
+    }
     // 同じ人の二重登録に気づけるように（同じ氏名＋生年月日／同じカルテ番号）
     const dup=store.patients.find(x=>x.id!==pid&&((nz(x.name)===nz(payload.name)&&x.birth===payload.birth)||(payload.chartNo&&normNo(x.chartNo)===normNo(payload.chartNo))));
     if(dup&&!confirm(`同じ患者さんが登録済みかもしれません：\n${dup.no} ${dup.name}（${ymdJP(dup.birth)}${dup.chartNo?'・カルテ'+dup.chartNo:''}）\n\nそれでも${pid?'保存':'新しく登録'}しますか？`))return;
     if(pid){const p=store.getPatient(pid);const bak=Object.assign({},p);Object.assign(p,payload);
       if(!await db.savePatient(p,false)){Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,bak);showErr(SAVE_FAIL_MSG);return;}
-      toast('患者情報を更新しました');pf=null;clearDraft('pf');go({name:'patientDetail',patientId:pid});}
+      toast('患者情報を更新しました');pf=null;clearDraft('pf');go({name:'patientDetail',patientId:pid});if(p.rosterPending)checkRosterPatient(p);}
     else{const np={id:generateId(),no:store.nextNo(),...payload};
       if(!await db.savePatient(np,true)){showErr(SAVE_FAIL_MSG);return;}
       toast('患者を登録しました');pf=null;clearDraft('pf');startPatient(np.id);}
@@ -7618,6 +7805,16 @@ function runSelfTest(){
       }
     }finally{store.docs=keep;}
   }
+  {const p={chartNo:'００１２３',name:'見本一郎',sei:'見本一郎',birth:'',kana:'',gender:''};
+    const it=['123','見本','一郎','2000-02-29','みほん','いちろう','male'];
+    const a=rosterPatch(p,it);
+    eq('初診の手入力：先頭のゼロ・空白・全角を照合',[a.birth,a.kana,a.gender,a.sei,a.mei],['2000-02-29','ミホン イチロウ','male','見本','一郎']);
+    eq('別番号では補完しない',rosterPatch({...p,chartNo:'124'},it),null);
+    eq('同じ番号の別人は確認',rosterPatch({...p,name:'見本二郎'},it),{rosterPending:'check'});
+    eq('生年月日が違えば自動で書き換えない',rosterPatch({...p,birth:'2000-02-28'},it),{rosterPending:'check'});
+    eq('入力済みの読みは残す',rosterPatch({...p,kana:'テスト'},it).kana||'','');
+    eq('生年月日なしで年齢による判定をしない',[isPrimAge(''),eighthsFor({55:2,18:0},'').length,olTarget(p).kind],[false,0,'']);
+  }
   renderSelfTest(T);
   // 端末の保存場所（IndexedDB）に書けて読めるか：本物のデータとは別の一時DBで確かめて消す（iPad の Safari で開いたときの点検用）
   selfTestIDB().then(r=>{if(r){T.push(r);renderSelfTest(T);}}).catch(()=>{});
@@ -7679,6 +7876,9 @@ window.addEventListener('pagehide',flushDraftsNow);
   try{if(await kvGet('chartDict'))await kvPut('chartDict',null);}catch(_){}
   roster=null;
   nrInit();
+  setInterval(()=>checkRosterQueue(),90000);
+  window.addEventListener('online',()=>checkRosterQueue(true));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRosterQueue();});
   try{preRestoreInfo=await kvGet('pre_restore_info');
     if(preRestoreInfo&&Date.now()-new Date(preRestoreInfo.at)>3*86400000){await kvPut('pre_restore',null);await kvPut('pre_restore_info',null);preRestoreInfo=null;} /* 復元の控えは3日で片づける（患者情報を端末に余分に残さない） */if(LOCAL.backend==='ls'&&!lastExport){const r=localStorage.getItem('perio_last_export');lastExport=r?JSON.parse(r):null;}}catch(_){}
   try{await refreshStorageInfo();}catch(_){}
