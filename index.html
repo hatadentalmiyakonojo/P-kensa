@@ -66,6 +66,90 @@
   .tm{display:flex;gap:6px;align-items:center;font-size:.84rem;}
   .tm input{width:118px;}
   .tmrow b{font-size:1rem;}
+  .fig-tools,.fig-switch{display:flex;align-items:center;gap:6px;}
+  .fig-tools{justify-content:space-between;margin-bottom:7px;flex-wrap:wrap;}
+  .pzoom-h .fig-tools{margin:0 auto;flex:1;justify-content:center;gap:12px;}
+  .fig-tools button{cursor:pointer;min-height:44px;font:inherit;font-size:.87rem;font-weight:650;padding:5px 11px;color:#334155;background:#fff;border-radius:10px;border:1px solid #cad6e4;}
+  .fig-tools button:disabled{color:#8494a7;background:transparent;cursor:default;}
+  .fig-switch{gap:2px;background:#edf2f7;padding:2px;border-radius:12px;}
+  .fig-switch button{display:inline-flex;align-items:center;gap:5px;background:none;border-color:transparent;min-height:40px;}
+  .fig-switch button[aria-pressed=true]{background:white;color:#114fba;border-color:#98b6eb;box-shadow:0 1px 3px #102d5115;}
+  .fig-tools svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;}
+  .figcard .modes .tog.dark{background:#173958;border-color:#173958;}
+  .figcard .modes .tog svg{flex:none;}
+  .figcard .modes .tog.dark svg{background:white;border-radius:50%;}
+  .figcard .figfoot .linkbtn{min-height:42px;}
+  .figcard .figfoot .mono{display:inline-block;min-width:3em;}
+  .dedit .card.grid-card{padding:8px 10px;margin:0 auto;max-width:1240px;}
+  .grid-card .grid-tip{margin:5px 0;color:#53677e;line-height:1.4;font-size:.79rem;text-align:center;}
+  .grid-clip{overflow:hidden;border-radius:9px;}
+  .figcard .figsvg.mark-grid{margin:0;display:grid;gap:6px;max-width:none;min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .mark-block{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;position:relative;height:var(--mark-h,180px);}
+  .mark-block.full::after{content:'';position:absolute;left:calc(50% - 1px);width:2px;top:0;bottom:0;background:#879db5;pointer-events:none;}
+  .mark-block.single{grid-template-columns:minmax(0,1fr);}
+  .mark-half{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:36px minmax(0,1fr);gap:3px;}
+  .mark-label{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;border:none;background:#e5eef9;color:#244b76;border-radius:8px;font:inherit;font-size:.95rem;font-weight:700;touch-action:manipulation;}
+  .mark-label span{font-weight:500;font-size:.8rem;}
+  .mark-block:nth-child(2) .mark-label{background:#d9f1ed;color:#165c57;}
+  .mark-label:active{filter:brightness(.93);}
+  .mark-tooth{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1.13fr 1fr;min-width:0;gap:2px;padding:2px;border:1px solid #bac8da;border-radius:9px;background:#fff;}
+  .mark-tooth button{display:grid;place-items:center;cursor:pointer;position:relative;min-width:0;border:0;border-radius:5px;padding:0;font:inherit;font-size:.82rem;line-height:1;color:#415570;background:#eff4fa;-webkit-tap-highlight-color:transparent;touch-action:none;}
+  .mark-tooth .mark-num{font-weight:750;font-size:1.03rem;color:#112e50;background:#dae7f7;}
+  .mark-tooth .mark-num[aria-pressed=true]{background:#153c67;color:#fff;}
+  .mark-tooth.primary{border-color:#a587dd;}
+  .mark-tooth.primary .mark-num{background:#eadfff;color:#58239b;}
+  .mark-tooth .mark-top,.mark-tooth .mark-bottom{grid-column:1/-1;}
+  .mark-tooth .mark-face[aria-pressed=true]{font-weight:700;color:#132743;}
+  .mark-face.plaque{background:#fc8781;}
+  .mark-face.old-plaque{background:#ffe1de;}
+  .mark-face.stone::before,.mark-face.old-stone::before{content:'';position:absolute;bottom:2px;left:8%;right:8%;height:4px;border-radius:4px;background:#1462d7;}
+  .mark-face.bleed::after,.mark-face.old-bleed::after{content:'';position:absolute;right:5%;top:5%;width:8px;height:8px;border-radius:50%;background:#101923;box-shadow:0 0 0 1px white;}
+  .mark-face.old-bleed::after,.mark-face.old-stone::before{opacity:.25;}
+  .mark-tooth.missing{display:flex;align-items:center;justify-content:center;color:#748294;flex-direction:column;background:repeating-linear-gradient(135deg,#f5f7fa,#f5f7fa 5px,#e9eef5 5px,#e9eef5 9px);}
+  .mark-tooth.missing b{font-size:1.45rem;line-height:1;}
+  .mark-tooth.dentition{grid-template-columns:1fr;grid-template-rows:1fr 1fr;}
+  .mark-tooth.dentition button{font-weight:700;font-size:1rem;touch-action:manipulation;}
+  .mark-tooth.dentition .absent{background:#e7ebf0;color:#64748b;}
+  .mark-tooth.dentition .baby{font-size:.95rem;background:#f6f1ff;color:#6946a0;}
+  .mark-tooth.dentition .baby[aria-pressed=true]{background:#7542bd;color:white;}
+  .mark-tooth.dentition button:only-child{grid-row:1/-1;}
+  @media(max-width:800px){
+    .mark-block{gap:8px;}
+    .mark-half{column-gap:1px;}
+    .mark-tooth{gap:1px;padding:1px;}
+    .mark-tooth button{font-size:.76rem;}
+    .mark-face.bleed::after,.mark-face.old-bleed::after{width:6px;height:6px;}
+    .fig-tools button{padding:4px 7px;font-size:.81rem;}
+    .pzoom-h .fig-tools{gap:5px;}
+  }
+  @media(max-width:629px){
+    .mark-block.full .mark-tooth:not(.dentition){padding:0;gap:0;}
+    .mark-block.full .mark-face:not(.mark-top):not(.mark-bottom){font-size:0;}
+    .mark-block.full .mark-tooth:not(.dentition) .mark-num{font-size:.77rem;}
+    .mark-label{gap:4px;}
+    .pzoom.big .pzoom-h{flex-wrap:wrap;}
+    .pzoom-h .fig-tools{order:3;flex-basis:100%;}
+    .fig-tools svg{display:none;}
+  }
+  .grid-card .modes .tog:nth-child(3) path{stroke:#1462d7;}
+  .grid-card .modes .tog svg{width:21px;height:21px;}
+  @media (min-width:640px) and (max-height:710px){
+    #pzoom.big.grid-open{bottom:0!important;z-index:31;border-radius:14px 14px 0 0;}
+    .grid-card .grid-tip{display:none;}
+    .grid-card .grid-clip{margin-top:5px;}
+    .grid-card .mark-grid{gap:4px;}
+    .grid-card .mark-face.stone::before,.grid-card .mark-face.old-stone::before{height:3px;bottom:1px;}
+    .grid-doc .grid-card .fig-tools{float:left;margin:0 8px 0 0;gap:3px;}
+    .grid-doc .grid-card .fig-tools button{padding:3px 6px;}
+    .grid-doc .grid-card .grid-clip{clear:both;}
+    .grid-doc .grid-card .modes .tog{font-size:.8rem;}
+  }
+  @media (min-width:640px) and (max-width:930px) and (max-height:710px){
+    .grid-doc .grid-card .fig-tools{float:none;margin-bottom:5px;}
+  }
+  @media (orientation:portrait){
+    .withfig .figsvg{max-width:calc((100vh - var(--hdrh,60px) - 374px) * 1.116);}
+  }
   .figcard .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
   .figcard .modes .tog{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 4px;font-weight:700;white-space:nowrap;}
   .figcard .hint{margin:6px 2px 0;}
@@ -84,6 +168,7 @@
   .dbar-sub{border:1px solid var(--blue);background:#fff;color:var(--blue);}
   .dbar-main{border:0;background:var(--blue);color:#fff;flex:1;max-width:420px;}
   @media (min-width:1000px) and (orientation:landscape){
+    .dedit.grid-doc{max-width:1240px;}
     .dedit.withfig{max-width:1240px;}
     .withfig .dcols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start;}
     .withfig .dtabs{margin-left:calc((100% - 12px) * 0.524 + 12px);}
@@ -91,7 +176,7 @@
     .withfig .dtab.alt{background:var(--blue);border-color:var(--blue);color:#fff;}
     .withfig .dfig{display:block;position:sticky;top:calc(var(--hdrh,60px) + 8px);margin-top:-52px;}
     .withfig .dpane.alt{display:block;}
-    .withfig .figsvg{max-width:calc((100vh - 330px) * 1.116);}
+    .withfig .figsvg{max-width:calc((100vh - var(--hdrh,60px) - 338px) * 1.116);}
   }
   @media (max-width:520px){.figcard .modes{grid-template-columns:repeat(2,1fr);}.dbar{flex-wrap:wrap;}}
   /* v0.28 見本：紙の画面（歯管）。印刷と同じ1枚を余白なしで画面に収め、押したまとまりの入力欄だけを開く */
@@ -2130,9 +2215,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.31.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.32.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.32.0','歯管と実地指導の「お口の図」でアーチ表示と歯式表示を切り替えられます。上下2段の歯式は左右を拡大できます。面をタップするか、なぞって入力します。中央の歯番号で選択中の印を4面まとめて付け外しできます。印刷は従来のアーチ図です。'],
   ['0.31.0','初診・急患の方は、カルテ番号を検索して氏名を入力し「診療を開始する」を押してください。名簿に番号と氏名が一致する方がいれば、後から生年月日などの空欄を補います。'],
   ['0.30.1','紙の画面でチェックを入れても用紙の位置が動かないようにしました。実地指導の時間を押すと、開始・終了の入力欄と「完了」が上に出ます。'],
   ['0.30.0','2本指で拡大・縮小できます。拡大中は「等倍に戻す」で元の大きさになります。検査と文書は入力中に自動保存し、患者ページへ移るときや次に進むときも記録します。印刷は「印刷する」を押してください。'],
@@ -4267,27 +4353,143 @@ function docArchSVG(teeth,mode,marks,pcr,ghost){
 }
 // ── 文書編集画面 ──
 let dc=null; // {pid,docId,kind,data,copy,dirty}
+// 同日の検査・文書や前回の印を反映したときの実地指導のチェック欄。
+function applyMarkStates(d,marks,today=false){
+  if(!hasMarks(marks))return;
+  // 同日のプラークがある時だけ、前回から引き継いだ「よく磨けています」を外す。
+  if(today&&Object.values(marks).some(m=>m.some(x=>x&1)))d.state=(d.state||[]).filter(x=>x!=='よく磨けています');
+  const st=d.state||(d.state=[]);
+  for(const [v] of MARKS){
+    if(st.includes(MARK_STATE[v])||(v===1&&st.includes('よく磨けています')))continue;
+    if(Object.values(marks).some(m=>m?.some(x=>x&v)))st.push(MARK_STATE[v]);
+  }
+}
 // 図の面に印（今選んでいる種類）を付ける・外す。変わったら true
-function setMark(t,i,on){const d=dc.data,v=dc.markMode||1;if((d.teeth[t]||0)===1)return false;
+function setMark(t,i,on){const d=dc.data,v=dc.markMode||1;if(![1,2,4].includes(v)||!ORDER.includes(t)||![0,1,2,3].includes(i)||d.teeth[t]===1)return false;
   const m=((d.marks||{})[t]||[0,0,0,0]).slice();if(!!(m[i]&v)===on)return false;m[i]^=v;
   const marks=Object.assign({},d.marks);if(m.some(x=>x))marks[t]=m;else delete marks[t];d.marks=marks;
   // 印を付けたら、紙の「歯と歯肉の状態」にも入れる（よく磨けていますを選んでいるときは磨き残しを足さない）
   if(on&&dc.kind==='s3'){const st=d.state||(d.state=[]);if(!st.includes(MARK_STATE[v])&&!(v===1&&st.includes('よく磨けています')))st.push(MARK_STATE[v]);}
   dc.dirty=true;return true;}
 const isMarked=(t,i)=>!!((((dc.data.marks||{})[t]||[])[i]||0)&(dc.markMode||1));
+// アーチ図と歯式は同じ marks[歯番][頬,近,遠,舌] に書く。表示の好みだけ端末に残す。
+let gridPreferred=false;
+try{gridPreferred=localStorage.getItem('perio_figview')==='grid';}catch(_){}
+const markQuads=[['右上',UPPER.slice(0,8)],['左上',UPPER.slice(8)],['右下',LOWER.slice(0,8)],['左下',LOWER.slice(8)]];
+function figTools(){
+  return `<div class="fig-tools"><div class="fig-switch" role="group" aria-label="お口の図の表示">
+    <button aria-pressed="${!gridPreferred}" onclick="APP.figView(false)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18C3 -2 21 -2 21 18M7 18C7 4 17 4 17 18"/></svg>アーチ表示</button>
+    <button aria-pressed="${gridPreferred}" onclick="APP.figView(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 12H22M9 4V20M15 4V20"/></svg>歯式表示</button>
+    </div><button id="fig-undo" onclick="APP.figUndo()" ${dc.figHistory?.length?'':'disabled'}>↶ 一つ戻す</button></div>`;
+}
+const markFaces=t=>t<20||t>=40?[0,2,1,3]:[0,1,2,3];
+const markNames=['頬側','近心','遠心','舌側'];
+function faceStyle(v,old){
+  return ['plaque','stone','bleed'].map((name,i)=>v&(1<<i)?' '+name:old&(1<<i)?' old-'+name:'').join('');
+}
+const allFaces=(marks,t,v)=>[0,1,2,3].every(i=>!!(marks?.[t]?.[i]&v));
+function markTooth(t,d,mode,ghost){
+  const st=d.teeth[t]||0,pri=st===2,n=t%10,label=pri?PRIMARY_LETTER[n]:n,name=regionNameT(t,{primary:pri});
+  const cls=`mark-tooth${pri?' primary':''}`;
+  if(mode==='teeth')return `<div class="${cls} dentition">
+    <button class="${st?'absent':'mark-num'}" aria-label="${regionName(t)} 欠損切り替え" aria-pressed="${st===1}" onclick="APP.docTooth(${t})">${st?'× ':''}${n}</button>
+    ${canBePrimary(t)?`<button class="baby" aria-label="${regionNameT(t,{primary:true})} 乳歯切り替え" aria-pressed="${pri}" onclick="APP.docPrimary(${t})">${PRIMARY_LETTER[n]}</button>`:''}</div>`;
+  if(st===1)return `<div class="mark-tooth missing" aria-label="${name} 欠損">${n}<b>×</b></div>`;
+  const face=i=>{
+    const v=d.marks?.[t]?.[i]||0;
+    return `<button class="mark-face${i===0?' mark-top':i===3?' mark-bottom':''}${faceStyle(v,ghost?.[t]?.[i])}" data-mk="${t},${i}" aria-label="${name} ${markNames[i]}" aria-pressed="${!!(v&mode)}" onclick="APP.docMark(${t},${i},event)">${PLQ_JA[PLQ[i]]}</button>`;
+  };
+  const [,left,right]=markFaces(t);
+  return `<div class="${cls}" data-tooth="${t}">${face(0)}${face(left)}<button class="mark-num" aria-label="${name} 4面まとめて切り替え" aria-pressed="${allFaces(d.marks,t,mode)}" onclick="APP.docFour(${t})">${label}</button>${face(right)}${face(3)}</div>`;
+}
+function markGrid(d,mode,ghost){
+  const side=dc.figSide;
+  return [0,2].map(start=>{
+    const halves=markQuads.slice(start,start+2).map(([label,row],i)=>{
+      if(side&&side!==i+1)return '';
+      return `<div class="mark-half"><button class="mark-label" onclick="APP.figSide(${side?0:i+1})">${label}<span>${side?'全体に戻す':i?'左側を拡大':'右側を拡大'}</span></button>${row.map(t=>markTooth(t,d,mode,ghost)).join('')}</div>`;
+    });
+    return `<div class="mark-block ${side?'single':'full'}">${halves.join('')}</div>`;
+  }).join('');
+}
+function fitMarkGrid(){
+  const grid=document.querySelector('.mark-grid');if(!grid||!grid.offsetHeight)return;
+  const pane=grid.closest('.pzoom-b'),clip=grid.parentElement,bar=document.querySelector('.dbar');
+  const top=clip.getBoundingClientRect().top+(pane?pane.scrollTop:window.scrollY);
+  const bottom=pane?pane.getBoundingClientRect().bottom:window.innerHeight-(bar?.offsetHeight||0);
+  const foot=grid.closest('.figcard').querySelector('.figfoot');
+  const room=bottom-top-foot.offsetHeight-48;
+  grid.style.setProperty('--mark-h',Math.max(126,Math.min(208,Math.floor(room/2)))+'px');
+}
+// 履歴は今開いている文書の中だけ。1回のなぞり、歯番号による4面操作は各1手。
+function figBefore(){
+  const d=dc.data;
+  return {marks:d.marks,teeth:{...d.teeth},auto8:dc.auto8?.slice(),from:d.marksFrom,state:d.state?.slice()};
+}
+function figRemember(before){
+  const history=dc.figHistory||(dc.figHistory=[]);
+  before.added=(dc.data.state||[]).filter(s=>!before.state?.includes(s));
+  history.push(before);if(history.length>60)history.shift();
+  const undo=document.getElementById('fig-undo');if(undo)undo.disabled=false;
+}
+function figRestore(before,cancel=false){
+  const d=dc.data;
+  d.marks=before.marks;d.teeth=before.teeth;dc.auto8=before.auto8;d.marksFrom=before.from;
+  if(cancel&&before.state)d.state=before.state;
+  else if(before.added?.length)d.state=d.state.filter(s=>!before.added.includes(s));
+}
+function gridPaintTooth(tile,t,ghost){
+  const d=dc.data,v=dc.markMode||1;
+  for(const el of tile.querySelectorAll('[data-mk]')){
+    const i=Number(el.dataset.mk.split(',')[1]),value=d.marks?.[t]?.[i]||0;
+    el.className='mark-face'+(i===0?' mark-top':i===3?' mark-bottom':'')+faceStyle(value,ghost?.[t]?.[i]);
+    el.setAttribute('aria-pressed',String(!!(value&v)));
+  }
+  tile.querySelector('.mark-num').setAttribute('aria-pressed',String(allFaces(d.marks,t,v)));
+}
+function figUpdated(){
+  const d=dc.data,pc=markPcr(d.marks,d.teeth),pcr=document.getElementById('fig-pcr');
+  if(pcr)pcr.textContent=pc==null?'—':pc+'%';
+  const preview=document.querySelector('#pv-paper [data-z=fig] svg');
+  if(preview){
+    const tmp=document.createElement('div');tmp.innerHTML=docArchSVG(d.teeth,null,d.marks,d.showPcr?pc:null);
+    preview.replaceWith(tmp.firstElementChild);refreshChecks();
+  }else{
+    refreshDocSave();
+    document.querySelectorAll('[data-fig-state]').forEach(b=>b.classList.toggle('sel',(d.state||[]).includes(b.dataset.figState)));
+    const part=document.getElementById('state-part');
+    if(part)part.hidden=!(d.state||[]).includes(MARK_STATE[1]);
+  }
+}
+function figRender(){
+  const top=window.scrollY;
+  render();
+  if(window.scrollY!==top)window.scrollTo(0,top);
+}
 const docPrevMarks=()=>!dc.docId||dc.data.date===ymdToday()?prevMarks(dc.pid,dc.data.date||ymdToday(),dc.docId):null;
 // v0.23 図は指でなぞると、通った面にまとめて付く（院長 11/30）。印のある面から始めたときは、通った面の印を外す
 let mkDrag=null;
-function mkAt(el){const h=el&&el.closest&&el.closest('.figsvg path.mkhit[data-mk]');if(!h)return null;const a=h.getAttribute('data-mk').split(',').map(Number);return {t:a[0],i:a[1],el:h};}
+function mkAt(el){const h=el&&el.closest&&el.closest('.figsvg [data-mk]');if(!h)return null;const a=h.getAttribute('data-mk').split(',').map(Number);return {t:a[0],i:a[1],el:h};}
 function mkPaint(h){if(!setMark(h.t,h.i,mkDrag.on))return;mkDrag.changed=true;h.el.setAttribute('aria-pressed',String(mkDrag.on));
+  const tile=h.el.closest('.mark-tooth');
+  if(tile){gridPaintTooth(tile,h.t,mkDrag.ghost);return;}
+  redrawMarks(mkDrag.ghost);
+}
+function redrawMarks(ghost){
+  // 2本目の指が触れたときも、最初の指が触れている要素を残す。
+  const grid=document.querySelector('.mark-grid');
+  if(grid){grid.querySelectorAll('[data-tooth]').forEach(tile=>gridPaintTooth(tile,Number(tile.dataset.tooth),ghost));return;}
   // 指の下の部品は残したまま、絵だけ描き直す
   const g=document.querySelector('.figsvg g.draw');if(!g)return;const d=dc.data,box=document.createElement('div');
-  box.innerHTML=docArchSVG(d.teeth,dc.markMode||1,d.marks,d.showPcr?markPcr(d.marks,d.teeth):null,mkDrag.ghost);g.replaceWith(box.querySelector('g.draw'));}
-function mkEnd(){if(!mkDrag)return;const changed=mkDrag.changed;mkDrag=null;if(changed&&dc)render();}
+  box.innerHTML=docArchSVG(d.teeth,dc.markMode||1,d.marks,d.showPcr?markPcr(d.marks,d.teeth):null,ghost);g.replaceWith(box.querySelector('g.draw'));}
+function mkEnd(){
+  const move=mkDrag;mkDrag=null;
+  if(move?.changed&&dc&&move.owner===dc){figRemember(move.before);figUpdated();}
+}
 function mkListen(){if(!document.addEventListener||!document.elementFromPoint)return;
   document.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button>0||ignoreFinger)return;mkEnd();const h=mkAt(e.target);if(!h||!dc)return;
-    const pm=docPrevMarks();mkDrag={marks:dc.data.marks,state:dc.data.state&&dc.data.state.slice(),dirty:dc.dirty,first:h,id:e.pointerId,on:!isMarked(h.t,h.i),x:e.clientX,y:e.clientY,changed:false,ghost:pm&&pm.data.marks};if(e.pointerType!=='touch')mkPaint(h);});
-  document.addEventListener('pointermove',e=>{if(!mkDrag||e.pointerId!==mkDrag.id||!dc)return;
+    const pm=docPrevMarks();mkDrag={owner:dc,before:figBefore(),dirty:dc.dirty,first:h,id:e.pointerId,on:!isMarked(h.t,h.i),x:e.clientX,y:e.clientY,changed:false,ghost:pm&&pm.data.marks};if(e.pointerType!=='touch')mkPaint(h);});
+  document.addEventListener('pointermove',e=>{if(!mkDrag||e.pointerId!==mkDrag.id||!dc||dc!==mkDrag.owner)return;
     if(!mkDrag.changed){
       if(Math.hypot(e.clientX-mkDrag.x,e.clientY-mkDrag.y)<4)return;
       mkPaint(mkDrag.first);
@@ -4296,7 +4498,7 @@ function mkListen(){if(!document.addEventListener||!document.elementFromPoint)re
     for(let k=1;k<=n;k++){const h=mkAt(document.elementFromPoint(mkDrag.x+dx*k/n,mkDrag.y+dy*k/n));if(h)mkPaint(h);}
     mkDrag.x=e.clientX;mkDrag.y=e.clientY;});
   const up=e=>{if(mkDrag&&e.pointerId===mkDrag.id){
-    if(!mkDrag.changed&&e.type==='pointerup'&&!ignoreFinger)mkPaint(mkDrag.first);
+    if(!mkDrag.changed&&dc===mkDrag.owner&&e.type==='pointerup'&&!ignoreFinger)mkPaint(mkDrag.first);
     mkEnd();
   }};
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
@@ -4349,7 +4551,7 @@ function pinchStart(e){
     ignoreFinger=true;
     if(mkDrag){
       const d=mkDrag;mkDrag=null;
-      if(d.changed&&dc){dc.data.marks=d.marks;dc.data.state=d.state;dc.dirty=d.dirty;render();}
+      if(d.changed&&dc===d.owner){figRestore(d.before,true);dc.dirty=d.dirty;redrawMarks(d.ghost);}
     }
   }
   const el=document.querySelector(key);if(!el)return;
@@ -4680,7 +4882,7 @@ function fitPaper(){const box=document.getElementById('pv-paper'),pv=document.ge
     z=Math.max(PV_MINZ,z*Math.min(ah/r.height,aw/r.width)*.995);sh.style.zoom=z.toFixed(4);}
   const zo=document.getElementById('pzoom');if(!zo||zo.classList.contains('time'))return;zo.classList.remove('at-t','at-b','big');zo.style.maxHeight='';zo.style.bottom=(bh+6)+'px';
   if(zo.classList.contains('txt'))return;
-  if(dc.zone==='fig'){zo.classList.add('big');return;}
+  if(dc.zone==='fig'){zo.classList.add('big');zo.classList.toggle('grid-open',gridPreferred);fitMarkGrid();return;}
   const el=sh.querySelector('[data-z="'+dc.zone+'"]'),hd=document.querySelector('#app header.bar'),hb=hd?hd.getBoundingClientRect().bottom:60;
   let roomT=0,roomB=window.innerHeight-bh-hb-20;
   if(el){const r=el.getBoundingClientRect();roomT=r.top-hb-14;roomB=window.innerHeight-bh-r.bottom-14;}
@@ -4689,12 +4891,12 @@ function fitPaper(){const box=document.getElementById('pv-paper'),pv=document.ge
 let pvT=null;
 function paperSoon(){if(typeof document==='undefined'||!document.getElementById||!document.getElementById('pv-paper'))return;clearTimeout(pvT);
   pvT=setTimeout(()=>{pvT=null;if(dc&&document.getElementById('pv-paper'))paperDraw();},250);}
-if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',()=>{if(route&&route.name==='doc')fitPaper();});window.addEventListener('orientationchange',()=>setTimeout(fitPaper,300));}
+if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',()=>{if(route&&route.name==='doc'){setHdrH();fitPaper();fitMarkGrid();}});window.addEventListener('orientationchange',()=>setTimeout(fitPaper,300));}
 function renderDoc(pid){
   const p=store.getPatient(pid);if(!p||!dc||dc.pid!==pid)return go({name:'home'});
   const d=dc.data,kind=dc.kind,a=computeAge(p.birth);
   const seg=(f,opts)=>`<div class="seg">${opts.map(o=>`<button class="${d[f]===o?'on':''}" onclick="APP.docSeg('${f}','${o}')">${o}</button>`).join('')}</div>`;
-  const chips=(f)=>{const opts=docOpts(f);return `<div class="chips">${opts.map((o,i)=>{const on=(d[f]||[]).indexOf(o)>=0;return `<button class="tog${on?' sel':''}" onclick="APP.docCk('${f}',${i})">${esc(o)}</button>`;}).join('')}</div>`;};
+  const chips=(f)=>{const opts=docOpts(f);return `<div class="chips">${opts.map((o,i)=>{const on=(d[f]||[]).indexOf(o)>=0;return `<button class="tog${on?' sel':''}" ${f==='state'?'data-fig-state="'+esc(o)+'" ':''}onclick="APP.docCk('${f}',${i})">${esc(o)}</button>`;}).join('')}</div>`;};
   const bool=(f,l)=>{const on=!!d[f];return `<button class="tog${on?' sel':''}" onclick="APP.docBool('${f}')">${l}</button>`;};
   const ti=(f,ph,w)=>`<input class="ic" style="${w?'max-width:'+w:''}" value="${esc(d[f]||'')}" placeholder="${esc(ph||'')}" oninput="APP.docSet('${f}',this.value)"/>`;
   const sec=(t,inner)=>`<div class="card"><div class="ct">${t}</div>${inner}</div>`;
@@ -4723,19 +4925,22 @@ function renderDoc(pid){
       :`<div class="banner">歯周検査の記録がないため、検査からの自動入力はありません。${d.carriedFrom?'':'歯式と各項目を手で入力してください。'}</div>`}`;
   const autoNote=d.autoNote?warnBanner(esc(d.autoNote)):'';
   // ── 歯式の図（欠損・乳歯／プラーク／歯石／出血を上のボタンで切り替え） ──
-  const markSec=()=>{const unchecked=!d.examRef&&!d.carriedFrom&&!d.teethFrom&&!d.primDefault;const mode=dc.markMode||(unchecked?'teeth':1);const pc=markPcr(d.marks,d.teeth);
+  const markSec=()=>{const grid=gridPreferred;const unchecked=!d.examRef&&!d.carriedFrom&&!d.teethFrom&&!d.primDefault;const mode=dc.markMode||(unchecked?'teeth':1);const pc=markPcr(d.marks,d.teeth);
     const pm=docPrevMarks();
     const btn=(v,label,icon)=>`<button class="tog${mode===v?' dark':''}" aria-pressed="${mode===v}" onclick="APP.docMarkMode(${v==='teeth'?"'teeth'":v})"><svg width="18" height="18" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#94a3b8"/>${icon}</svg>${label}</button>`;
-    return `<div class="card figcard">
+    return `<div class="card figcard${grid?' grid-card':''}">
+      ${docView()==='paper'?'':figTools()}
       <div class="modes" role="group" aria-label="図に入れるもの">${btn('teeth','欠損・乳歯','<path d="M8 8L24 24M24 8L8 24" stroke="#111" stroke-width="4"/>')}${MARKS.map(([v,l])=>btn(v,l,markSector(16,16,15,-90,v))).join('')}</div>
-      <p class="hint">${mode==='teeth'
+      ${grid?`<p class="grid-tip">${mode==='teeth'?'数字で欠損を切り替え、A〜Eで乳歯を選択':'面をタップ・なぞって入力　中央の歯番号で4面まとめて付け外し'}${pm&&mode!=='teeth'?'　薄い印は前回分（印刷なし）':''}</p>`:`<p class="hint">${mode==='teeth'
         ?'永久歯：<b>現在 ⇔ 欠損</b>　内側の丸（A〜E）：<b>乳歯</b>（もう一度で戻る）'+(unchecked?'<br><b style="color:var(--bad)">歯周検査の記録がないので、欠損している歯をタップしてください。</b>':'')
-        :'丸の面をタップ、または<b>なぞって</b>付ける（印のある面から始めると消す）　<b>外側＝頬側・内側＝舌側</b>、左右＝近心・遠心'}</p>
-      ${pm?`<div class="prevrow"><button class="tog" onclick="APP.docUsePrev()">↩ 前回の印を使う（${ymdJP(pm.date)}）</button><span class="hint">薄い印が前回（紙に出ません）</span></div>`:''}
-      ${d.primDefault&&!dc.docId?'<p class="hint" style="color:#1e3a8a">7歳以下なので<b>乳歯列</b>にしています。直すときは「欠損・乳歯」。</p>':''}
-      <div class="figsvg${mode==='teeth'?'':' paint'}">${docArchSVG(d.teeth,mode,d.marks,d.showPcr?pc:null,pm&&pm.data.marks)}</div>
+        :'丸の面をタップ、または<b>なぞって</b>付ける（印のある面から始めると消す）　<b>外側＝頬側・内側＝舌側</b>、左右＝近心・遠心'}</p>`}
+      ${pm&&!grid?`<div class="prevrow"><button class="tog" onclick="APP.docUsePrev()">↩ 前回の印を使う（${ymdJP(pm.date)}）</button><span class="hint">薄い印が前回（紙に出ません）</span></div>`:''}
+      ${!grid&&d.primDefault&&!dc.docId?'<p class="hint" style="color:#1e3a8a">7歳以下なので<b>乳歯列</b>にしています。直すときは「欠損・乳歯」。</p>':''}
+      ${grid?`<div class="grid-clip"><div class="figsvg mark-grid">${markGrid(d,mode,pm&&pm.data.marks)}</div></div>`:
+        `<div class="figsvg${mode==='teeth'?'':' paint'}">${docArchSVG(d.teeth,mode,d.marks,d.showPcr?pc:null,pm&&pm.data.marks)}</div>`}
       <div class="figfoot">
-        <span>PCR <b class="mono">${pc==null?'—':pc+'%'}</b></span>
+        <span>PCR <b id="fig-pcr" class="mono">${pc==null?'—':pc+'%'}</b></span>
+        ${grid&&pm?`<button class="tog" onclick="APP.docUsePrev()">↩ 前回の印を使う（${ymdJP(pm.date)}）</button>`:''}
         <button class="tog${d.showPcr?' sel':''}" aria-pressed="${!!d.showPcr}" onclick="APP.docShowPcr()">${d.showPcr?'☑':'□'} PCRを紙に載せる</button>
         <button class="linkbtn" onclick="APP.docMarkClear()">印を全部消す</button></div>
       ${d.teethFrom&&!dc.docId?`<p class="hint">欠損・乳歯は ${ymdJP(d.teethFrom)} の記録から入れています。</p>`:''}
@@ -4802,7 +5007,7 @@ function renderDoc(pid){
     panes.push(['base','指導',base]);
     if(eisei)panes.push(['state','歯肉の状態',srcNote+autoNote+sec('歯と歯肉の状態',
       `${chips('state')}
-       ${(d.state||[]).indexOf('磨き残しがあります')>=0?fl('磨き残しの部位')+ti('statePart','例）下の前歯の裏側、右上の奥歯'):''}
+       <div id="state-part" ${(d.state||[]).includes(MARK_STATE[1])?'':'hidden'}>${fl('磨き残しの部位')+ti('statePart','例）下の前歯の裏側、右上の奥歯')}</div>
        ${fl('その他')}${chips('other')}
        ${ti('otherText','その他（自由記入）')}`)]);
     // コメントは別のタブ（「指導」のタブを長くしない）。選んだ数をタブに出す
@@ -4854,18 +5059,18 @@ function renderDoc(pid){
       <div class="pv-top"><button class="pvbtn${nNote?' warn':''}" id="pv-notes" aria-pressed="${dc.zone==='notes'}" onclick="APP.docZone('notes')">${nNote?'⚠ お知らせ '+nNote+'件':'⋯ その他'}</button>${kind==='s3'?`<button class="pvbtn${s3st&&s3st.need&&!give?' warn':''}" id="pv-opts" aria-pressed="${dc.zone==='opts'}" onclick="APP.docZone('opts')">${give?'紙を渡す':'記録だけ'}${kino?(eisei?'・口腔機能も':'・口腔機能だけ'):''} ▾</button>`:''}<span class="pv-hint">2本指で拡大・縮小　図はタップで編集</span><button class="pvbtn" id="pv-list" onclick="APP.docView('list')">☰ 項目の画面</button></div>
       <div class="pv-paper" id="pv-paper"></div>
     </div>
-    ${zone&&z==='time'?paperTimePanel(d):zone?`<div class="pzoom${tf?' txt':''}" id="pzoom" role="dialog" aria-label="${esc(zt)}"><div class="pzoom-h"><b>${esc(zt)}</b><button class="pvbtn" id="pz-close" onclick="APP.docZone(null)">文書に戻る</button></div><div class="pzoom-b dedit" data-zone="${esc(dc.zone)}">${zone}</div></div>`:''}
+    ${zone&&z==='time'?paperTimePanel(d):zone?`<div class="pzoom${tf?' txt':''}" id="pzoom" role="dialog" aria-label="${esc(zt)}"><div class="pzoom-h"><b>${esc(zt)}</b>${z==='fig'?figTools():''}<button class="pvbtn" id="pz-close" onclick="APP.docZone(null)">文書に戻る</button></div><div class="pzoom-b dedit" data-zone="${esc(dc.zone)}">${zone}</div></div>`:''}
     <div class="dbar">${bar}</div>`;
     refreshDocSave();setHdrH();paperDraw();if(magnify.key)zoomDraw();else updateZoomControl();
     if(keep){const nb=document.querySelector('#pzoom .pzoom-b');if(nb)nb.scrollTop=keep;}
     return;}
   app.innerHTML=`${hdr}
-    <div class="dedit${hasFig?' withfig':''}">
+    <div class="dedit${hasFig?(gridPreferred?' grid-doc':' withfig'):''}">
       <nav class="dtabs" role="tablist">${tabs.join('')}${swBtn}</nav>
       <div class="dcols">${figHTML}<div class="dside">${paneHTML}</div></div>
     </div>
     <div class="dbar">${bar}</div>`;
-  refreshDocSave();setHdrH();if(magnify.key)zoomDraw();else updateZoomControl();
+  refreshDocSave();setHdrH();fitMarkGrid();if(magnify.key)zoomDraw();else updateZoomControl();
 }
 let docBusy=false;
 // 取り消し：記録は残し、voided の印を付ける（理由と人）
@@ -7238,8 +7443,9 @@ window.APP={
     // 図の印は前の記録からは写さない（今日の口の中を記録する）。同じ日の検査にプラークチャートがあれば写す
     const exm=marksFromExam(pid,data.date),same=figDocs(pid).find(x=>x.date===data.date);
     data.marks=mergeMarks(exm,same&&same.data.marks);
+    for(const t of ORDER)if(data.teeth[t]===1)delete data.marks[t];
     data.marksFrom=same?`今日の「${docLabel(same)}」で付けた印を写しています。`:hasMarks(exm)?'今日の歯周検査のプラークチャートを写しています。':'';data.showPcr=false;
-    if(kind==='s3'&&hasMarks(data.marks)&&!(data.state||[]).includes(MARK_STATE[1]))data.state=(data.state||[]).filter(x=>x!=='よく磨けています').concat(MARK_STATE[1]);
+    if(kind==='s3')applyMarkStates(data,data.marks,true);
     dc={pid,docId:null,kind,data,copy:!(visitFor(pid,4)&&visit.s1&&visit.copy===false),dirty:false}; // 自動入力しただけでは未保存の確認を出さない（保存ボタンは「● 保存」）
     go({name:'doc',patientId:pid});},
   openDoc:(pid,id)=>{const doc=store.patientDocs(pid).find(x=>x.id===id);if(!doc)return;if(printingDocs.has(id)){toast('この文書は印刷中です');return;}if(!draftGuard('doc'))return;
@@ -7252,7 +7458,9 @@ window.APP={
     refreshDocSave();if(f==='timeFrom'||f==='timeTo')refreshTime(f);else paperSoon();},
   remarksCount:v=>{const el=document.getElementById('remarks-cnt');if(el)el.innerHTML=remarksCountHTML(v);},
   docSeg:(f,v)=>{dc.data[f]=(dc.data[f]===v?'':v);dc.dirty=true;refreshChecks();},
-  docCk:(f,i)=>{const opt=docOpts(f)[i];const arr=dc.data[f]||(dc.data[f]=[]);const k=arr.indexOf(opt);
+  docCk:(f,i)=>{const opt=docOpts(f)[i];
+    if(f==='state')for(const step of dc.figHistory||[])step.added=step.added.filter(x=>x!==opt);
+    const arr=dc.data[f]||(dc.data[f]=[]);const k=arr.indexOf(opt);
     if(k>=0)arr.splice(k,1);else{arr.push(opt);if(f==='oralFunc')dc.data.oralFuncNone=false;if(f==='pedoFunc')dc.data.pedoFuncNone=false;}
     dc.dirty=true;refreshChecks();},
   docBool:f=>{dc.data[f]=!dc.data[f];
@@ -7260,13 +7468,13 @@ window.APP={
     if(f==='pedoFuncNone'&&dc.data[f])dc.data.pedoFunc=[];
     dc.dirty=true;refreshChecks();},
   docKind:k=>{if(dc.kind===k)return;dc.kind=k;dc.dirty=true;render();},
-  docPrimary:n=>{const t=dc.data.teeth;t[n]=t[n]===2?0:2;
+  docPrimary:n=>{if(!canBePrimary(n))return;figRemember(figBefore());const t=dc.data.teeth;t[n]=t[n]===2?0:2;
     const p=store.getPatient(dc.pid);
     if(t[n]===2){const add=eighthsFor(t,p&&p.birth);add.forEach(x=>{t[x]=1;});dc.auto8=(dc.auto8||[]).concat(add);}
     else if(!hasPrimary(t)){(dc.auto8||[]).forEach(x=>{if(t[x]===1)t[x]=0;});dc.auto8=[];} // 押し間違いで入れた乳歯を消したら、自動で×にした8番も戻す
-    dc.dirty=true;render();},
-  docTooth:n=>{if(dc.auto8)dc.auto8=dc.auto8.filter(x=>x!==n); // 自分で直した8番は自動で戻さない
-    const cur=dc.data.teeth[n]||0;dc.data.teeth[n]=cur===0?1:0;dc.dirty=true;render();},
+    dc.dirty=true;figRender();},
+  docTooth:n=>{figRemember(figBefore());if(dc.auto8)dc.auto8=dc.auto8.filter(x=>x!==n); // 自分で直した8番は自動で戻さない
+    const cur=dc.data.teeth[n]||0;dc.data.teeth[n]=cur===0?1:0;dc.dirty=true;figRender();},
   docCopyTog:()=>{dc.copy=!dc.copy;
     const btn=document.querySelector('.dbar .tog[onclick="APP.docCopyTog()"]');
     if(!btn){render();return;}
@@ -7294,7 +7502,7 @@ window.APP={
   docZone:z=>{if(!dc)return;zoomReset();
     if(z==='date'||z==='doctor'){const el=document.querySelector(z==='date'?'#app header.bar .hdate':(dc.kind==='s3'&&!dc.data.hygienist?'#app header.bar .hsel':'#app header.bar .hdoc'));if(el){el.focus();if(z==='date'&&el.showPicker){try{el.showPicker();}catch(_){}}}return;}
     const time=document.querySelector('#pv-paper .dtime'),prev=dc.zone;
-    dc.zone=(z&&prev!==z)?z:null;
+    dc.zone=(z&&prev!==z)?z:null;dc.figSide=0;
     if(time&&(!prev||prev==='time')&&(!dc.zone||dc.zone==='time')){
       time.classList.toggle('zon',!!dc.zone);
       if(dc.zone)app.insertAdjacentHTML('beforeend',paperTimePanel(dc.data));
@@ -7313,17 +7521,43 @@ window.APP={
     else if(k==='txt'){if(!Object.prototype.hasOwnProperty.call(PV_TXT,f))return;const need=PV_NEED[f];
       if(need){const arr=d[need[0]]||(d[need[0]]=[]);if(arr.indexOf(need[1])<0){arr.push(need[1]);dc.dirty=true;}}txt(f);}
     else if(k==='advprev')APP.docAdvPrev();},
-  docMarkMode:v=>{dc.markMode=v;render();},
-  docMark:(t,i,ev)=>{if(ev&&ev.detail)return; // 指・マウスは押し下げの所（mkListen）で受け終わっている
-    if(setMark(t,i,!isMarked(t,i)))render();},
+  figView:grid=>{
+    if(!dc||gridPreferred===grid)return;
+    mkEnd();zoomReset();gridPreferred=grid;dc.figSide=0;
+    try{localStorage.setItem('perio_figview',grid?'grid':'arch');}catch(_){}
+    const paper=docView()==='paper';
+    if(!paper)dc.tab='fig';
+    figRender();
+    if(!paper)window.scrollTo(0,0);
+    const panel=document.querySelector('#pzoom .pzoom-b');if(panel)panel.scrollTop=0;
+  },
+  figSide:side=>{
+    if(!dc||ignoreFinger)return;
+    mkEnd();zoomReset();dc.figSide=side;figRender();
+  },
+  figUndo:()=>{
+    mkEnd();const prev=dc?.figHistory?.pop();if(!prev)return;
+    figRestore(prev);dc.dirty=true;figRender();
+  },
+  docMarkMode:v=>{mkEnd();dc.markMode=v;figRender();},
+  docFour:t=>{
+    if(!dc||dc.markMode==='teeth'||dc.data.teeth[t]===1||ignoreFinger)return;
+    const tile=document.querySelector('.mark-grid [data-tooth="'+t+'"]');if(!tile)return;
+    const before=figBefore(),on=!allFaces(dc.data.marks,t,dc.markMode||1);
+    for(let i=0;i<4;i++)setMark(t,i,on);
+    figRemember(before);gridPaintTooth(tile,t,docPrevMarks()?.data.marks);figUpdated();
+  },
+  docMark:(t,i,ev)=>{if(ev&&ev.detail)return; // 指・マウスは pointerup までで処理済み
+    const before=figBefore();
+    if(setMark(t,i,!isMarked(t,i))){figRemember(before);figRender();}},
   docXray:()=>{const d=dc.data,cur=String(d.remarks||'');d.remarks=cur.includes(XRAY_TEXT)?cur.split(XRAY_TEXT).join('').trim():cur+XRAY_TEXT;dc.dirty=true;render();},
-  docUsePrev:()=>{const d=dc.data;const pm=prevMarks(dc.pid,d.date||ymdToday(),dc.docId);if(!pm)return;
+  docUsePrev:()=>{const d=dc.data;const pm=prevMarks(dc.pid,d.date||ymdToday(),dc.docId);if(!pm)return;const before=figBefore();
     const add={};ORDER.forEach(t=>{if((d.teeth[t]||0)!==1&&pm.data.marks[t])add[t]=pm.data.marks[t];});
     d.marks=mergeMarks(d.marks,add);d.marksFrom=`${ymdJP(pm.date)} の印を入れました。今日と違う所はタップして消してください。`;
-    if(dc.kind==='s3'){const st=d.state||(d.state=[]);MARKS.forEach(([v])=>{if(Object.values(add).some(m=>m.some(x=>x&v))&&!st.includes(MARK_STATE[v])&&!(v===1&&st.includes('よく磨けています')))st.push(MARK_STATE[v]);});}
-    dc.dirty=true;render();},
-  docMarkClear:()=>{if(!hasMarks(dc.data.marks))return;if(!confirm('図の印を全部消します。よろしいですか？'))return;dc.data.marks={};dc.data.marksFrom='';dc.dirty=true;render();},
-  docShowPcr:()=>{dc.data.showPcr=!dc.data.showPcr;dc.dirty=true;render();},
+    if(dc.kind==='s3')applyMarkStates(d,add);
+    figRemember(before);dc.dirty=true;figRender();},
+  docMarkClear:()=>{if(!hasMarks(dc.data.marks))return;if(!confirm('図の印を全部消します。よろしいですか？'))return;figRemember(figBefore());dc.data.marks={};dc.data.marksFrom='';dc.dirty=true;figRender();},
+  docShowPcr:()=>{dc.data.showPcr=!dc.data.showPcr;dc.dirty=true;figRender();},
   docKf:o=>{const a=dc.data.kinoItems||(dc.data.kinoItems=[]);const k=a.indexOf(o);if(k>=0)a.splice(k,1);else a.push(o);dc.dirty=true;render();},
   olNow:async()=>{OL.tried=0;await olSync();render();},
   oralFn:async(pid,v)=>{const p=store.getPatient(pid);if(!p)return;const bak=p.oralFn;if(v)p.oralFn=v;else delete p.oralFn;
@@ -7815,6 +8049,10 @@ function runSelfTest(){
     eq('入力済みの読みは残す',rosterPatch({...p,kana:'テスト'},it).kana||'','');
     eq('生年月日なしで年齢による判定をしない',[isPrimAge(''),eighthsFor({55:2,18:0},'').length,olTarget(p).kind],[false,0,'']);
   }
+  eq('歯式：左右と上下で近心を正中側に配置',[16,26,36,46].map(t=>markFaces(t).join('')),['0213','0123','0123','0213']);
+  eq('歯式：4面すべてにある印だけ解除の対象',[1,2,4].map(v=>allFaces({16:[7,5,3,1]},16,v)),[true,false,false]);
+  eq('歯式：重なった印と前回の印を区別',faceStyle(3,7),' plaque stone old-bleed');
+  eq('歯式：上下の32本を1回ずつ並べる',markQuads.flatMap(row=>row[1]),ORDER);
   renderSelfTest(T);
   // 端末の保存場所（IndexedDB）に書けて読めるか：本物のデータとは別の一時DBで確かめて消す（iPad の Safari で開いたときの点検用）
   selfTestIDB().then(r=>{if(r){T.push(r);renderSelfTest(T);}}).catch(()=>{});
