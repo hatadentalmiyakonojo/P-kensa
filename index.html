@@ -166,6 +166,17 @@
   .dbar .tog.sel{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-d);}
   .dbar .dbar-alt{border:1px solid var(--line);background:#fff;color:#374151;white-space:nowrap;font-weight:600;}
   .dbar-sub{border:1px solid var(--blue);background:#fff;color:var(--blue);}
+  #home-roster-check:empty{display:none;}
+  #home-roster-check:not(:empty){margin:12px 0;}
+  .roster-review{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px;}
+  .roster-review span{flex:1 1 210px;overflow-wrap:anywhere;}
+  .roster-review .tbtn{margin:0;min-height:44px;}
+  .roster-review .match-name{background:#164f74;border-color:#164f74;color:white;}
+  .view-mode{color:#155e57;background:#dff4ee;border-radius:9px;padding:7px 10px;font-size:.86rem;white-space:nowrap;}
+  .saved-header #doc-edit{border-color:#94a3b8;color:var(--blue-d);}
+  .saved-actions{flex-wrap:wrap;}
+  .saved-actions button{white-space:nowrap;}
+  #name-for-print .tog{padding:8px 14px;}
   .dbar-main{border:0;background:var(--blue);color:#fff;flex:1;max-width:420px;}
   @media (min-width:1000px) and (orientation:landscape){
     .dedit.grid-doc{max-width:1240px;}
@@ -771,6 +782,11 @@
   .visit-pending summary{cursor:pointer;font-weight:700;line-height:1.4;padding:14px 0}
   .visit-pending[open]{padding-bottom:12px}
   .visit-pending button{text-align:left}
+  .visit-pending [data-pending-id]{-webkit-touch-callout:none}
+  .visit-pending .pending-held{outline:2px solid currentColor;outline-offset:-2px}
+  .pending-hint{font-size:.8rem;margin:0}
+  .pending-hidden summary{padding:8px 0;font-size:.85rem}
+  .pending-hidden[open]{display:grid;gap:8px}
   .visit-edit,.visit-wrap .tog,#visit-edit .tog,.visit-pending .tog{min-height:44px}
   .visit-choices button:disabled{opacity:.68}
   @media(max-width:800px){header.bar .visit-edit{font-size:.75rem;padding:4px 7px}}
@@ -2219,9 +2235,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.32.2';const DATA_SCHEMA=1;
+const APP_VERSION='0.33.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.33.0','カルテ番号はテンキーで検索できます。初診・急患は番号だけでも開始でき、名簿と氏名が違う場合はホームで確認できます。印刷待ちは長押しで一覧から外せます。保存済みの検査・文書を直すときは「再編集」を押してください。'],
   ['0.32.2','名簿と入力が違うときは、患者情報の編集で受付の確認結果を保存できます。生年月日が後から分かったお子さんは、入力中の画面で歯式を確認できます。'],
   ['0.32.1','画面上部にお知らせが出ても「歯式表示」と「文書に戻る」が隠れないようにしました。'],
   ['0.32.0','歯管と実地指導の「お口の図」でアーチ表示と歯式表示を切り替えられます。上下2段の歯式は左右を拡大できます。面をタップするか、なぞって入力します。中央の歯番号で選択中の印を4面まとめて付け外しできます。印刷は従来のアーチ図です。'],
@@ -2681,8 +2698,8 @@ function draftSummary(kind){const d=drafts[kind];if(!d)return '';const p=store.g
   if(kind==='exam'){ // 前回値が最初から入っているので「前回（または保存済みの元の検査）から変えた歯」の数を出す
     const fx=d.examId?store.exams.find(e=>e.id===d.examId):null;const base=fx?{teeth:fx.teeth}:prevBaseFor(d.type,examPool(d.pid,null,d.date||ymdToday()));
     let n=0;if(base.teeth)n=changedCount(d.teeth,base.teeth,NOBOP);else ORDER.forEach(k=>{const x=d.teeth[k];if(x&&(x.ppd!=null||(x.ppd6&&x.ppd6.some(v=>v!=null))))n++;});
-    return `${esc(p?p.name:'')}・${EXAM_LABEL[d.type]||'検査'}${d.examId?'（編集）':''}（${when}・${base.teeth?'変更':'入力'} ${n}歯）`;}
-  return `${esc(p?p.name:'')}・${DOC_KIND[d.kind]||'文書'}（${when}）`;}
+    return `${esc(p?p.name||'カルテ '+p.chartNo:'')}・${EXAM_LABEL[d.type]||'検査'}${d.examId?'（編集）':''}（${when}・${base.teeth?'変更':'入力'} ${n}歯）`;}
+  return `${esc(p?p.name||'カルテ '+p.chartNo:'')}・${DOC_KIND[d.kind]||'文書'}（${when}）`;}
 function draftBannerHTML(){
   return ['exam','doc','pf'].filter(k=>drafts[k]).map(k=>`<div class="banner" style="margin-top:14px;background:#eff6ff;border-color:#93c5fd;color:#1e3a8a">
     <div style="font-weight:700">入力途中の${DRAFT_LABEL[k]}があります</div>
@@ -2726,8 +2743,8 @@ function watchVaultCover(){try{vault.onStatus(()=>{const vc=vaultCover(store.exa
 const HELP=[
  ['flow','毎日の流れ',`<ol class="hl">
   <li>ホームの「歯周検査」「歯管」「実地指導」から今日することを選びます。選び直すときは入力中に「今日の項目」を押します。設定、バックアップ、以前の記録は右上の「メニュー」から開きます。</li>
-  <li>カルテ番号で検索します。登録済みなら氏名を確認してタップします。初診・急患で見つからない方は、下の氏名欄にフルネームを入れ「診療を開始する」を押します。名簿の返事を待たずに始められます。</li>
-  <li>後で名簿の番号と氏名が一致すれば、生年月日・フリガナ・性別の空欄を補います。「名簿と相違・要確認」が出たときは、患者ページの「患者情報を確認」で受付の記録と照らし合わせてください。同じ方と確認でき、名簿と異なる内容を残す場合は「受付で確認済みとして保存」を押します。</li>
+  <li>カルテ番号で検索します。登録済みなら氏名を確認してタップします。初診・急患で見つからない方は「診療を開始する」を押します。分かる場合は氏名を入力してください。氏名が空欄のときは、表示されたカルテ番号を確認します。名簿の返事を待たずに始められます。</li>
+  <li>後で名簿に同じカルテ番号が見つかると、氏名の空欄や、読みが一致したかな入力を名簿の氏名にそろえ、生年月日などの空欄を補います。「名簿と相違・要確認」が出たときは、患者ページの「患者情報を確認」で受付の記録と照らし合わせてください。同じ方と確認でき、名簿と異なる内容を残す場合は「受付で確認済みとして保存」を押します。</li>
   <li>歯周検査を選んだ日は「基本検査」「精密検査」「P混検」のどれかを押します。<b>初めての検査だけ、最初に欠損歯の登録</b>：ない歯（まだ生えていない歯も）を歯式でタップ。終わったら「🎤 声で入れる」か「テンキーで入れる」。2回目からは前回までの欠損が入った状態ですぐ数値の入力。欠損が増えたら上の「🦷 欠損歯登録」。</li>
   <li><b>深さ</b>：テンキーの数字を押すと次の歯へ進みます。10mm以上は「10+」（押すたび+1）のあと「次 →」。<b>前回の深さが入っている</b>ので、変わった歯だけ直し、変わらなかった歯は「残りは前回と同じ（確認済み）」。</li>
   <li><b>動揺度</b>：テンキーの上の「動揺度」を押して 0〜3（押すと次の歯へ）。「動揺度：残りを全部0」でまとめて0にできます。</li>
@@ -2769,7 +2786,7 @@ const HELP=[
   <tr><td>取り消し</td><td>直前の発話を取り消し、同じ歯から言い直せる</td></tr></table>
   <p class="hp">聞き取りが不確かなとき（会話が混ざった・言い直し・「かな」「くらい」）は<b>入れずに</b>「入れていません」と出ます。もう一度言ってください。</p>
   <p class="hp">新しい検査は、欠損歯の登録のあと「🎤 声で入れる」を押すと、そのまま上の欄にキーボードが出ます。キーボードの🎤を押せば話せます。途中からは「🎤 音声入力」でも同じ欄が開きます。iPadのホーム画面のアイコンから開いたときは、「🎤 音声入力」を押すと上に欄が開きます。キーボードの🎤を押して話すと、話し終えて約1秒で入ります（「入力」を押さなくてよい）。キーボードの音声入力が「死」「後」のように同じ読みの字で返しても、数字として読みます。</p>`],
- ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「✏️ 編集する」。直して保存すると紙に「第2版」と出ます。</p>
+ ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「再編集」。直して保存すると紙に「第2版」と出ます。</p>
   <p class="hp">検査をしない日も、患者ページの一番上「今月の管理」から <b>📄 治療のお知らせ</b>（歯管・様式1）と <b>🪥 指導を記録</b>（衛生実地指導・様式3）を作れます。内容は直近の検査と前回の記録から自動で入ります。<b>空欄の項目</b>は確かめて入れてください。</p>
   <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「印刷する」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめて印刷」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。紙が出ていない記録は「印刷待ち・未印刷」から開けます。</p>
   <p class="hp"><b>Mac mini から印刷</b>：Mac mini で印刷の設定が済んでいると、ボタンが「🖨 印刷する」「🖨 まとめて印刷」に変わり、押すだけで Mac mini のプリンターから紙が出ます（「プリント・保存の画面」は出ません）。3分たっても出ないときは Mac mini が取り消して知らせます。Mac mini に届かないときは「📤 この端末から印刷・保存する」で今までどおり印刷できます。使えるかどうかは「バックアップ・データ管理」の「🖨 Mac mini から印刷」で分かります。</p>
@@ -3161,7 +3178,7 @@ async function startPdf(job){
   finally{if(run===pdfRun||!pdfState||pdfState.st!=='making')pdfBusy=false;}}
 window.addEventListener('afterprint',()=>{if(printTitle!=null){document.title=printTitle;printTitle=null;}});
 function toast(msg){const warn=/^⚠/.test(msg);const t=document.getElementById('toast');t.innerHTML='<div class="toast"'+(warn?' style="background:#b45309"':'')+'>'+(warn?'':'✅ ')+esc(msg)+'</div>';setTimeout(()=>{t.innerHTML='';},warn?2800:1500);}
-function render(){renderTopBars();if(route&&route.name!=='vtest'&&VT.on)vtStop();if(!(route&&route.name==='patientForm'))RS.edit={}; /* 画面を移ったら「直し始めた版」を捨てる（編集の画面は開くときにまた覚える） */
+function render(){renderTopBars();if(route&&route.name!=='vtest'&&VT.on)vtStop();if(!(route&&(route.name==='patientForm'||(route.name==='doc'&&dc&&!dc.readOnly&&dc.docId))))RS.edit={}; /* 画面を移ったら「直し始めた版」を捨てる（編集の画面は開くときにまた覚える） */
   if(route.name==='visit')return renderVisit();
   if(route.name==='patientForm')return renderPatientForm(route.patientId);
   if(route.name==='patientDetail')return renderPatientDetail(route.patientId);
@@ -3180,13 +3197,13 @@ function netBadge(){
   const c={memory:['#dc2626','保存されません（メモリのみ）'],local:['#0f766e','この端末内に保存'],online:['#16a34a','サーバー接続'],offline:['#dc2626','オフライン']}[netState]||['#94a3b8',''];
   return `<span style="display:inline-flex;align-items:center;gap:4px;font-size:.66rem;color:${c[0]}"><i style="width:7px;height:7px;border-radius:50%;background:${c[0]}"></i>${c[1]}</span>`;
 }
-let homeQ='';
+let homeQ='',homeNameSearch=false;
 // 今日すること。患者を決める前の選択と、その患者の進行状況を分ける。
 // 端末で次に開く人には引き継がない。作業中の下書きには本人の予定だけを含める。
 let visitMask=0,visitBrowse=false,visit=null;
 const VISIT_BITS=[1,2,4],VISIT_NAME={1:'歯周検査',2:'歯管',4:'実地指導'};
 function visitReset(){
-  intake=null;visit=null;visitMask=0;visitBrowse=false;homeQ='';homeMore=false;NR.home=null;
+  intake=null;visit=null;visitMask=0;visitBrowse=false;homeQ='';homeNameSearch=false;homeMore=false;NR.home=null;
   clearTimeout(nrHomeTimer);
 }
 function pickVisit(bit){
@@ -3306,7 +3323,7 @@ function renderVisit(){
   }else body='<button class="btn-primary" onclick="APP.visitContinue()">'+VISIT_NAME[v.current]+'へ進む</button>';
   const pending=visitS1();
   if(pending&&v.current===4)body+='<div class="banner warn">歯管が未印刷です。'+(v.current===4?'実地指導と一緒に印刷できます。':'患者ページから印刷できます。')+'</div>';
-  app.innerHTML='<header class="bar"><button class="back" onclick="APP.go({name:\'home\'})">◀ ホームへ</button><div class="htxt"><h1>'+esc(p.name)+'</h1><div class="sub">'+esc(p.no)+(p.chartNo?' ・ カルテ'+esc(p.chartNo):'')+'</div></div>'+detail+'</header><div class="wrap visit-wrap"><div class="visit-progress">'+progress+'</div><div id="roster-note">'+rosterNotice(p)+'</div><div class="card">'+body+'</div><div id="visit-pending">'+(v.current===4?'':pendingHTML(v.pid))+'</div></div>';
+  app.innerHTML='<header class="bar"><button class="back" onclick="APP.go({name:\'home\'})">◀ ホームへ</button><div class="htxt"><h1 id="visit-person">'+esc(p.name||'氏名未確認')+'</h1><div class="sub">'+esc(p.no)+(p.chartNo?' ・ カルテ'+esc(p.chartNo):'')+'</div></div>'+detail+'</header><div class="wrap visit-wrap"><div class="visit-progress">'+progress+'</div><div id="roster-note">'+rosterNotice(p)+'</div><div class="card">'+body+'</div><div id="visit-pending">'+(v.current===4?'':pendingHTML(v.pid))+'</div></div>';
 }
 function visitS1(){
   if(!visit||!visit.s1)return null;
@@ -3407,10 +3424,12 @@ function renderHome(){
           </div>
           ${order.length>1?`<div class="visit-order">${order.map(label=>`<b>${label}</b>`).join('<span aria-hidden="true">→</span><span class="visit-order-separator"> </span>')}</div>`:''}
         </section>
+        <div id="home-roster-check">${homeRosterChecks()}</div>
         <section aria-labelledby="visit-patients-title"${showPatients?'':' style="display:none"'}>
           <h2 class="visit-patients-title" id="visit-patients-title">${visitBrowse?'患者一覧・履歴':'患者を選ぶ'}</h2>
           <div class="row visit-search-row">
-            <input id="q" class="ic" aria-label="患者を検索" placeholder="氏名・フリガナ・番号で検索" value="${esc(homeQ)}"/>
+            <input id="q" class="ic" type="text" lang="ja" inputmode="${homeNameSearch?'text':'numeric'}" autocomplete="off" aria-label="患者を検索" placeholder="${homeNameSearch?'氏名・フリガナ':'カルテ番号'}" value="${esc(homeQ)}"/>
+            <button type="button" class="nb" id="search-mode">${homeNameSearch?'番号で検索':'氏名で検索'}</button>
             ${visitBrowse?'':'<button class="btn-primary" type="button" onclick="APP.newPatient()">＋ 新規</button>'}
           </div>
           <div id="intake"></div>
@@ -3430,9 +3449,18 @@ function renderHome(){
   intakePaint();
   if(visitMask&&isNoQ(homeQ))nrHomeAuto();
   const upd=()=>{if(homeQ!==q.value)NR.home=null;homeQ=q.value;intakePaint();const pl=document.getElementById('plist');if(pl)pl.innerHTML=patientListHTML();if(!visitBrowse)nrHomeAuto();};
-  q.addEventListener('input',e=>{if(!e.isComposing)upd();});
+  document.getElementById('search-mode').onclick=()=>{
+    if(document.activeElement===q)q.blur();
+    homeNameSearch=!homeNameSearch;
+    q.inputMode=homeNameSearch?'text':'numeric';
+    q.placeholder=homeNameSearch?'氏名・フリガナ':'カルテ番号';
+    document.getElementById('search-mode').textContent=homeNameSearch?'番号で検索':'氏名で検索';
+    q.focus();q.select();
+  };
+  const searchIME=trackJapaneseInput(q);
+  q.addEventListener('input',e=>{if(!e.isComposing&&!searchIME.active)upd();});
   q.addEventListener('compositionend',upd);
-  q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)document.getElementById('quick-name')?.focus();});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!searchIME.confirming(e))document.getElementById('quick-name')?.focus();});
 }
 const SAMPLE_PIDS=new Set(['p001','p002','p003']); // 見本の患者（初めて開いたときに入っている練習用）
 const HOME_LIMIT=200; // 一覧に一度に出す人数（検索すれば全員から探せる）
@@ -3457,7 +3485,7 @@ function patientListHTML(){
   const more=!q&&!homeMore&&list.length>HOME_LIMIT;const shown=more?list.slice(0,HOME_LIMIT):list;
   return nrBox+rosterHTML+shown.map(p=>{const a=computeAge(p.birth);const lt=last.get(p.id);return `
         <button class="plist-item" onclick="APP.openPatient(${jsq(p.id)})">
-          <span><span class="pname">${esc(p.name)}</span>${SAMPLE_PIDS.has(p.id)?'<span class="sbadge">見本</span>':''}<span class="pkana">${esc(p.kana)}</span>${p.rosterPending?'<span class="ibadge">'+rosterBadge(p)+'</span>':''}
+          <span><span class="pname">${esc(p.name||"氏名未確認")}</span>${SAMPLE_PIDS.has(p.id)?'<span class="sbadge">見本</span>':''}<span class="pkana">${esc(p.kana)}</span>${p.rosterPending?'<span class="ibadge">'+rosterBadge(p)+'</span>':''}
             <div class="pmeta"><span class="mono">${esc(p.no)}</span>${p.chartNo?' ・ カルテ'+esc(p.chartNo):''}${p.recNo&&normNo(p.recNo)!==normNo(p.chartNo)?' ・ レセ'+esc(p.recNo):''}${a!=null?' ・ '+a+'歳':''}${lt?' ・ 最終 '+ymdJP(lt):''}${done1.has(p.id)?' <span class="mdone">歯管済</span>':todo1.has(p.id)?' <span class="mdone" style="color:#92400e;background:#fef3c7">歯管の紙が未印刷</span>':''}${done3.has(p.id)?' <span class="mdone">実地済</span>':''}${doneK.has(p.id)?' <span class="mdone">口機能済</span>':''}</div></span>
           <span class="chev">›</span>
         </button>`;}).join('')+(more?`<button class="nb" style="width:100%;margin-top:4px" onclick="APP.homeMore()">さらに表示（ほか ${list.length-HOME_LIMIT}名）</button>`:'');}
@@ -3485,7 +3513,7 @@ function renderPatientForm(pid){
         <div style="margin-bottom:14px"><label class="fl" for="f-chart">カルテ番号</label><input id="f-chart" class="ic" inputmode="numeric" autocomplete="off" value="${esc(pf.chartNo)}" oninput="APP.pfChart(this.value)" placeholder="例）12345"/></div>
         <div id="dict-cands" style="margin:-6px 0 14px">${dictCandsHTML()}</div>
         <div style="margin-bottom:14px"><label class="fl" for="f-sei">氏名 *</label>
-          <div class="grid2"><input id="f-sei" class="ic" value="${esc(pf.sei)}" placeholder="姓）山田" aria-label="姓"/><input id="f-mei" class="ic" value="${esc(pf.mei)}" placeholder="名）太郎" aria-label="名"/></div>
+          <div class="grid2"><input id="f-sei" class="ic" type="text" inputmode="text" lang="ja" value="${esc(pf.sei)}" placeholder="姓）山田" aria-label="姓"/><input id="f-mei" class="ic" type="text" inputmode="text" lang="ja" value="${esc(pf.mei)}" placeholder="名）太郎" aria-label="名"/></div>
           ${pf.errs.name?`<div class="err">${pf.errs.name}</div>`:''}</div>
         <div style="margin-bottom:14px"><label class="fl" for="f-seik">フリガナ（任意）</label>
           <div class="grid2"><input id="f-seik" class="ic" value="${esc(pf.seiKana)}" placeholder="セイ）ヤマダ" aria-label="セイ（フリガナ）"/><input id="f-meik" class="ic" value="${esc(pf.meiKana)}" placeholder="メイ）タロウ" aria-label="メイ（フリガナ）"/></div>
@@ -3583,7 +3611,7 @@ function renderPatientDetail(pid){
   olMaybeSync();
   const exams=store.patientExams(pid);const a=computeAge(p.birth);
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>${esc(p.name)}</h1><div class="sub"><span class="mono">${esc(p.no)}</span>${p.chartNo?' ・ カルテ'+esc(p.chartNo):''}${a!=null?' ・ '+a+'歳':''}</div></div></header>
+    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>${esc(p.name||"氏名未確認")}</h1><div class="sub"><span class="mono">${esc(p.no)}</span>${p.chartNo?' ・ カルテ'+esc(p.chartNo):''}${a!=null?' ・ '+a+'歳':''}</div></div></header>
     <div class="wrap pd">
       ${rosterNotice(p)}
       ${p.notes&&p.notes.trim()?`<div class="banner" style="margin-top:12px;background:#f8fafc;border-color:#cbd5e1;color:#334155;white-space:pre-wrap">📝 メモ：${esc(p.notes)}</div>`:''}
@@ -3935,10 +3963,12 @@ function buildPrint(patient,ex){
     ${type==='mixed'?`<div class="pleg">P混検（混合歯列期歯周病検査）：乳歯を含めて検査・ポケット検査は行わない　／　歯番の A〜E＝乳歯（A乳中切歯〜E第二乳臼歯）　／　プラーク＝染め出された面（頬・近・遠・舌）、−＝なし、未＝未記録　／　欠（網掛け）＝欠損</div>`:`<div class="pleg"><b>太字</b>＝4mm以上　／　<span class="dU">下線</span>＝6mm以上　／　<span class="bopc">○</span>囲み＝BOP陽性　／　${type==='precision'?'':'<span class="pusm">排</span>＝排膿（出血ありとして数える）　／　'}${type==='precision'?'·＝未測定':'未＝未測定'}　／　欠（網掛け）＝欠損　／　<span class="prvm">前</span>＝前回値のまま（今回は確認していない）　／　動揺度 ${opt.strict?'未＝未記録・0＝動揺なし':'−＝0または未記録'}${ORDER.some(n=>ex.teeth[n]&&ex.teeth[n].primary)?'　／　A〜E・乳＝乳歯（深さは測らない）':''}</div>`}
     <div class="pfoot">出力日 ${ymdJP(ymdToday())}${ver}　・　歯周検査アプリ v${APP_VERSION}（本紙は診療録綴じ込み用）</div>`;
 }
-function printExam(patient,ex,pdf){
+function printExam(patient,ex,pdf,pdfOnly=false){
+  const ctx=pe,skip=!!mpSkip;
+  if(nameBeforePrint(patient,()=>{if(pe===ctx)printExam(patient,ex,pdf,skip);}))return;
   if(!confirmRosterPrint(patient))return;
   const html=`<div class="psheet p-${ex.type||'basic'}">${buildPrint(patient,ex)}</div>`;
-  const job={spec:'exam',file:pdfFileName('歯周検査',patient,ex.date)};
+  const job={spec:'exam',file:pdfFileName('歯周検査',patient,ex.date)};if(pdfOnly)job.mini=false;
   if(pdf)return startPdf(Object.assign({html},job));
   startPrint(html,'歯周検査_'+((patient?patient.name:'').replace(/\s/g,'')||'患者')+'_'+ex.date,EXAM_PAGE_CSS,job);
 }
@@ -4032,17 +4062,18 @@ function ageNote(p,ed){return `<div id="age-note" role="status">${ageMessage(p,e
 function refreshEditorAge(p){
   const ed=route.name==='doc'?dc:route.name==='perio'?pe:null;
   if(!ed||ed.pid!==p.id)return;
+  updatePatientTag(p);
   const note=document.getElementById('age-note');
   if(note)note.innerHTML=ageMessage(p,ed);
   if(ed===dc){
     const label=document.getElementById('doc-age'),age=computeAge(p.birth);
     if(label)label.textContent=age==null?'':' ・ '+age+'歳';
-    setHdrH();if(docView()==='paper')paperDraw();else fitMarkGrid();
+    setHdrH();if(dc.readOnly||docView()==='paper')paperDraw();else fitMarkGrid();
   }else fitPe();
 }
 function applyAgeTeeth(){
   const ed=route.name==='doc'?dc:route.name==='perio'?pe:null;
-  if(!ed||ed.pid!==route.patientId||docBusy||saveBusy)return;
+  if(!ed||ed.readOnly||ed.pid!==route.patientId||docBusy||saveBusy)return;
   const p=store.getPatient(ed.pid);
   if(ed===dc)mkEnd();
   const plan=lateTeethPlan(p,ed);
@@ -4443,7 +4474,7 @@ function applyMarkStates(d,marks,today=false){
   }
 }
 // 図の面に印（今選んでいる種類）を付ける・外す。変わったら true
-function setMark(t,i,on){const d=dc.data,v=dc.markMode||1;if(![1,2,4].includes(v)||!ORDER.includes(t)||![0,1,2,3].includes(i)||d.teeth[t]===1)return false;
+function setMark(t,i,on){if(!dc||dc.readOnly)return false;const d=dc.data,v=dc.markMode||1;if(![1,2,4].includes(v)||!ORDER.includes(t)||![0,1,2,3].includes(i)||d.teeth[t]===1)return false;
   const m=((d.marks||{})[t]||[0,0,0,0]).slice();if(!!(m[i]&v)===on)return false;m[i]^=v;
   const marks=Object.assign({},d.marks);if(m.some(x=>x))marks[t]=m;else delete marks[t];d.marks=marks;
   // 印を付けたら、紙の「歯と歯肉の状態」にも入れる（よく磨けていますを選んでいるときは磨き残しを足さない）
@@ -4708,7 +4739,7 @@ function guideDecision(pid,d,id){
 }
 function s3PaperNote(d){return guideDecision(dc.pid,d,dc.docId);}
 function syncGuide(reset){
-  if(!dc||dc.kind!=='s3')return;
+  if(!dc||dc.readOnly||dc.kind!=='s3')return;
   const d=dc.data;
   if(d.printedAt)return;
   const must=s3PaperNote(d).need;
@@ -4742,25 +4773,124 @@ const printingDocs=new Set();
 function pendingDocs(pid){
   return store.docs.filter(x=>!x.voided&&(!pid||x.patientId===pid)&&x.data&&x.data.given===true&&!x.data.printedAt);
 }
+// 印刷待ちの一覧からだけ外す。端末の表示設定に文書の版を記録する。
+const PENDING_HIDE_PREFIX='perio.pending-hide.v1:';
+const pendingHideKey=id=>PENDING_HIDE_PREFIX+id;
+function pendingVersion(x){
+  let hash=2166136261;
+  const body=docBody(x.kind,x.date,x.data);
+  for(let i=0;i<body.length;i++)hash=Math.imul(hash^body.charCodeAt(i),16777619);
+  return JSON.stringify([x.patientId,x.createdAt||'',x.updatedAt||'',hash]);
+}
+function pendingIsHidden(x){
+  try{
+    const version=localStorage.getItem(pendingHideKey(x.id));
+    return version!==null&&version===pendingVersion(x);
+  }catch(_){return false;}
+}
+function pendingSetHidden(id,version){
+  try{
+    const key=pendingHideKey(id);
+    if(version===null)localStorage.removeItem(key);
+    else localStorage.setItem(key,version);
+    return true;
+  }catch(_){return false;}
+}
+function pendingPatientLabel(p){
+  return String(p.name||'').trim()||(p.chartNo?'カルテ番号 '+p.chartNo:p.no||'氏名未入力');
+}
 function pendingHTML(pid){
-  const list=pendingDocs(pid).sort((a,b)=>b.date.localeCompare(a.date));
+  const list=pendingDocs(pid).filter(x=>store.getPatient(x.patientId)).sort((a,b)=>b.date.localeCompare(a.date));
   if(!list.length)return '';
-  return '<details class="visit-pending" '+(pid?'open':'')+'><summary>印刷待ち・未印刷　'+list.length+'件</summary>'+
-    list.map(x=>{
-      const p=store.getPatient(x.patientId);if(!p)return '';
-      const sent=printingDocs.has(x.id);
-      return '<button class="tog" '+(sent?'disabled':'')+' onclick="APP.pendingOpen('+jsq(x.id)+')">'+esc(x.date)+'　'+
-        (pid?'':esc(p.name)+'　')+esc(docLabel(x))+'　'+(sent?'送信・印刷中':'開く ›')+'</button>';
-    }).join('')+'</details>';
+  const shown=[],hidden=[];
+  list.forEach(x=>{(pendingIsHidden(x)?hidden:shown).push(x);});
+  const label=x=>esc(x.date)+'　'+(pid?'':esc(pendingPatientLabel(store.getPatient(x.patientId)))+'　')+esc(docLabel(x));
+  const rows=shown.map(x=>{
+    const sent=printingDocs.has(x.id);
+    const hold=!sent?' data-pending-id="'+esc(x.id)+'" aria-describedby="pending-hold-hint"':'';
+    return '<button type="button" class="tog"'+hold+(sent?' disabled':'')+' onclick="APP.pendingOpen('+jsq(x.id)+')">'+label(x)+'　'+
+      (sent?'送信・印刷中':'開く ›')+'</button>';
+  }).join('');
+  const hint=shown.some(x=>!printingDocs.has(x.id))?'<p class="pending-hint" id="pending-hold-hint">一覧から外すには行を長押し</p>':'';
+  const removed=hidden.length?'<details class="pending-hidden"><summary>一覧から外した文書　'+hidden.length+'件</summary>'+
+    hidden.map(x=>'<button type="button" class="tog" onclick="APP.pendingRestore('+jsq(x.id)+')">'+label(x)+'　一覧に戻す</button>').join('')+'</details>':'';
+  return '<details class="visit-pending" '+(pid?'open':'')+'><summary>印刷待ち・未印刷　'+shown.length+'件</summary>'+hint+rows+removed+'</details>';
 }
 function pendingRefresh(){
   const el=document.getElementById('visit-pending');
-  if(el)el.innerHTML=pendingHTML(route.name==='visit'?route.patientId:null);
+  if(!el)return;
+  const open=!!el.querySelector('.visit-pending[open]'), showHidden=!!el.querySelector('.pending-hidden[open]');
+  el.innerHTML=route.name==='visit'&&visit?.current===4?'':pendingHTML(route.name==='visit'?route.patientId:null);
+  const list=el.querySelector('.visit-pending'),hidden=el.querySelector('.pending-hidden');
+  if(open&&list)list.open=true;
+  if(showHidden&&hidden)hidden.open=true;
 }
+function pendingRestore(id){
+  if(!['home','visit'].includes(route.name))return;
+  if(!pendingSetHidden(id,null)){toast('⚠ 一覧に戻せませんでした。');return;}
+  pendingRefresh();
+}
+function pendingHide(button){
+  if(!['home','visit'].includes(route.name)||!button.isConnected||button.disabled)return;
+  const id=button.dataset.pendingId;
+  const x=pendingDocs().find(o=>o.id===id);
+  if(!x||printingDocs.has(id))return;
+  const version=pendingVersion(x),p=store.getPatient(x.patientId);
+  if(!p||!confirm(pendingPatientLabel(p)+'　'+docLabel(x)+'（'+x.date+'）を、印刷待ちの一覧から外しますか？\n文書は患者ページに残ります。'))return;
+  if(!pendingSetHidden(id,version)){toast('⚠ 一覧から外せませんでした。');return;}
+  pendingRefresh();
+}
+let pendingHold=null;
+const pendingSuppressClick=new WeakSet();
+const PENDING_HOLD_MS=550;
+function pendingClearHold(){
+  const hold=pendingHold;
+  if(!hold)return;
+  clearTimeout(hold.timer);
+  hold.button.classList.remove('pending-held');
+  pendingHold=null;
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary){pendingClearHold();return;}
+  pendingClearHold();
+  const button=e.target.closest('button[data-pending-id]');
+  if(!button||button.disabled||e.button!==0)return;
+  pendingSuppressClick.delete(button);
+  pendingHold={button,pointer:e.pointerId,x:e.clientX,y:e.clientY,start:performance.now(),
+    timer:setTimeout(()=>button.classList.add('pending-held'),PENDING_HOLD_MS)};
+});
+document.addEventListener('pointermove',e=>{
+  const hold=pendingHold;
+  if(!hold||e.pointerId!==hold.pointer||Math.hypot(e.clientX-hold.x,e.clientY-hold.y)<=10)return;
+  pendingSuppressClick.add(hold.button);
+  pendingClearHold();
+});
+document.addEventListener('pointercancel',e=>{
+  if(pendingHold&&pendingHold.pointer===e.pointerId)pendingClearHold();
+});
+document.addEventListener('pointerup',e=>{
+  const hold=pendingHold;
+  if(!hold||hold.pointer!==e.pointerId)return;
+  pendingClearHold();
+  if(performance.now()-hold.start<PENDING_HOLD_MS||e.target.closest('button[data-pending-id]')!==hold.button)return;
+  pendingSuppressClick.add(hold.button);
+  setTimeout(()=>pendingHide(hold.button),0);
+});
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button[data-pending-id]');
+  if(!button||e.detail===0||!pendingSuppressClick.has(button))return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+},true);
+document.addEventListener('contextmenu',e=>{
+  if(e.target.closest('button[data-pending-id]'))e.preventDefault();
+});
+window.addEventListener('storage',e=>{
+  if(['home','visit'].includes(route.name)&&(!e.key||e.key.startsWith(PENDING_HIDE_PREFIX)))pendingRefresh();
+});
 function pendingOpen(id){
   const x=pendingDocs().find(o=>o.id===id);
   if(!x||printingDocs.has(id)){pendingRefresh();return;}
-  if(drafts.doc){toast('先に文書の下書きを再開してください。');return;}
   const bit=isS1Doc(x)?2:4;
   visitReset();
   visit={pid:x.patientId,mask:bit,current:bit,done:0,day:x.date,s1:null};
@@ -4793,13 +4923,15 @@ function printReceipt(docs){
     const x=store.docs.find(o=>o.id===item.id&&o.patientId===item.pid);
     return x&&!x.voided&&docBody(x.kind,x.date,x.data)===item.body;
   });
-  receive.pending=()=>{if(!done){entries.forEach(x=>printingDocs.add(x.id));pendingRefresh();}};
+  receive.pending=()=>{if(!done){entries.forEach(x=>{printingDocs.add(x.id);pendingSetHidden(x.id,null);});pendingRefresh();}};
   return receive;
 }
 function outputVisitDocs(pid,docs,copy,pdfOnly){
   const p=store.getPatient(pid);
   if(!p||!docs.length||docs.some(x=>x.patientId!==pid||x.voided||x.date!==docs[0].date||printingDocs.has(x.id)))return;
+  if(docs.some(x=>!store.docs.includes(x))){showErr('記録が変わりました。患者ページから開き直してください。');return;}
   if(pdfState||pdfBusy){toast('⚠ 保存済みです。印刷待ちから開いてください。');return;}
+  if(nameBeforePrint(p,()=>outputVisitDocs(pid,docs,copy,pdfOnly)))return;
   if(!confirmRosterPrint(p)){toast('保存しました。印刷待ちに残しています');return;}
   try{
     const sheets=docs.map(x=>docSheet(p,x.kind,x.data,x));
@@ -4813,7 +4945,7 @@ function outputVisitDocs(pid,docs,copy,pdfOnly){
   }catch(_){showErr('記録は保存しました。印刷待ちからもう一度開いてください。');}
 }
 async function saveVisitDoc(pdfOnly){
-  if(docBusy||printLock||!dc||route.name!=='doc')return;
+  if(docBusy||printLock||!dc||dc.readOnly||route.name!=='doc')return;
   const cur=dc,d=dc.data,v=visit;
   syncGuide(false);
   const plan=docPlan();
@@ -4845,7 +4977,7 @@ function guideMinHTML(d){const m=guideMinutes(d);return `<span style="color:${m!
 const remarksLimit=()=>dc&&dc.kind==='s1c'?180:300;
 function remarksCountHTML(v){const n=String(v||'').length,lim=remarksLimit();return n>lim?`<span style="color:var(--bad);font-weight:700">${n}字（目安 ${lim}字を超えています。紙が2枚にこぼれることがあります）</span>`:`<span style="color:var(--soft)">${n}字（目安 ${lim}字まで）</span>`;}
 function refreshDocSave(){
-  if(!dc||route.name!=='doc')return;
+  if(!dc||dc.readOnly||route.name!=='doc')return;
   if(dc.birthPending){
     const el=document.getElementById('age-note');
     if(el){const msg=ageMessage(store.getPatient(dc.pid),dc);if(el.innerHTML!==msg){el.innerHTML=msg;setHdrH();}}
@@ -4953,6 +5085,12 @@ function paperTimePanel(d){
 }
 function paperDraw(){clearTimeout(pvT);pvT=null;const box=document.getElementById('pv-paper');if(!box||!dc)return;paperCss();
   const p=store.getPatient(dc.pid);if(!p)return;
+  if(dc.readOnly){
+    box.onclick=null;
+    box.innerHTML=docSheet(p,dc.kind,dc.data,dc.viewRecord)(false);
+    box.querySelectorAll('[data-a]').forEach(el=>el.removeAttribute('data-a'));
+    fitPaper();return;
+  }
   PV_PICK=true;try{box.innerHTML=docSheet(p,dc.kind,dc.data,dc.docId&&store.docs.find(x=>x.id===dc.docId))(false);}finally{PV_PICK=false;}
   const sh=box.querySelector('.dsheet');if(!sh)return;const w=paperWarn(dc.data,dc.kind);
   const mark=(el,z,nm)=>{if(!el)return;el.setAttribute('data-z',z);el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label',nm+'を直す');
@@ -4993,8 +5131,125 @@ let pvT=null;
 function paperSoon(){if(typeof document==='undefined'||!document.getElementById||!document.getElementById('pv-paper'))return;clearTimeout(pvT);
   pvT=setTimeout(()=>{pvT=null;if(dc&&document.getElementById('pv-paper'))paperDraw();},250);}
 if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',()=>{if(route&&route.name==='doc'){setHdrH();fitPaper();fitMarkGrid();}});window.addEventListener('orientationchange',()=>setTimeout(fitPaper,300));}
+// 閲覧時には編集用の部品を置かず、保存済みの版から印刷と同じ紙を表示する。
+function viewedRecord(){
+  if(!dc?.readOnly||route.name!=='doc'||route.patientId!==dc.pid)return null;
+  const x=store.patientDocs(dc.pid).find(r=>r.id===dc.docId);
+  if(!x||JSON.stringify(x)!==dc.viewStamp){
+    showErr('記録が別の画面で変わりました。患者ページから開き直してください。');return null;
+  }
+  if(printingDocs.has(x.id)){toast('この文書は印刷中です');return null;}
+  return x;
+}
+function startDocEdit(){
+  const x=viewedRecord();if(!x||docBusy||pdfState||!tabGuard())return;
+  const dr=drafts.doc;
+  if(dr&&dr.pid===dc.pid&&dr.docId===x.id)return APP.resumeDraft('doc',true);
+  if(!draftGuard('doc'))return;
+  zoomReset();dc.readOnly=false;delete dc.viewStamp;
+  if(dc.kind==='s3'&&x.date===ymdToday())syncGuide(false);
+  render();window.scrollTo(0,0);
+}
+function renderSavedDoc(p){
+  const x=store.patientDocs(p.id).find(r=>r.id===dc.docId);
+  if(!x)return go({name:'patientDetail',patientId:p.id});
+  dc.viewStamp=JSON.stringify(x);dc.viewRecord={history:x.history};
+  dc.data=clone(x.data);dc.kind=x.kind;
+  if(dc.data.given===undefined){dc.data.given=true;dc.data.printedAt=x.date;}
+  const d=dc.data,plan=docPlan(),given=d.given!==false,active=plan.active;
+  const both=bothDocs(p.id,x.date,x.id);
+  const combined=!active&&given&&both.s1&&both.s3.some(r=>r.data.given!==false);
+  const advance=active&&plan.prints;
+  const action=advance?'advance':given?'print':'copy';
+  const label=advance?(plan.pending?(plan.send?'歯管と実地指導を印刷':'歯管を印刷'):'印刷する'):!given?'控だけ印刷':d.printedAt?'再印刷':'印刷する';
+  const next=active&&!advance;
+  const sameDraft=drafts.doc?.docId===x.id&&drafts.doc.pid===p.id;
+  app.innerHTML=`<header class="bar saved-header"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button>
+    <div class="htxt"><h1>${esc(docLabel(x))}</h1><div class="sub">${patientTag(p)}　${ymdJP(x.date)}</div></div>
+    <b class="view-mode">閲覧モード</b>
+    ${active?visitButton():''}<button class="pvbtn" id="doc-edit" onclick="APP.startDocEdit()">再編集</button></header>
+    <div class="pview" id="pview"><div class="pv-top"><span class="pv-hint">${esc(paperLabel(x))}　${sameDraft?'再編集で下書きを再開できます':'2本指で拡大・縮小'}</span></div>
+      <div class="pv-paper" id="pv-paper"></div></div>
+    <div class="dbar saved-actions">
+      ${given||plan.pending?`<button class="tog${dc.copy?' sel':''}" aria-pressed="${dc.copy}" onclick="APP.docCopyTog()">${dc.copy?'☑':'□'} 控も印刷</button>`:''}
+      ${mpOn()?`<button class="dbar-alt" onclick="APP.savedAction('${action}',true)">PDF</button>`:''}
+      ${combined?'<button class="dbar-sub" id="dbar-both" onclick="APP.savedAction(\'both\')">まとめて印刷</button>':''}
+      ${advance&&plan.pending&&given&&d.printedAt?'<button class="dbar-sub" onclick="APP.savedAction(\'print\')">実地指導を再印刷</button>':''}
+      <button class="${next?'dbar-sub':'dbar-main'}" id="${next?'saved-print':'dbar-pdf'}" onclick="APP.savedAction('${action}')">${label}</button>
+      ${next?`<button class="dbar-main" id="dbar-pdf" onclick="APP.savedAction('advance')">${plan.next?VISIT_NAME[plan.next]+'へ →':'終了'}</button>`:''}
+    </div>`;
+  paperDraw();if(magnify.key)zoomDraw();else updateZoomControl();
+}
+// 閲覧中の印刷では文書を保存し直さず、印刷確認だけを従来の処理に渡す。
+function savedAction(action,pdfOnly=false){
+  const x=viewedRecord();if(!x||pdfState||!pdfFree())return;
+  const plan=docPlan(),copy=dc.copy;
+  if(action==='copy')return printDoc(true,true,pdfOnly);
+  if(action==='both')return printBoth(dc.pid,x.date,true,copy,x.id);
+  if(action==='print'&&dc.data.given!==false)return outputVisitDocs(dc.pid,[x],copy,pdfOnly);
+  if(action!=='advance'||!plan.active||visit.day!==x.date)return;
+  const batch=[];
+  if(plan.pending)batch.push(plan.pending);
+  if(plan.send)batch.push(x);
+  if(plan.defer&&!paperGiven(x)){visit.s1=x.id;visit.copy=copy;}
+  visitDone(plan.bit);
+  if(batch.length)outputVisitDocs(x.patientId,batch,copy,pdfOnly);
+}
+function patientTag(p){
+  if(!p)return '';
+  return `<span id="patient-tag">${esc(p.name||'氏名未確認')}　<span class="mono">${p.chartNo?'カルテ '+esc(p.chartNo):esc(p.no)}</span></span>`;
+}
+function updatePatientTag(p){
+  if(route.patientId!==p.id)return;
+  const el=document.getElementById('patient-tag');if(el)el.outerHTML=patientTag(p);
+}
+// 番号だけで開始したときは、印刷の直前に氏名を補える。キャンセルしても元の記録は残る。
+function nameBeforePrint(p,retry){
+  if(!p)return true;
+  if(nz(p.name))return false;
+  if(document.getElementById('name-for-print'))return true;
+  const host=document.createElement('div'),before=route,snapshot=JSON.stringify(p);
+  host.id='name-for-print';
+  host.innerHTML=`<div class="ov-bg"></div><section class="ov-box" style="max-width:460px" role="dialog" aria-modal="true" aria-label="印刷前の氏名確認">
+    <div class="ov-head"><b>カルテ ${esc(p.chartNo)}　印刷前の氏名確認</b></div>
+    <div class="ov-body"><label for="print-name">紙に載せる氏名</label>
+    <input class="ic" lang="ja" type="text" inputmode="text" id="print-name" autocomplete="off" maxlength="100" placeholder="姓と名を入力" style="width:100%;margin:8px 0;font-size:16px"/>
+    <p role="alert" style="color:var(--bad)"></p><div class="row"><button class="tog" id="print-later">あとで印刷</button>
+    <button class="btn-primary" style="flex:1" id="print-named">氏名を登録して印刷</button></div></div></section>`;
+  document.body.appendChild(host);
+  const input=host.querySelector('input'),msg=host.querySelector('p'),ok=host.querySelector('#print-named'),cancel=host.querySelector('#print-later');
+  cancel.onclick=()=>host.remove();
+  ok.onclick=async()=>{
+    const name=input.value.trim().replace(/\s+/g,' ');
+    if(before===route&&store.getPatient(p.id)===p&&nz(p.name)){
+      if(confirm('名簿から氏名が届きました。カルテ '+p.chartNo+'　'+p.name+' さんで印刷しますか？')){host.remove();retry();}
+      return;
+    }
+    if(before!==route||store.getPatient(p.id)!==p||snapshot!==JSON.stringify(p)||drafts.pf?.for===p.id||!tabGuard()){
+      msg.textContent='患者情報が変わったか下書きがあります。患者ページで確認してから印刷してください。';return;
+    }
+    if(!nz(name)){msg.textContent='氏名を入力してください';input.focus();return;}
+    ok.disabled=cancel.disabled=input.disabled=true;
+    const bak={...p};
+    Object.assign(p,splitName(name),{name});
+    let saved=false;
+    try{saved=await db.savePatient(p,false);}catch(_){}
+    if(!saved){
+      Object.assign(p,bak);ok.disabled=cancel.disabled=input.disabled=false;
+      msg.textContent='氏名を保存できませんでした。もう一度お試しください。';return;
+    }
+    host.remove();updatePatientTag(p);
+    if(before!==route||store.getPatient(p.id)!==p||p.name!==name)return;
+    if(route.name==='doc'&&document.getElementById('pv-paper'))paperDraw();
+    if(route.name==='visit'||route.name==='patientDetail')render();
+    retry();
+  };
+  input.focus();return true;
+}
 function renderDoc(pid){
   const p=store.getPatient(pid);if(!p||!dc||dc.pid!==pid)return go({name:'home'});
+  if(dc.readOnly)return renderSavedDoc(p);
+  if(dc.docId&&RS.st&&!Object.prototype.hasOwnProperty.call(RS.edit,rsKey('docs',dc.docId)))rsEditMark('docs',dc.docId);
   const d=dc.data,kind=dc.kind,a=computeAge(p.birth);
   const seg=(f,opts)=>`<div class="seg">${opts.map(o=>`<button class="${d[f]===o?'on':''}" onclick="APP.docSeg('${f}','${o}')">${o}</button>`).join('')}</div>`;
   const chips=(f)=>{const opts=docOpts(f);return `<div class="chips">${opts.map((o,i)=>{const on=(d[f]||[]).indexOf(o)>=0;return `<button class="tog${on?' sel':''}" ${f==='state'?'data-fig-state="'+esc(o)+'" ':''}onclick="APP.docCk('${f}',${i})">${esc(o)}</button>`;}).join('')}</div>`;};
@@ -5139,7 +5394,7 @@ function renderDoc(pid){
       <button class="dbar-main" id="dbar-pdf" onclick="APP.docPrint(true)"${mpOn()?` title="Mac mini のプリンター（${esc(MP.printer)}）から印刷します"`:''}>印刷する</button>`
     :`${pdfOnlyBtn('docPrintCopy','控をPDF')}${bothBtn}<button class="dbar-sub" id="dbar-pdf" onclick="APP.docPrintCopy(true)">控だけ印刷</button>
       <button class="dbar-main" onclick="APP.docSave()">記録のみで終了</button>`;
-  const hdr=`<header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${esc(p.name)}　<span class="mono">${esc(p.no)}</span><span id="doc-age">${a!=null?' ・ '+a+'歳':''}</span></div></div>${fields}<div class="hbtns">${visitButton()}<span id="auto-doc" class="auto-status" title="入力中は下書きに自動保存します"></span></div>${ageNote(p,dc)}</header>`;
+  const hdr=`<header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${kind==='s3'?docLabel({kind,data:d}):'治療のお知らせ'}</h1><div class="sub">${patientTag(p)}<span id="doc-age">${a!=null?' ・ '+a+'歳':''}</span></div></div>${fields}<div class="hbtns">${visitButton()}<span id="auto-doc" class="auto-status" title="入力中は下書きに自動保存します"></span></div>${ageNote(p,dc)}</header>`;
   // ── v0.28 見本：紙の画面。印刷と同じ1枚を画面に収め、チェックは紙を直接押す。図・特記事項・時間は押すと入力欄が開き、字を書く欄は1行の入力が開く ──
   const swBtn=`<button class="pvbtn pv-sw" id="pv-sw" onclick="APP.docView('paper')" title="印刷と同じ1枚を見ながら直す（見本）">📄 紙の画面</button>`;
   if(docView()==='paper'){
@@ -5180,7 +5435,7 @@ async function voidRecord(col,r,a){const bak={voided:r.voided,history:r.history,
   if(await (col==='exams'?db.saveExam(r,false):db.saveDoc(r,false)))return true;
   Object.assign(r,bak);if(bak.voided===undefined)delete r.voided;if(bak.history===undefined)delete r.history;return false;}
 async function docSaveCore(){ // 戻り値false＝端末への保存失敗（画面の入力と dirty は残し、保存済みの文書は元の内容に戻す）
-  if(docBusy||!dc||route.name!=='doc'||!checkLateTeeth(dc))return false;docBusy=true;
+  if(docBusy||!dc||dc.readOnly||route.name!=='doc'||!checkLateTeeth(dc))return false;docBusy=true;
   try{
     const editor=dc,stampData=JSON.stringify([dc.kind,dc.data]);
     const settle=()=>{
@@ -5328,11 +5583,13 @@ function docSheet(p,kind,data,saved){const n=editCount(saved);
   const doc={kind,data:n?Object.assign({},data,{revNote:`修正版（第${n+1}版）`}):data};
   const build=kind!=='s3'?buildDocS1:data.eisei===false?buildDocKino:buildDocS3;
   return copy=>`<div class="dsheet">${build(p,doc,copy)}</div>`;}
-function printDoc(copyOnly,pdf){
-  const p=store.getPatient(dc.pid);if(!confirmRosterPrint(p))return;
+function printDoc(copyOnly,pdf,pdfOnly=!!mpSkip){
+  const ctx=dc,p=store.getPatient(dc.pid);
+  if(nameBeforePrint(p,()=>{if(dc===ctx)printDoc(copyOnly,pdf,pdfOnly);}))return;
+  if(!confirmRosterPrint(p))return;
   const sheet=docSheet(p,dc.kind,dc.data,dc.docId&&store.docs.find(x=>x.id===dc.docId));
   const html=copyOnly?sheet(true):sheet(false)+(dc.copy?sheet(true):'');
-  const job={spec:'doc',file:pdfFileName(docLabel(dc),p,dc.data.date)};
+  const job={spec:'doc',file:pdfFileName(docLabel(dc),p,dc.data.date)};if(pdfOnly)job.mini=false;
   if(pdf)return startPdf(Object.assign({html},job));
   startPrint(html,docLabel(dc)+'_'+((p.name||'').replace(/\s/g,''))+'_'+dc.data.date,DOC_PAGE_CSS,job);
 }
@@ -5466,7 +5723,7 @@ const nrLookup=(no,onWait)=>HataRoster.lookupFresh?HataRoster.lookupFresh(String
 const NR_REFRESHING='名簿にまだいないので、Mac mini が今日の予約を取り直しています（1分ほど）…　急ぐときは手で入れてもかまいません';
 const NR_FAILED='名簿の取り直しがうまくいきませんでした（Mac mini がどこでもアポから予約を取れませんでした）。手で入れてください';
 const NR_WAITED='取り直しても名簿にこのカルテ番号の人はいません。どこでもアポの予約にカルテ番号が入っているか確かめるか、手で入れてください';
-function nrInit(){if(!hasNR())return Promise.resolve();return HataRoster.info().then(i=>{NR.paired=i;if(i)checkRosterQueue();if(i&&route?.name==='home'&&document.activeElement?.matches('#q,#quick-name')){intakePaint();nrHomeAuto();return;}if(i&&route&&(route.name==='home'||route.name==='backup'||route.name==='patientForm'))render();}).catch(()=>{});}
+function nrInit(){if(!hasNR())return Promise.resolve();return HataRoster.info().then(i=>{NR.paired=i;if(i)checkRosterQueue();if(i&&route?.name==='home'&&document.activeElement?.matches('#q,#quick-name')){intakePaint();nrHomeAuto();return;}if(i&&route?.name==='patientForm'){nrPaint();return;}if(i&&route&&(route.name==='home'||route.name==='backup'))render();}).catch(()=>{});}
 function nrErr(e){NR.errKind=e&&e.kind||'';NR.err=NR.errKind==='net'?'名簿（Mac mini）につながりません（院内の Wi-Fi か確かめてください）':(e&&e.message||'名簿（Mac mini）でエラー');
   if(NR.errKind==='unpaired')NR.paired=null;}
 // カルテ番号を打ち終えて少し止まったら聞く。打ち直したあとに届いた古い返事は捨てる（返事に付いた番号と今の欄を比べる）
@@ -5474,7 +5731,7 @@ function nrAsk(no,now){clearTimeout(NR.timer);const k=normNo(no);NR.key=k;NR.can
   NR.timer=setTimeout(()=>{nrLookup(no,()=>{if(NR.key!==k)return;NR.refreshing=true;nrPaint();}).then(j=>{
       // 画面を閉じた・番号が変わった＝答えは捨てる。同じ番号の画面を開き直したら聞き直す（「取り直しています」のまま残さない）
       if(NR.key!==k||normNo(j.no)!==k||!pf||normNo(pf.chartNo)!==k){if(NR.key===k){NR.key='';NR.refreshing=false;}return;}
-      NR.refreshing=false;NR.waited=!!j.waited;NR.failed=!!j.refresh_failed;NR.cand=j.found&&j.item?nrItem(j.item):null;NR.asof=j.asof||'';NR.stale=!!j.stale;nrPaint();},
+      NR.refreshing=false;NR.waited=!!j.waited;NR.failed=!!j.refresh_failed;NR.cand=j.found&&j.item&&normNo(j.item.no)===k?nrItem(j.item):null;NR.asof=j.asof||'';NR.stale=!!j.stale;nrPaint();},
     e=>{if(NR.key!==k)return;NR.refreshing=false;nrErr(e);nrPaint();});},now?0:450);}
 function nrPaint(){const el=document.getElementById('dict-cands');if(el)el.innerHTML=dictCandsHTML();}
 // 名簿の1人（Mac mini の答え → ホームで探した答え → この端末の名簿）
@@ -5508,6 +5765,13 @@ function intakeItem(){
   return h&&h.q===homeQ&&h.items&&h.items.find(it=>normNo(it[0])===normNo(homeQ));
 }
 // 名簿の候補だけが変わっても氏名欄は置き換えない（iPadの日本語変換中も同じ欄を使う）。
+function trackJapaneseInput(el){
+  const state={active:false,ended:-Infinity,
+    confirming(e){return state.active||e.isComposing||e.keyCode===229||performance.now()-state.ended<100;}};
+  el.addEventListener('compositionstart',()=>{state.active=true;});
+  el.addEventListener('compositionend',()=>{state.active=false;state.ended=performance.now();});
+  return state;
+}
 function intakePaint(){
   const host=document.getElementById('intake');if(!host)return;
   const no=visitMask&&!visitBrowse?chartKey(homeQ):'';
@@ -5517,20 +5781,22 @@ function intakePaint(){
   }
   if(!intake||intake.no!==no)intake={no,name:''};
   const h=NR.home&&NR.home.q===homeQ?NR.home:null,found=intakeItem();
-  if(found&&!intake.name&&document.activeElement!==document.getElementById('quick-name')){
+  if(found&&!h.stale&&!intake.name&&document.activeElement!==document.getElementById('quick-name')){
     host.replaceChildren();return;
   }
   if(host.dataset.no!==no||!host.firstChild){
     host.dataset.no=no;
     host.innerHTML=`<div class="quick-card">
       <div class="quick-top"><b>カルテ ${esc(no)}</b><span id="quick-status"></span></div>
-      <div class="quick-row"><label for="quick-name">氏名</label>
-        <input class="ic" id="quick-name" value="${esc(intake.name)}" autocomplete="off" enterkeyhint="done" maxlength="100" placeholder="姓と名を入力"/>
+      <div class="quick-row"><label for="quick-name">氏名（任意）</label>
+        <input class="ic" id="quick-name" type="text" inputmode="text" lang="ja" value="${esc(intake.name)}" autocomplete="off" enterkeyhint="done" maxlength="100" placeholder="氏名が分かれば入力"/>
         <button type="button" class="btn-primary" id="quick-start" onclick="APP.startByName()">診療を開始する</button>
       </div><div role="alert" id="quick-error"></div></div>`;
     const el=document.getElementById('quick-name');
+    const ime=trackJapaneseInput(el);
+    el.addEventListener('compositionend',()=>{intake.name=el.value;});
     el.addEventListener('input',()=>{intake.name=el.value;document.getElementById('quick-error').textContent='';});
-    el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();APP.startByName();}});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!ime.confirming(e)){e.preventDefault();APP.startByName();}});
   }
   const st=document.getElementById('quick-status');
   st.textContent=found?'名簿に候補があります。氏名を確認してください':!nrUse()||h&&h.err?'名簿に未接続・手入力できます':
@@ -5541,13 +5807,22 @@ function intakeLock(on){
   registering=on;
   for(const el of document.querySelectorAll('#q,#quick-name,#quick-start,.visit-choice,.visit-search-row button,#plist button'))el.disabled=on;
 }
-// 判定に使うのは照会したカルテ番号とフルネーム。名簿の情報で入力済みの値を置き換えない。
+// 入力した氏名全体がかなのときは、名簿の姓・名の読みと照合する。
+function rosterReadingMatch(name,it){
+  const typed=nz(name);
+  return !!(it[1]&&it[2]&&it[4]&&it[5])&&/^[ァ-ヺー・]+$/.test(typed)&&typed===nz(it[4]+it[5]);
+}
 function rosterPatch(p,it){
   if(!it||!p.chartNo||normNo(p.chartNo)!==normNo(it[0]))return null;
   const name=str(it[1])+str(it[2]),birth=ymdOk(it[3]),gender=['male','female'].includes(it[6])?it[6]:'';
-  if(!nz(name)||nz(name)!==nz(p.name)||(p.birth&&birth&&birth!==p.birth)||
+  const reading=rosterReadingMatch(p.name,it);
+  const unnamed=!nz(p.name)&&!nz(str(p.sei)+str(p.mei))&&!!nz(name);
+  if(!nz(name)||(nz(name)!==nz(p.name)&&!reading&&!unnamed)||(p.birth&&birth&&birth!==p.birth)||
     (gender&&p.gender&&gender!==p.gender)||(it[3]&&(!birth||birth>ymdToday())))return {rosterPending:'check'};
   const patch={};
+  if(reading||unnamed){
+    patch.sei=it[1];patch.mei=it[2];patch.name=(it[1]+' '+it[2]).trim();
+  }
   if(!p.birth&&birth)patch.birth=birth;
   if(!p.gender&&gender)patch.gender=gender;
   if(!p.mei&&it[1]&&it[2]&&nz(p.sei)===nz(name)){patch.sei=it[1];patch.mei=it[2];}
@@ -5605,11 +5880,11 @@ async function startByName(confirmed=false){
   if(registering||!form||!el||!error||!visitMask||visitBrowse||route.name!=='home')return;
   const no=form.no,name=el.value.trim().replace(/\s+/g,' ');
   if(!no||no!==chartKey(homeQ)||no!==chartKey(document.getElementById('q').value))return;
-  if(!name){error.textContent='氏名を入力してください';el.focus();return;}
+  if(!name&&!confirm('カルテ '+no+' で間違いありませんか？ 氏名は後から名簿で確認します。')){el.focus();return;}
   if(rosterRegistered(no)){intakePaint();document.getElementById('plist').innerHTML=patientListHTML();toast('⚠ 登録済みです。患者さんを一覧で確認してください');return;}
   const it=intakeItem(),h=NR.home&&NR.home.q===homeQ?NR.home:null;
   const np={id:generateId(),no:store.nextNo(),chartNo:no,recNo:no,...splitName(name),name,seiKana:'',meiKana:'',kana:'',birth:'',gender:'',notes:'',rosterPending:'wait'};
-  if(it){
+  if(it&&!h.stale){
     const patch=rosterPatch(np,it);
     if(!patch||patch.rosterPending==='check'){
       if(!confirmed){
@@ -5619,12 +5894,13 @@ async function startByName(confirmed=false){
         };return;
       }
       np.rosterPending='check';
-    }else if(!h.stale)applyRosterPatch(np,patch);
+    }else applyRosterPatch(np,patch);
   }
   const before=route;
   intakeLock(true);
   try{
     if(!await db.savePatient(np,true)){error.textContent=SAVE_FAIL_MSG;return;}
+    if(np.rosterPending==='check'&&it&&!h.stale)rememberRosterReview(np,it);
     if(route===before&&intake===form&&homeQ&&chartKey(homeQ)===no)startPatient(np.id);
     if(np.rosterPending)checkRosterPatient(np,h&&h.request);
   }finally{intakeLock(false);}
@@ -5632,12 +5908,74 @@ async function startByName(confirmed=false){
 // 照合待ちだけを1件ずつ再照会。未登録のたびに予約の再取得を繰り返さない。
 const rosterBusy=new Set(),rosterDue=new Map();
 function confirmRosterPrint(p){
+  if(p&&!nz(p.name)){alert('カルテ '+p.chartNo+' の氏名が未確認です。患者情報で氏名を登録してから印刷してください。');return false;}
   if(p&&!p.birth&&p.rosterPending!=='check')return confirm('生年月日が未確認です。年齢による歯式の設定は保留中です。歯式を確認して印刷しますか？');
   return p?.rosterPending!=='check'||confirm('名簿と患者情報が違います。受付で確認しましたか？\nカルテ '+p.chartNo+'　'+p.name+' さんの名前で印刷します。');
 }
 function rosterBadge(p){
   if(!p.rosterPending)return '';
-  return p.rosterPending==='check'?'名簿と相違・要確認':!p.birth?'生年月日未確認':'名簿の一部未登録';
+  return p.rosterPending==='check'?'名簿と相違・要確認':!nz(p.name)?'名簿で氏名を確認中':!p.birth?'生年月日未確認':'名簿の一部未登録';
+}
+// 似た名前は同じ番号の候補だけを画面上で比較する。候補の氏名は端末に保存しない。
+const rosterReviews=new Map();
+function rememberRosterReview(p,it){
+  rosterReviews.delete(p.id);
+  if(!it||!p.name||!it[1]||!it[2]||normNo(p.chartNo)!==normNo(it[0])||
+    rosterRegistered(p.chartNo,p.id)||nz(p.name)===nz(it[1]+it[2]))return;
+  const probe={...p,name:it[1]+' '+it[2]};
+  const patch=rosterPatch(probe,it);
+  if(!patch||patch.rosterPending==='check')return;
+  rosterReviews.set(p.id,{identity:JSON.stringify(rosterIdentity(p)),it});
+}
+function reviewFor(p){
+  const item=rosterReviews.get(p.id);
+  return p.rosterPending==='check'&&item&&item.identity===JSON.stringify(rosterIdentity(p))&&
+    !rosterRegistered(p.chartNo,p.id)&&drafts.pf?.for!==p.id&&nrUse()?item.it:null;
+}
+function homeRosterChecks(){
+  const pending=store.patients.filter(p=>p.rosterPending==='check');
+  if(!pending.length)return '';
+  return `<section class="banner warn" aria-label="名簿との照合"><strong>名簿の情報と合わせますか？</strong>
+    ${pending.map(p=>{
+      const it=reviewFor(p);
+      return `<div class="roster-review"><span>カルテ ${esc(p.chartNo)}　${esc(p.name||'氏名未確認')}${it?'　→　名簿 '+esc(it[1]+' '+it[2]):''}</span>
+        <button type="button" class="tbtn" onclick="APP.go({name:'patientForm',patientId:${jsq(p.id)}})">候補を確認</button>
+        ${it?`<button type="button" class="tbtn match-name" onclick="APP.adoptRosterName(${jsq(p.id)},this)">名簿に合わせる</button>`:''}</div>`;
+    }).join('')}</section>`;
+}
+function refreshRosterChecks(){
+  const box=document.getElementById('home-roster-check');if(box)box.innerHTML=homeRosterChecks();
+}
+// 再取得した番号・候補と現時点の入力を照合する。別の患者IDには記録を移さない。
+async function adoptRosterName(id,button){
+  const p=store.getPatient(id),it=p&&reviewFor(p);
+  if(!it||!button.isConnected||route.name!=='home'||!tabGuard())return;
+  if(rosterBusy.has(id)){toast('⚠ 名簿を確認中です。少しお待ちください');return;}
+  const before=JSON.stringify(p),no=p.chartNo,current=route;
+  rosterBusy.add(id);button.disabled=true;
+  try{
+    const j=await HataRoster.lookup(no);
+    if(route!==current||store.getPatient(id)!==p||JSON.stringify(p)!==before||reviewFor(p)!==it||!tabGuard())return;
+    if(!j?.found||j.stale||!j.item||normNo(j.no)!==normNo(no)||JSON.stringify(nrItem(j.item))!==JSON.stringify(it)){
+      rosterReviews.delete(id);refreshRosterChecks();toast('⚠ 最新の名簿と一致しません。「候補を確認」から確認してください');return;
+    }
+    const name=it[1]+' '+it[2],patch=rosterPatch({...p,name},it);
+    if(!patch||patch.rosterPending==='check')return;
+    if(!confirm('カルテ '+no+'　同じ方ですか？\n入力　'+p.name+'\n名簿　'+name+(it[3]?'　'+it[3]:'')+'\n\n名簿の氏名に合わせ、未入力の項目を補います。'))return;
+    const bak={...p};applyRosterPatch(p,{...patch,name,sei:it[1],mei:it[2]});
+    let saved=false;
+    try{saved=await db.savePatient(p,false);}finally{
+      if(!saved){Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,bak);}
+    }
+    if(!saved){showErr(SAVE_FAIL_MSG);return;}
+    rosterReviews.delete(id);rosterDue.delete(id);
+    if(route===current){
+      refreshRosterChecks();pendingRefresh();intakePaint();
+      const pl=document.getElementById('plist');if(pl)pl.innerHTML=patientListHTML();
+      toast('名簿の氏名に合わせました');
+    }
+  }catch(_){toast('⚠ 照合できませんでした。名簿への接続を確認してください');}
+  finally{rosterBusy.delete(id);button.disabled=false;}
 }
 function rosterNotice(p){
   if(!p||!p.rosterPending)return '';
@@ -5661,7 +5999,10 @@ async function checkRosterPatient(p,request){
     const duplicate=rosterRegistered(no,id);
     if(!duplicate&&verified&&verified===p.rosterVerified){rosterDue.delete(id);return;}
     const patch=duplicate?{rosterPending:'check'}:rosterPatch(p,it);
-    if(!patch||(!p.rosterVerified&&Object.keys(patch).every(k=>patch[k]===p[k])))return;
+    if(patch?.rosterPending==='check')rememberRosterReview(p,it);else rosterReviews.delete(id);
+    if(!patch||(!p.rosterVerified&&Object.keys(patch).every(k=>patch[k]===p[k]))){
+      if(route.name==='home')refreshRosterChecks();return;
+    }
     const bak={...p};applyRosterPatch(p,patch);
     let saved=false;
     try{saved=await db.savePatient(p,false);}finally{if(!saved){Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,bak);}}
@@ -5669,8 +6010,9 @@ async function checkRosterPatient(p,request){
     if(!p.rosterPending)rosterDue.delete(id);
     if(route.patientId===id&&store.getPatient(id)===p)refreshEditorAge(p);
     if(route.name==='patientDetail'&&route.patientId===id)renderPatientDetail(id);
-    if(route.name==='visit'&&visit?.pid===id){const note=document.getElementById('roster-note');if(note)note.innerHTML=rosterNotice(p);}
+    if(route.name==='visit'&&visit?.pid===id){const who=document.getElementById('visit-person');if(who)who.textContent=p.name||'氏名未確認';const note=document.getElementById('roster-note');if(note)note.innerHTML=rosterNotice(p);}
     if(route.name==='home'){
+      refreshRosterChecks();pendingRefresh();
       const pl=document.getElementById('plist');if(pl&&!document.activeElement?.closest('#plist'))pl.innerHTML=patientListHTML();
     }
     if(p.rosterPending==='check'&&route.patientId===id)toast('⚠ 名簿と患者情報が違います。患者ページで確認してください');
@@ -6319,9 +6661,10 @@ let pe=null;
 function renderPerio(pid,examId,newType){
   const patient=store.getPatient(pid);const all=store.patientExams(pid);
   const fixed=examId?all.find(e=>e.id===examId):null;
+  if(examId&&!fixed){toast('⚠ 検査が見つかりません');return go({name:'patientDetail',patientId:pid});}
   const type=fixed?(fixed.type||'basic'):(newType||'basic');
   const dr=route.draft;route.draft=null;
-  // 保存済みの検査は「見るだけ」で開く（うっかり上書きしない）。「✏️ 編集する」または下書きからの再開で編集できる
+  // 保存済みの検査は「見るだけ」で開く（うっかり上書きしない）。「再編集」または下書きからの再開で編集できる
   const readOnly=!!fixed&&!route.edit&&!dr;
   // 前回検査：編集時はその検査より前、新規時は検査日より前の検査から（prevBaseFor）
   const D=fixed?fixed.date:((dr&&dr.date)||route.date||ymdToday());
@@ -6375,7 +6718,7 @@ function renderPerio(pid,examId,newType){
   const st=examStats(pe.teeth,type);
   const title=fixed?(EXAM_LABEL[type]+(readOnly?'（閲覧）':'の編集')):EXAM_LABEL[type];
   app.innerHTML=`
-    <header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${title}</h1><div class="sub">${esc(patient?patient.name:'')}　<span class="mono">${esc(patient?patient.no:'')}</span></div></div>
+    <header class="bar"><button class="back editor-back" onclick="APP.editorBack()">◀ 患者ページへ</button><div class="htxt"><h1>${title}</h1><div class="sub">${patientTag(patient)}</div></div>
       <div class="hfields" id="date-row">
         <input type="date" class="ic hdate" aria-label="検査日" title="検査日" value="${esc(pe.date)}" max="${ymdToday()}" ${readOnly?'disabled':''} onchange="APP.peField('date',this.value)"/>
         <select class="ic hsel" aria-label="担当" title="担当" ${readOnly?'disabled':''} onchange="APP.peField('examiner',this.value)">
@@ -6383,11 +6726,11 @@ function renderPerio(pid,examId,newType){
           ${store.staff.map(s=>`<option ${pe.examiner===s.name?'selected':''}>${esc(s.name)}</option>`).join('')}
           ${pe.examiner&&!store.staff.some(s=>s.name===pe.examiner)?`<option selected>${esc(pe.examiner)}</option>`:''}
         </select></div>
-      <div class="hbtns">${readOnly?(visitFor(pid,1)?'<button class="tog" onclick="APP.visitExamDone()">この検査で進む</button>':''):visitButton()}<button class="hbtn-help" onclick="APP.help('marks')" aria-label="印の見方">❓</button>${readOnly?'<button id="hdr-save" class="tog" onclick="APP.startEdit()">編集する</button>':'<span id="auto-exam" class="auto-status" title="入力中は下書きに自動保存します"></span>'}</div>${ageNote(patient,pe)}</header>
+      <div class="hbtns">${readOnly?(visitFor(pid,1)?'<button class="tog" onclick="APP.visitExamDone()">この検査で進む</button>':''):visitButton()}<button class="hbtn-help" onclick="APP.help('marks')" aria-label="印の見方">❓</button>${readOnly?'<button id="hdr-save" class="tog" onclick="APP.startEdit()">再編集</button>':'<span id="auto-exam" class="auto-status" title="入力中は下書きに自動保存します"></span>'}</div>${ageNote(patient,pe)}</header>
     <div class="wrap wide pe-wrap">
      <div id="pe-main" class="${peMainClass()}">
       ${fixed?fixedBarHTML(fixed,'exams'):''}
-      ${readOnly?`<div class="banner pe-ro" style="background:#f1f5f9;border-color:#cbd5e1;color:#334155"><span>🔒 保存済みの検査を<b>見るだけ</b>で開いています。</span><button class="btn-primary" style="width:auto;min-height:44px;padding:8px 16px" onclick="APP.startEdit()">✏️ 編集する</button>${carriedList().length?`<span style="font-size:.8rem">「前」＝確認せず前回値のまま記録した歯（${carriedList().length}歯）</span>`:''}${hasPlaque(type)?`<span style="flex:1"></span>${vtabsHTML()}<span id="plq-head" class="plq-head"></span>`:''}</div>`
+      ${readOnly?`<div class="banner pe-ro" style="background:#f1f5f9;border-color:#cbd5e1;color:#334155"><span><b>閲覧モード</b>　${drafts.exam?.examId===examId?"再編集で下書きを再開できます":"保存済みの検査です"}</span><button class="btn-primary" style="width:auto;min-height:44px;padding:8px 16px" onclick="APP.startEdit()">再編集</button>${carriedList().length?`<span style="font-size:.8rem">「前」＝確認せず前回値のまま記録した歯（${carriedList().length}歯）</span>`:''}${hasPlaque(type)?`<span style="flex:1"></span>${vtabsHTML()}<span id="plq-head" class="plq-head"></span>`:''}</div>`
       :`<div class="pe-tools" id="pe-tools">
         ${hasPlaque(type)?vtabsHTML():''}
         ${type!=='mixed'?'<button id="miss-reg" class="chip" style="font-weight:700" onclick="APP.missReg()"></button>':''}
@@ -6422,7 +6765,7 @@ function renderPerio(pid,examId,newType){
       ${readOnly||type!=='basic'?'':'<div class="card" id="voice-panel" style="padding:10px 16px;margin-top:14px"></div>'}
       <button id="pe-pdf" style="width:100%;padding:12px;border:1px solid var(--soft);border-radius:16px;background:#fff;color:#374151;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:10px" onclick="APP.printExam(true)">印刷する</button>
       ${mpOn()?`<button class="pdfline" id="pe-pdfonly" onclick="APP.pdfOnly('printExam')" title="Mac mini へ送らずに、PDF を作る（念のため）">PDF</button>`:''}
-      ${fixed?`<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--bad);min-height:40px" onclick="APP.peDelete()">この検査を取り消す</button>`:''}
+      ${fixed&&!readOnly?`<button class="linkbtn" style="display:block;margin:14px auto 0;color:var(--bad);min-height:40px" onclick="APP.peDelete()">この検査を取り消す</button>`:''}
      </div>
     </div>`;
   buildArch('arch-u',UPPER);buildArch('arch-l',LOWER);
@@ -6751,7 +7094,7 @@ function infoHTML(){
   else{const bopV=t.missing||t.primary?'—':(t.bop?'<span style="color:#dc2626">＋</span>':t.pus?'<span style="color:#2563eb;font-size:1.1rem">排膿</span>':'−');
     vals=`<div class="ei-vals"><div class="ev ${!ro&&pm==='ppd'?'on':''}"><span class="evl">深さ（mm）</span><span class="evv" style="color:${sev?SEV[sev].fg:'var(--ink)'}">${t.missing?'—':t.primary?'乳':(mx==null?'·':mx)}</span></div>${mobTile}<div class="ev bop"><span class="evl">出血(BOP)・排膿</span><span class="evv">${bopV}</span></div></div>${hint?`<div class="ei-hint">${hint}</div>`:''}`;}
   return head+vals+(prev?`<div class="ei-prev mono"><span>${prev}</span>${!ro?`<button class="nb" onclick="APP.revert()">前回値に戻す</button>`:''}</div>`:'')+`<div class="ei-le">${leHTML}</div>`
-    +(ro?'<div style="font-size:.8rem;color:#334155;background:#f1f5f9;border-radius:10px;padding:6px 10px">🔒 見るだけで開いています。直すときは「✏️ 編集する」。</div>':'')+foot;
+    +(ro?'<div style="font-size:.8rem;color:#334155;background:#f1f5f9;border-radius:10px;padding:6px 10px">🔒 見るだけで開いています。直すときは「再編集」。</div>':'')+foot;
 }
 // 精密：6部位を測って次の歯へ進んだら「直前の歯の出血」をまとめて付ける欄（最後の歯まで入れた後はその歯）
 function pbHTML(){
@@ -6772,7 +7115,7 @@ function padHTML(){
   const undo=`<button class="k-op k-undo k-w2${hasHist?'':' none'}" onclick="APP.undo()">↩ 一つ戻す</button>`;
   const navFn=(prec&&pm==='ppd')?'APP.advanceSite':'APP.advance';const paint=tm==='mob';
   const prevK=`<button class="k-op" ${paint?'disabled':''} onclick="${navFn}(-1,false)">← 前</button>`,nextK=`<button class="k-op" ${paint?'disabled':''} onclick="${navFn}(1,false)">${pe.measureReturn?'元の位置へ':'次 →'}</button>`;
-  if(ro)return `<div class="pad" data-pad="4"><div class="k-hint k-w4 k-h3">🔒 <b>見るだけ</b>で開いています。<span>歯式の歯をタップすると、その歯の値が左に出ます。</span></div><button class="k-op k-w2" style="background:#b45309;color:#fff;border-color:#b45309" onclick="APP.startEdit()">✏️ 編集する</button>${prevK}${nextK}</div>`;
+  if(ro)return `<div class="pad" data-pad="4"><div class="k-hint k-w4 k-h3">🔒 <b>見るだけ</b>で開いています。<span>歯式の歯をタップすると、その歯の値が左に出ます。</span></div><button class="k-op k-w2" style="background:#b45309;color:#fff;border-color:#b45309" onclick="APP.startEdit()">再編集</button>${prevK}${nextK}</div>`;
   const bar=`<div id="missbar">${missBarHTML()}</div>`+(tm?'<div class="pad-position"></div>':padPositionHTML());
   if(tm==='bop'){const p=(v,l,c)=>`<button class="k-paint k-w4" style="border-color:${c};background:${pe.bopPaint===v?c:'#fff'};color:${pe.bopPaint===v?'#fff':c}" aria-pressed="${pe.bopPaint===v}" onclick="APP.setBopPaint('${v}')">${l}</button>`;
     return bar+`<div class="pad" data-pad="4">${p('bop','＋ 出血（赤）','#dc2626')}${p('pus','排膿（青）','#2563eb')}${p('none','− 消す','#64748b')}<button class="k-op k-w2" onclick="APP.setMode('${pm}')">✓ 終わる</button>${undo}</div>`;}
@@ -6898,6 +7241,7 @@ function afterChange(n){pe.dirty=true;refreshSaveBtn();refreshTooth(n);updateSta
 // 検査を画面を移らずに保存。戻り値 false＝失敗（入力は画面に残す）／'updated'／'created'／'recreated'（元の検査が消えていた）／'unchanged'
 let saveBusy=false,clinicTimer=null;
 async function saveExamCore(){
+  if(pe?.readOnly)return store.patientExams(pe.pid).some(x=>x.id===pe.examId)?'unchanged':false;
   if(saveBusy||!checkLateTeeth(pe))return false;
   if(!ymdOk(pe.date)){showErr('検査日を入れてください。');return false;}
   const cur=pe; // 保存中に別の検査へ移っても、保存の結果は保存を始めた検査にだけ反映する
@@ -7134,9 +7478,9 @@ function examsCsv(){const head=['患者番号','カルテ番号','レセコン�
 // ───────── 公開API（inline onclick から呼ぶ） ─────────
 window.APP={
   applyAgeTeeth,
-  go,startByName,newPatient:()=>go({name:'patientForm'}),openPatient:startPatient,
+  go,startByName,adoptRosterName,newPatient:()=>go({name:'patientForm'}),openPatient:startPatient,
   visitExamDone:()=>{if(pe&&pe.readOnly&&visitFor(pe.pid,1)&&pe.date===visit.day)visitDone(1);},
-  pendingOpen,saveVisitDoc,
+  pendingOpen,pendingRestore,saveVisitDoc,
   pickVisit,visitContinue,visitEdit,visitToggle,visitEditClose,visitOpen,visitExam,visitSkip,
   visitHygiene:()=>{if(visit&&visit.current===4&&route.name==='visit')APP.newDoc(visit.pid,'s3','eisei');},
   visitHistory:()=>{if(visit)go({name:'patientDetail',patientId:visit.pid});},
@@ -7211,15 +7555,19 @@ window.APP={
   confirmImport:async()=>{const r=await applyImport(importData.items);if(!r){showErr('取り込めませんでした（端末に保存できません）。患者一覧は元のままです。');return;}
     importData=null;toast(`取り込み完了：新規${r.added}・更新${r.updated}${r.linked?'・番号付け'+r.linked:''}`);go({name:'home'});},
   // 下書き（保存されていない検査・文書）の再開／破棄
-  resumeDraft:kind=>{const d=drafts[kind];
+  resumeDraft:(kind,editing=false)=>{const d=drafts[kind];
     if(kind==='pf'){visitReset();if(!d||!(d.for==='new'||store.getPatient(d.for))){clearDraft('pf');render();return;}
       pf=clone(d.pf);pf._dirty=true;go({name:'patientForm',patientId:d.for==='new'?undefined:d.for});return;}
     if(!d||!store.getPatient(d.pid)){clearDraft(kind);render();return;}
     restoreVisit(d,kind==='exam'?1:d.kind==='s3'?4:2);
-    if(kind==='exam'){const exists=d.examId&&store.exams.some(e=>e.id===d.examId);
+    if(!editing){
+      if(kind==='exam'&&d.examId&&store.patientExams(d.pid).some(x=>x.id===d.examId))return APP.openExam(d.pid,d.examId);
+      if(kind==='doc'&&d.docId&&store.patientDocs(d.pid).some(x=>x.id===d.docId))return APP.openDoc(d.pid,d.docId);
+    }
+    if(kind==='exam'){const exists=d.examId&&store.patientExams(d.pid).some(e=>e.id===d.examId);
       go({name:'perio',patientId:d.pid,examId:exists?d.examId:null,type:d.type,draft:d});
       if(d.examId&&!exists)toast('元の検査が見つからないため、新しい検査として再開します');}
-    else{const exists=d.docId&&store.docs.some(x=>x.id===d.docId);
+    else{const exists=d.docId&&store.patientDocs(d.pid).some(x=>x.id===d.docId);
       dc={pid:d.pid,birthPending:!!d.birthPending,docId:exists?d.docId:null,kind:d.kind,data:clone(d.data),copy:d.copy!==false,dirty:true,giveTouched:!!d.giveTouched};drafts.doc=d;syncGuide(false);
       go({name:'doc',patientId:d.pid});}},
   discardDraft:kind=>{if(!confirm('保存されていない'+DRAFT_LABEL[kind]+'の入力を破棄します。よろしいですか？'))return;if(kind==='pf')pf=null;clearDraft(kind);render();},
@@ -7241,8 +7589,9 @@ window.APP={
   // ホームの検索で見つかった名簿の人を、新規登録に入れて開く
   // 名簿の人を1回のタップで登録して、患者さんのページを開く（フリガナは名簿にあれば入れる・無くてよい＝院長 2026-10-30）
   quickAdd:async no=>{if(registering)return;const it=NR.home?.items?.find(x=>normNo(x[0])===normNo(no));if(!it)return;
+    if(NR.home.stale&&!confirm('名簿が古いため、受付で番号と氏名を確認してください。カルテ '+it[0]+'　'+it[1]+' '+it[2]+' さんを登録しますか？'))return;
     const reg=rosterRegistered(it[0]);if(reg){toast('⚠ この番号は登録済みです。患者一覧で確認してください');return;}
-    if(intake?.name.trim()&&nz(intake.name)!==nz(it[1]+it[2])&&!confirm('入力した氏名と違います。名簿の '+it[1]+' '+it[2]+' さんを登録しますか？'))return;
+    if(intake?.name.trim()&&nz(intake.name)!==nz(it[1]+it[2])&&!rosterReadingMatch(intake.name,it)&&!confirm('入力した氏名と違います。名簿の '+it[1]+' '+it[2]+' さんを登録しますか？'))return;
     if(!it[3]&&visitMask&&it[1]&&it[2]){
       homeQ=String(it[0]);NR.home={q:homeQ,items:[it],stale:NR.home.stale};
       intake={no:chartKey(homeQ),name:it[1]+' '+it[2]};renderHome();return startByName();
@@ -7252,7 +7601,7 @@ window.APP={
     const np={id:generateId(),no:store.nextNo(),chartNo:it[0],recNo:it[0],sei:it[1],mei:it[2],seiKana:sk,meiKana:mk,gender:it[6]||'',notes:'',birth:it[3],
       name:it[1]+' '+it[2],kana:(sk||mk)?sk+' '+mk:''};
     const dup=store.patients.find(x=>nz(x.name)===nz(np.name)&&x.birth===np.birth);
-    if(dup&&!confirm(`同じ患者さんが登録済みかもしれません：\n${dup.no} ${dup.name}（${ymdJP(dup.birth)}${dup.chartNo?'・カルテ'+dup.chartNo:''}）\n\nそれでも新しく登録しますか？`)){startPatient(dup.id);return;}
+    if(dup&&!confirm(`同じ患者さんが登録済みかもしれません：\n${dup.no} ${dup.name}（${ymdJP(dup.birth)}${dup.chartNo?'・カルテ'+dup.chartNo:''}）\n\nそれでも新しく登録しますか？`))return;
     const before=route;intakeLock(true);
     try{if(!await db.savePatient(np,true)){showErr(SAVE_FAIL_MSG);return;}
       if(route===before){toast('登録しました：'+np.name);homeQ='';NR.home=null;startPatient(np.id);}
@@ -7342,7 +7691,11 @@ window.APP={
       // 手入力がそろっても、すでに届いた名簿との相違や番号の重複は見落とさない。
       if(!verified&&bak.rosterPending&&chartKey(p.chartNo)){
         const it=nrUse()&&!NR.stale&&NR.key===normNo(p.chartNo)&&NR.cand;
-        if(rosterRegistered(p.chartNo,pid)||(it&&rosterPatch(p,it)?.rosterPending==='check'))p.rosterPending='check';
+        if(rosterRegistered(p.chartNo,pid))p.rosterPending='check';
+        else if(it){
+          const patch=rosterPatch(p,it);
+          if(patch)applyRosterPatch(p,patch);
+        }
       }
       if(verified){
         if(signature){p.rosterVerified=signature;delete p.rosterPending;}
@@ -7492,7 +7845,10 @@ window.APP={
     const pending=unenteredFindings(pe.findings);if(!pending.length)return;
     pushHist();pending.forEach(([key])=>{pe.findings[key]='無';});
     pe.dirty=true;refreshSaveBtn();refreshFindings();refreshPlaque();refreshMissBar();},
-  startEdit:()=>{if(!pe||!pe.readOnly)return;if(drafts.exam&&drafts.exam.examId!==pe.examId&&!draftGuard('exam'))return;route=Object.assign({},route,{edit:true});render();},
+  startEdit:()=>{if(!pe||!pe.readOnly||route.name!=='perio'||!tabGuard())return;
+    if(!store.patientExams(pe.pid).some(x=>x.id===pe.examId)){toast('⚠ 検査が見つかりません');return;}
+    if(drafts.exam?.examId===pe.examId&&drafts.exam.pid===pe.pid)return APP.resumeDraft('exam',true);
+    if(!draftGuard('exam'))return;route=Object.assign({},route,{edit:true});render();},
   hdrBtn:()=>{if(pe&&pe.readOnly)APP.startEdit();else reviewExam();},
   toggleAuto:()=>{pe.auto=!pe.auto;renderEditor();},
   // 歯の移動は VORDER（巡回順：右上8→左上8→左下8→右下8）で統一。歯式の表示順ORDERとは別。
@@ -7576,7 +7932,7 @@ window.APP={
     if(cur.dirty){refreshSaveBtn();return;} // 保存中に入力が続いた分は未保存のまま画面に残す
     if(visitFor(cur.pid,1)&&cur.date===visit.day&&route.name==='perio'){visitDone(1);return;}
     if(route.name==='perio')go({name:'patientDetail',patientId:cur.pid});},
-  peDelete:async()=>{const ex=store.exams.find(e=>e.id===pe.examId);if(!ex)return;
+  peDelete:async()=>{if(!pe||pe.readOnly)return;const ex=store.exams.find(e=>e.id===pe.examId);if(!ex)return;
     const r=await askReason('void');if(!r)return;
     if(store.exams.find(e=>e.id===pe.examId)!==ex){showErr('確認している間に別の端末で変わりました。開き直してください。');return;}
     if(!await voidRecord('exams',ex,r)){showErr('取り消せませんでした（端末に書き込めません）。検査は残っています。');return;}
@@ -7611,32 +7967,34 @@ window.APP={
     if(kind==='s3')applyMarkStates(data,data.marks,true);
     dc={pid,birthPending:!store.getPatient(pid).birth,docId:null,kind,data,copy:!(visitFor(pid,4)&&visit.s1&&visit.copy===false),dirty:false}; // 自動入力しただけでは未保存の確認を出さない（保存ボタンは「● 保存」）
     go({name:'doc',patientId:pid});},
-  openDoc:(pid,id)=>{const doc=store.patientDocs(pid).find(x=>x.id===id);if(!doc)return;if(printingDocs.has(id)){toast('この文書は印刷中です');return;}if(!draftGuard('doc'))return;
-    dc={pid,docId:id,kind:doc.kind,data:clone(doc.data),copy:!(visitFor(pid,4)&&visit.s1&&visit.copy===false),dirty:false};rsEditMark('docs',id);
-    if(dc.data.given===undefined){dc.data.given=true;dc.data.printedAt=doc.date;} // v0.18 までの文書は渡したもの
-    if(dc.kind!=='s3')dc.data.given=true;else if(doc.date===ymdToday())syncGuide(false);
-    go({name:'doc',patientId:pid});},
-  docSet:(f,v)=>{dc.data[f]=v;dc.dirty=true;
+  startDocEdit,savedAction:printOnce(savedAction),
+  openDoc:(pid,id)=>{
+    const doc=store.patientDocs(pid).find(x=>x.id===id);if(!doc)return;
+    if(docBusy||printingDocs.has(id)){toast('保存・印刷中です');return;}
+    dc={pid,docId:id,kind:doc.kind,readOnly:true,copy:!(visitFor(pid,4)&&visit.s1&&visit.copy===false),dirty:false};
+    go({name:'doc',patientId:pid});
+  },
+  docSet:(f,v)=>{if(!dc||dc.readOnly)return;dc.data[f]=v;dc.dirty=true;
     if(f==='date'){dc.giveTouched=false;syncGuide(true);render();return;}
     refreshDocSave();if(f==='timeFrom'||f==='timeTo')refreshTime(f);else paperSoon();},
   remarksCount:v=>{const el=document.getElementById('remarks-cnt');if(el)el.innerHTML=remarksCountHTML(v);},
-  docSeg:(f,v)=>{dc.data[f]=(dc.data[f]===v?'':v);dc.dirty=true;refreshChecks();},
-  docCk:(f,i)=>{const opt=docOpts(f)[i];
+  docSeg:(f,v)=>{if(!dc||dc.readOnly)return;dc.data[f]=(dc.data[f]===v?'':v);dc.dirty=true;refreshChecks();},
+  docCk:(f,i)=>{if(!dc||dc.readOnly)return;const opt=docOpts(f)[i];
     if(f==='state')for(const step of dc.figHistory||[])step.added=step.added.filter(x=>x!==opt);
     const arr=dc.data[f]||(dc.data[f]=[]);const k=arr.indexOf(opt);
     if(k>=0)arr.splice(k,1);else{arr.push(opt);if(f==='oralFunc')dc.data.oralFuncNone=false;if(f==='pedoFunc')dc.data.pedoFuncNone=false;}
     dc.dirty=true;refreshChecks();},
-  docBool:f=>{dc.data[f]=!dc.data[f];
+  docBool:f=>{if(!dc||dc.readOnly)return;dc.data[f]=!dc.data[f];
     if(f==='oralFuncNone'&&dc.data[f])dc.data.oralFunc=[];
     if(f==='pedoFuncNone'&&dc.data[f])dc.data.pedoFunc=[];
     dc.dirty=true;refreshChecks();},
-  docKind:k=>{if(dc.kind===k)return;dc.kind=k;dc.dirty=true;render();},
-  docPrimary:n=>{if(!canBePrimary(n))return;figRemember(figBefore());const t=dc.data.teeth;t[n]=t[n]===2?0:2;
+  docKind:k=>{if(!dc||dc.readOnly)return;if(dc.kind===k)return;dc.kind=k;dc.dirty=true;render();},
+  docPrimary:n=>{if(!dc||dc.readOnly)return;if(!canBePrimary(n))return;figRemember(figBefore());const t=dc.data.teeth;t[n]=t[n]===2?0:2;
     const p=store.getPatient(dc.pid);
     if(t[n]===2){const add=eighthsFor(t,p&&p.birth);add.forEach(x=>{t[x]=1;});dc.auto8=(dc.auto8||[]).concat(add);}
     else if(!hasPrimary(t)){(dc.auto8||[]).forEach(x=>{if(t[x]===1)t[x]=0;});dc.auto8=[];} // 押し間違いで入れた乳歯を消したら、自動で×にした8番も戻す
     dc.dirty=true;figRender();},
-  docTooth:n=>{figRemember(figBefore());if(dc.auto8)dc.auto8=dc.auto8.filter(x=>x!==n); // 自分で直した8番は自動で戻さない
+  docTooth:n=>{if(!dc||dc.readOnly)return;figRemember(figBefore());if(dc.auto8)dc.auto8=dc.auto8.filter(x=>x!==n); // 自分で直した8番は自動で戻さない
     const cur=dc.data.teeth[n]||0;dc.data.teeth[n]=cur===0?1:0;dc.dirty=true;figRender();},
   docCopyTog:()=>{dc.copy=!dc.copy;
     const btn=document.querySelector('.dbar .tog[onclick="APP.docCopyTog()"]');
@@ -7644,25 +8002,25 @@ window.APP={
     btn.classList.toggle('sel',dc.copy);btn.setAttribute('aria-pressed',String(dc.copy));
     btn.textContent=(dc.copy?'☑':'□')+' 控も印刷';
     btn.title='印刷するとお渡し用'+(dc.copy?'＋控の2枚':'の1枚');},
-  guideFirst:()=>{if(dc.kind!=='s3'||dc.data.printedAt)return;
+  guideFirst:()=>{if(!dc||dc.readOnly)return;if(dc.kind!=='s3'||dc.data.printedAt)return;
     if(dc.data.firstVisit)delete dc.data.firstVisit;else dc.data.firstVisit=true;
     dc.giveTouched=false;syncGuide(true);dc.dirty=true;render();},
-  docGive:v=>{if(!v&&(s3PaperNote(dc.data).need||dc.data.printedAt)){toast('今回は紙を渡す記録です');return;}dc.giveTouched=true;if((dc.data.given!==false)===v)return;dc.data.given=v;dc.dirty=true;render();},
-  docType:f=>{const d=dc.data;const cur={eisei:d.eisei!==false,kino:d.kino===true};cur[f]=!cur[f];if(!cur.eisei&&!cur.kino){toast('⚠ どちらか1つは選んでください');return;}
+  docGive:v=>{if(!dc||dc.readOnly)return;if(!v&&(s3PaperNote(dc.data).need||dc.data.printedAt)){toast('今回は紙を渡す記録です');return;}dc.giveTouched=true;if((dc.data.given!==false)===v)return;dc.data.given=v;dc.dirty=true;render();},
+  docType:f=>{if(!dc||dc.readOnly)return;const d=dc.data;const cur={eisei:d.eisei!==false,kino:d.kino===true};cur[f]=!cur[f];if(!cur.eisei&&!cur.kino){toast('⚠ どちらか1つは選んでください');return;}
     if(d.printedAt&&!confirm('印刷した指導の種類を変えると、保存後に新しい紙が必要です。変更しますか？'))return;
     if(d.printedAt){delete d.printedAt;d.given=true;dc.giveTouched=true;}
     d.eisei=cur.eisei;d.kino=cur.kino;
     if(d.kino&&!d.kinoKind){const tg=olTarget(store.getPatient(dc.pid));d.kinoKind=tg.kind;d.kinoItems=tg.a?kfItemsOf(tg.a,store.getPatient(dc.pid).birth):[];}
     syncGuide(true);dc.dirty=true;render();},
   histMore:k=>{histOpen.has(k)?histOpen.delete(k):histOpen.add(k);render();},
-  docTab:t=>{zoomReset();dc.tab=t;render();window.scrollTo(0,0);},
-  docView:v=>{zoomReset();try{localStorage.setItem('perio_docview',v==='paper'?'paper':'list');}catch(_){}if(dc)dc.zone=null;render();window.scrollTo(0,0);},
+  docTab:t=>{if(!dc||dc.readOnly)return;zoomReset();dc.tab=t;render();window.scrollTo(0,0);},
+  docView:v=>{if(!dc||dc.readOnly)return;zoomReset();try{localStorage.setItem('perio_docview',v==='paper'?'paper':'list');}catch(_){}if(dc)dc.zone=null;render();window.scrollTo(0,0);},
   editorBack:()=>{
     if(magnify.key){zoomReset();return;}
     if(route.name==='doc'&&dc&&dc.zone){APP.docZone(null);return;}
     if(route.name==='doc'||route.name==='perio')return go({name:'patientDetail',patientId:route.patientId});
   },
-  docZone:z=>{if(!dc)return;zoomReset();
+  docZone:z=>{if(!dc||dc.readOnly)return;zoomReset();
     if(z==='date'||z==='doctor'){const el=document.querySelector(z==='date'?'#app header.bar .hdate':(dc.kind==='s3'&&!dc.data.hygienist?'#app header.bar .hsel':'#app header.bar .hdoc'));if(el){el.focus();if(z==='date'&&el.showPicker){try{el.showPicker();}catch(_){}}}return;}
     const time=document.querySelector('#pv-paper .dtime'),prev=dc.zone;
     dc.zone=(z&&prev!==z)?z:null;dc.figSide=0;
@@ -7674,7 +8032,7 @@ window.APP={
     }
     render();},
   // 紙の画面：紙の上の data-a を押したとき。項目の名前と値は決まった表にあるものだけ受ける
-  pvAct:a=>{if(!dc||!document.getElementById('pv-paper'))return;const s=String(a||'').split('|'),k=s[0],f=s[1],v=s[2],d=dc.data;
+  pvAct:a=>{if(!dc||dc.readOnly||!document.getElementById('pv-paper'))return;const s=String(a||'').split('|'),k=s[0],f=s[1],v=s[2],d=dc.data;
     const txt=f2=>{dc.zone=dc.zone==='t:'+f2?null:'t:'+f2;render();const el=document.getElementById('pv-ti');if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length);}catch(_){}}};
     if(k==='ck'){const o=(f==='plan'||f==='advice'||(Object.prototype.hasOwnProperty.call(D_OPT,f)&&D_OPT[f]))?docOpts(f):null;if(o&&/^\d+$/.test(v||'')&&+v<o.length)APP.docCk(f,+v);}
     else if(k==='seg'){if(Object.prototype.hasOwnProperty.call(PV_SEG,f)&&PV_SEG[f].indexOf(v)>=0)APP.docSeg(f,v);}
@@ -7684,7 +8042,7 @@ window.APP={
     else if(k==='txt'){if(!Object.prototype.hasOwnProperty.call(PV_TXT,f))return;const need=PV_NEED[f];
       if(need){const arr=d[need[0]]||(d[need[0]]=[]);if(arr.indexOf(need[1])<0){arr.push(need[1]);dc.dirty=true;}}txt(f);}
     else if(k==='advprev')APP.docAdvPrev();},
-  figView:grid=>{
+  figView:grid=>{if(!dc||dc.readOnly)return;
     if(!dc||gridPreferred===grid)return;
     mkEnd();zoomReset();gridPreferred=grid;dc.figSide=0;
     try{localStorage.setItem('perio_figview',grid?'grid':'arch');}catch(_){}
@@ -7694,52 +8052,52 @@ window.APP={
     if(!paper)window.scrollTo(0,0);
     const panel=document.querySelector('#pzoom .pzoom-b');if(panel)panel.scrollTop=0;
   },
-  figSide:side=>{
+  figSide:side=>{if(!dc||dc.readOnly)return;
     if(!dc||ignoreFinger)return;
     mkEnd();zoomReset();dc.figSide=side;figRender();
   },
-  figUndo:()=>{
+  figUndo:()=>{if(!dc||dc.readOnly)return;
     mkEnd();const prev=dc?.figHistory?.pop();if(!prev)return;
     figRestore(prev);dc.dirty=true;figRender();
   },
-  docMarkMode:v=>{mkEnd();dc.markMode=v;figRender();},
-  docFour:t=>{
+  docMarkMode:v=>{if(!dc||dc.readOnly)return;mkEnd();dc.markMode=v;figRender();},
+  docFour:t=>{if(!dc||dc.readOnly)return;
     if(!dc||dc.markMode==='teeth'||dc.data.teeth[t]===1||ignoreFinger)return;
     const tile=document.querySelector('.mark-grid [data-tooth="'+t+'"]');if(!tile)return;
     const before=figBefore(),on=!allFaces(dc.data.marks,t,dc.markMode||1);
     for(let i=0;i<4;i++)setMark(t,i,on);
     figRemember(before);gridPaintTooth(tile,t,docPrevMarks()?.data.marks);figUpdated();
   },
-  docMark:(t,i,ev)=>{if(ev&&ev.detail)return; // 指・マウスは pointerup までで処理済み
+  docMark:(t,i,ev)=>{if(!dc||dc.readOnly)return;if(ev&&ev.detail)return; // 指・マウスは pointerup までで処理済み
     const before=figBefore();
     if(setMark(t,i,!isMarked(t,i))){figRemember(before);figRender();}},
-  docXray:()=>{const d=dc.data,cur=String(d.remarks||'');d.remarks=cur.includes(XRAY_TEXT)?cur.split(XRAY_TEXT).join('').trim():cur+XRAY_TEXT;dc.dirty=true;render();},
-  docUsePrev:()=>{const d=dc.data;const pm=prevMarks(dc.pid,d.date||ymdToday(),dc.docId);if(!pm)return;const before=figBefore();
+  docXray:()=>{if(!dc||dc.readOnly)return;const d=dc.data,cur=String(d.remarks||'');d.remarks=cur.includes(XRAY_TEXT)?cur.split(XRAY_TEXT).join('').trim():cur+XRAY_TEXT;dc.dirty=true;render();},
+  docUsePrev:()=>{if(!dc||dc.readOnly)return;const d=dc.data;const pm=prevMarks(dc.pid,d.date||ymdToday(),dc.docId);if(!pm)return;const before=figBefore();
     const add={};ORDER.forEach(t=>{if((d.teeth[t]||0)!==1&&pm.data.marks[t])add[t]=pm.data.marks[t];});
     d.marks=mergeMarks(d.marks,add);d.marksFrom=`${ymdJP(pm.date)} の印を入れました。今日と違う所はタップして消してください。`;
     if(dc.kind==='s3')applyMarkStates(d,add);
     figRemember(before);dc.dirty=true;figRender();},
-  docMarkClear:()=>{if(!hasMarks(dc.data.marks))return;if(!confirm('図の印を全部消します。よろしいですか？'))return;figRemember(figBefore());dc.data.marks={};dc.data.marksFrom='';dc.dirty=true;figRender();},
-  docShowPcr:()=>{dc.data.showPcr=!dc.data.showPcr;dc.dirty=true;figRender();},
-  docKf:o=>{const a=dc.data.kinoItems||(dc.data.kinoItems=[]);const k=a.indexOf(o);if(k>=0)a.splice(k,1);else a.push(o);dc.dirty=true;render();},
+  docMarkClear:()=>{if(!dc||dc.readOnly)return;if(!hasMarks(dc.data.marks))return;if(!confirm('図の印を全部消します。よろしいですか？'))return;figRemember(figBefore());dc.data.marks={};dc.data.marksFrom='';dc.dirty=true;figRender();},
+  docShowPcr:()=>{if(!dc||dc.readOnly)return;dc.data.showPcr=!dc.data.showPcr;dc.dirty=true;figRender();},
+  docKf:o=>{if(!dc||dc.readOnly)return;const a=dc.data.kinoItems||(dc.data.kinoItems=[]);const k=a.indexOf(o);if(k>=0)a.splice(k,1);else a.push(o);dc.dirty=true;render();},
   olNow:async()=>{OL.tried=0;await olSync();render();},
   oralFn:async(pid,v)=>{const p=store.getPatient(pid);if(!p)return;const bak=p.oralFn;if(v)p.oralFn=v;else delete p.oralFn;
     if(!await db.savePatient(p,false)){if(bak)p.oralFn=bak;else delete p.oralFn;showErr(SAVE_FAIL_MSG);}render();},
-  docStaff:n=>{dc.data.hygienist=n;rememberExaminer(n);dc.dirty=true;render();},
-  docNow:f=>{const t=new Date();APP.docSet(f,pad2(t.getHours())+':'+pad2(t.getMinutes()));},
-  docPlus15:()=>{const d=dc.data;if(!d.timeFrom){toast('⚠ 先に開始の時刻を入れてください');return;}
+  docStaff:n=>{if(!dc||dc.readOnly)return;dc.data.hygienist=n;rememberExaminer(n);dc.dirty=true;render();},
+  docNow:f=>{if(!dc||dc.readOnly)return;const t=new Date();APP.docSet(f,pad2(t.getHours())+':'+pad2(t.getMinutes()));},
+  docPlus15:()=>{if(!dc||dc.readOnly)return;const d=dc.data;if(!d.timeFrom){toast('⚠ 先に開始の時刻を入れてください');return;}
     const t=plus15(d.timeFrom);if(!t){toast('⚠ 終了の時刻を手で入れてください');return;}
     APP.docSet('timeTo',t);},
-  docAdvPrev:()=>{const pa=prevAdvice();if(!pa)return;const d=dc.data;
+  docAdvPrev:()=>{if(!dc||dc.readOnly)return;const pa=prevAdvice();if(!pa)return;const d=dc.data;
     d.advice=adviceList({advice:(d.advice||[]).concat(pa.data.advice||[])});if(!d.adviceText&&pa.data.adviceText)d.adviceText=pa.data.adviceText;
     dc.dirty=true;render();},
   // 日付・時刻を変えたときは文字だけ差し替える
   docLive:()=>{const d=dc.data;const m=document.getElementById('doc-min');if(m)m.innerHTML=guideMinHTML(d);
     const n=document.getElementById('doc-paper-note');if(n&&dc.kind==='s3'){const st=s3PaperNote(d);n.textContent=st.text;n.style.color=st.need&&d.given===false?'var(--bad)':'var(--soft)';}},
-  docSave:async()=>{if(visitDocActive()||dc.kind==='s3'&&!dc.data.printedAt&&(!dc.docId||dc.data.date===ymdToday()))return saveVisitDoc(false);
+  docSave:async()=>{if(!dc||dc.readOnly)return;if(visitDocActive()||dc.kind==='s3'&&!dc.data.printedAt&&(!dc.docId||dc.data.date===ymdToday()))return saveVisitDoc(false);
     if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('足りないものがあります：'+g.join('・')+'\n\nこのまま終了しますか？'))return;}
     if(!await docSaveCore())return;go({name:'patientDetail',patientId:dc.pid});},
-  docPrint:printOnce(async(pdf)=>{pdf=pdf===true;if(pdf&&!pdfFree())return;const d=dc.data;
+  docPrint:printOnce(async(pdf)=>{if(!dc||dc.readOnly)return;pdf=pdf===true;if(pdf&&!pdfFree())return;const d=dc.data;
     const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean);
     if(miss.length&&!confirm('確認してください：'+miss.join('・')+'\n\nこのまま印刷しますか？'))return;
     const cur=dc;
@@ -7747,10 +8105,10 @@ window.APP={
     if(!await docSaveCore()||dc!==cur||route.name!=='doc')return;
     const saved=store.patientDocs(cur.pid).find(x=>x.id===cur.docId);if(!saved)return;
     render();outputVisitDocs(cur.pid,[saved],cur.copy,!!mpSkip);}),
-  docPrintCopy:printOnce(async(pdf)=>{if(pdf===true&&!pdfFree())return;if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('確認してください：'+g.join('・')+'\n\nこのまま印刷しますか？'))return;}
+  docPrintCopy:printOnce(async(pdf)=>{if(!dc||dc.readOnly)return;if(pdf===true&&!pdfFree())return;if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('確認してください：'+g.join('・')+'\n\nこのまま印刷しますか？'))return;}
     if(!await docSaveCore())return;render();printDoc(true,pdf===true);}),
   // いま開いている記録を保存してから、同じ日の歯管と実地指導をまとめて出す（pdf===true で PDF・それ以外はそのまま印刷）
-  docPrintBoth:printOnce(async(pdf)=>{pdf=pdf===true;if(pdf&&!pdfFree())return;const cur=dc,d=dc.data,pid=dc.pid,date=d.date,copy=dc.copy;
+  docPrintBoth:printOnce(async(pdf)=>{if(!dc||dc.readOnly)return;pdf=pdf===true;if(pdf&&!pdfFree())return;const cur=dc,d=dc.data,pid=dc.pid,date=d.date,copy=dc.copy;
     const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean);
     if(miss.length&&!confirm('確認してください：'+miss.join('・')+'\n\nこのまま印刷しますか？'))return;
     if(!await docSaveCore())return; // 書きかけを保存するだけ。「印刷した」印は、両方の記録がそろって保存できたときに printBoth が付ける
@@ -7794,7 +8152,7 @@ window.APP={
     if(s&&s.receipt&&(!s.mp||!['sending','sent'].includes(s.mp.st)))s.receipt(sent===true||!!(s.mp&&s.mp.st==='done'));
     pdfRun++;pdfSet(null);pendingRefresh();},
   pdfPeek:()=>pdfState,
-  docDelete:async()=>{const doc=dc.docId&&store.docs.find(x=>x.id===dc.docId);if(!doc){dc.dirty=false;clearDraft('doc');go({name:'patientDetail',patientId:dc.pid});return;}
+  docDelete:async()=>{if(!dc||dc.readOnly)return;const doc=dc.docId&&store.docs.find(x=>x.id===dc.docId);if(!doc){dc.dirty=false;clearDraft('doc');go({name:'patientDetail',patientId:dc.pid});return;}
     const r=await askReason('void');if(!r)return;
     if(store.docs.find(x=>x.id===dc.docId)!==doc){showErr('確認している間に別の端末で変わりました。開き直してください。');return;}
     if(!await voidRecord('docs',doc,r)){showErr('取り消せませんでした（端末に書き込めません）。記録は残っています。');return;}
@@ -7878,7 +8236,7 @@ async function restoreFromFile(d){
   try{if(vault)vault.pushNow();}catch(_){} // 意図した置き換えなので件数が減っても Mac mini に送る
   toast(`復元しました：患者 ${store.patients.length}名・検査 ${store.exams.length}件`);go({name:'home'});return true;}
 // まとめて置き換えた後の片づけ（編集中の入力と下書きは捨てる・送信の停止と「保存データが見つからない」の帯を解除）
-function afterReplaceAll(){pf=null;if(pe)pe.dirty=false;if(dc)dc.dirty=false;clearVaultHold();clearDraft('exam');clearDraft('doc');clearDraft('pf');
+function afterReplaceAll(){rosterReviews.clear();pf=null;if(pe)pe.dirty=false;if(dc)dc.dirty=false;clearVaultHold();clearDraft('exam');clearDraft('doc');clearDraft('pf');
   if(emptyAfterMigration){emptyAfterMigration=false;storageProblem='';}}
 // ───────── セルフテスト（URLに ?selftest で起動。純関数の回帰チェック・依存ゼロ） ─────────
 function runSelfTest(){
@@ -8237,6 +8595,10 @@ function runSelfTest(){
   eq('歯式：4面すべてにある印だけ解除の対象',[1,2,4].map(v=>allFaces({16:[7,5,3,1]},16,v)),[true,false,false]);
   eq('歯式：重なった印と前回の印を区別',faceStyle(3,7),' plaque stone old-bleed');
   eq('歯式：上下の32本を1回ずつ並べる',markQuads.flatMap(row=>row[1]),ORDER);
+  ok('名簿：同じ番号でひらがなの氏名全体が一致すれば漢字にそろえる',rosterPatch({chartNo:'007',name:'けんさ はなこ'},['7','検査','花子','','ケンサ','ハナコ',''])?.name==='検査 花子');
+  eq('名簿：氏名が同じでも別番号なら反映しない',rosterPatch({chartNo:'008',name:'検査 花子'},['7','検査','花子','','ケンサ','ハナコ','']),null);
+  eq('名簿：誕生日の相違は確認する',rosterPatch({chartNo:'7',name:'けんさ はなこ',birth:'2000-01-01'},['7','検査','花子','2000-01-02','ケンサ','ハナコ',''])?.rosterPending,'check');
+  eq('名簿：似た読みは自動反映しない',rosterPatch({chartNo:'7',name:'けんさ はなみ'},['7','検査','花子','','ケンサ','ハナコ',''])?.rosterPending,'check');
   renderSelfTest(T);
   // 端末の保存場所（IndexedDB）に書けて読めるか：本物のデータとは別の一時DBで確かめて消す（iPad の Safari で開いたときの点検用）
   selfTestIDB().then(r=>{if(r){T.push(r);renderSelfTest(T);}}).catch(()=>{});
