@@ -49,6 +49,8 @@
   .dpane.on{display:block;}
   .dedit .card{padding:12px 14px;margin:0 0 10px;}
   .dedit .ct{font-weight:700;font-size:.88rem;margin-bottom:8px;color:#1e3a8a;}
+  .dedit .advice-spots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 12px;}
+  .dedit .advice-spots .tog{text-align:left;}
   .dedit .chips{display:flex;gap:6px;flex-wrap:wrap;}
   .dedit .chips+.chips,.dedit .chips+.ic,.dedit .ic+.ic{margin-top:8px;}
   .dedit .tog{min-height:44px;padding:8px 12px;font-size:.86rem;}
@@ -223,6 +225,9 @@
   #pv-paper .dck[data-a]{position:relative;}
   #pv-paper .dck[data-a]::before{content:'';position:absolute;top:-.9mm;bottom:-.9mm;left:-1.3mm;right:-1.3mm;}
   #pv-paper .dck [data-a]{position:relative;z-index:1;}
+  #pv-paper .dadv .spot-title{grid-column:1/-1;margin-top:1mm;border-top:1px dotted #aab8c3;padding-top:1mm;font-weight:700;}
+  #pv-paper .dadv .dck.spot{background:#eff6fc;border-radius:1.2mm;padding:1.6mm 2mm;color:#32475e;}
+  #pv-paper .dadv .dck.spot.on{background:#cde8ff;box-shadow:inset 0 0 0 1px #2473c9;}
   #pv-paper .dadv .dck{margin:0;white-space:normal;}
   #pv-paper .dadv.pick .dck{color:#7b8794;font-weight:400;}
   /* チェックで行の長さや折り返しが変わらないように、印の幅と文字の太さを固定 */
@@ -2249,9 +2254,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.34.1';const DATA_SCHEMA=1;
+const APP_VERSION='0.34.2';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.34.2','実地指導のコメントに、朝の歯みがき、おやつ、仕上げ磨き、染め出し液などの8文を追加しました。汚れがついていたところも4か所から選べます。'],
   ['0.34.1','患者情報の編集を開くと、Mac miniの名簿を番号で照会します。名簿の更新待ちでも「Mac miniで再検索」で照会できます。生年月日などを反映し「保存する」を押してください。'],
   ['0.34.0','画面の数字キーで検索できます。患者一覧には受付の番号だけを表示します。印刷待ちや患者ページで今日の記録を長押しすると、確認してその1件を削除できます。以前に一覧から外した文書も印刷待ちに表示します。閲覧モードと再編集の色を変えました。'],
   ['0.33.0','カルテ番号はテンキーで検索できます。初診・急患は番号だけでも開始でき、名簿と氏名が違う場合はホームで確認できます。印刷待ちは長押しで一覧から外せます。保存済みの検査・文書を直すときは「再編集」を押してください。'],
@@ -2926,7 +2932,13 @@ function fitDocSheets(area){
       for(let i=0;i<4;i++){const over=sh.getBoundingClientRect().height-lim;if(!(over>0.5))break;
         const r=f.getBoundingClientRect();if(!r.width||!r.height)break;
         const nw=Math.max(FIG_MIN_MM*mm,r.width*(r.height-over-2)/r.height);if(nw>=r.width-0.5)break;
-        f.style.width=(nw/mm).toFixed(1)+'mm';}});}catch(_){}}
+        f.style.width=(nw/mm).toFixed(1)+'mm';}
+      // 図を最小にしてもあふれるときだけ、コメントの行間を詰める。
+      const advice=sh.querySelector('.dadv');
+      if(advice&&sh.getBoundingClientRect().height>lim+.5){
+        advice.style.lineHeight='1.2';advice.style.rowGap='.2mm';
+      }
+    });}catch(_){}}
 // ───────── v0.25 PDFに書き出して印刷（院長 2026-12-15「機能検査と同じ仕組みを」） ─────────
 // ホーム画面から開いたアプリでは window.print() が黙って何もしないことがある（口腔機能アプリ v80 と同じ）。
 // 印刷と同じ中身をアプリの中で画像にして PDF を組み立て、iPad の共有の画面（プリント／"ファイル"に保存）へ渡す。外へは送らない。
@@ -4060,6 +4072,9 @@ const D_S3_STATE=['よく磨けています','磨き残しがあります','歯�
 const D_S3_OTHER=['舌苔（舌の汚れ）','義歯下粘膜の汚れ'];
 const D_S3_GUIDE=['ブラッシングおよびプラーク除去','唾液腺マッサージ','口唇閉鎖力の訓練','舌圧改善の訓練','咀嚼機能訓練'];
 // 実地指導のコメント（紙の「指導内容」の欄に出す）。院長 2026-12-15「フロスの頻度を上げましょうとか…何個か選択肢を」
+// 部位は画面で短く表示し、記録・印刷には他のコメントと同じく全文を使う。
+const S3_SPOTS=['前歯の裏','新しく生えた大人の歯','親知らず','下の奥歯の内側'];
+const S3_SPOT_TEXT=S3_SPOTS.map(place=>place+'に汚れがついていました');
 const D_S3_ADVICE=[
   'フロスの頻度を上げましょう',
   '歯と歯ぐきの境目を意識して磨きましょう',
@@ -4070,7 +4085,16 @@ const D_S3_ADVICE=[
   '磨き残しの多い所から磨き始めましょう',
   '歯ブラシは毛先が開いたら交換しましょう',
   'フッ素入りの歯みがき粉を使いましょう',
-  '入れ歯は外して、入れ歯用のブラシで洗いましょう'];
+  '入れ歯は外して、入れ歯用のブラシで洗いましょう',
+  '朝も歯を磨きましょう',
+  'おやつの種類に気をつけましょう',
+  '平日のジュースは控えましょう',
+  '3〜5分の時間を意識して磨きましょう',
+  '一本ずつ順番に磨きましょう',
+  '歯を磨くときはテレビを消して鏡を見ましょう',
+  '仕上げ磨きは横に寝転んだ状態で行いましょう',
+  '定期的に染め出し液を使いましょう',
+  ...S3_SPOT_TEXT];
 // 紙に出す順（選択肢の順→いまは選択肢に無い前の文）
 const adviceList=d=>{const a=[...new Set((d&&Array.isArray(d.advice)?d.advice:[]).filter(x=>typeof x==='string'&&x))];return D_S3_ADVICE.filter(x=>a.includes(x)).concat(a.filter(x=>!D_S3_ADVICE.includes(x)));};
 const hasAdvice=d=>adviceList(d).length>0||!!(d&&d.adviceText);
@@ -5471,7 +5495,7 @@ function renderDoc(pid){
        ${ti('otherText','その他（自由記入）')}`)]);
     // コメントは別のタブ（「指導」のタブを長くしない）。選んだ数をタブに出す
     if(eisei){const pa=prevAdvice(),n=adviceList(d).length+(d.adviceText?1:0);
-      panes.push(['adv','コメント'+(n?` <b class="mono">${n}</b>`:''),sec('コメント（紙の「指導内容」の欄に出ます）',`${chips('advice')}
+      panes.push(['adv','コメント'+(n?` <b class="mono">${n}</b>`:''),sec('コメント（紙の「指導内容」の欄に出ます）',`${adviceChoicesHTML(d,false)}
         ${ti('adviceText','そのほかのコメント（自由記入）')}
         ${pa?`<div class="prevrow"><button class="tog" onclick="APP.docAdvPrev()">↩ 前回のコメントを入れる（${ymdJP(pa.date)}）</button><span class="hint">${esc(adviceList(pa.data).concat(pa.data.adviceText||[]).join('／'))}</span></div>`:''}`)]);}
   }
@@ -5580,8 +5604,23 @@ const dck=(on,l,a)=>`<span class="dck${on?' on':''}"${a?` data-a="${esc(a)}"`:''
 // 紙の画面（v0.28）で押せるようにする印。a＝'ck|項目|番号'・'seg|項目|値'・'bool|項目'・'txt|項目'。印刷の紙にも付くが、見た目は変わらない
 const dtx=(f,inner)=>`<span data-a="txt|${f}">${inner}</span>`;
 let PV_PICK=false; // 紙の画面を描いている間だけ true（コメントの選択肢を全部並べる）
-function pvAdviceHTML(d){const sel=adviceList(d),opts=docOpts('advice'),pa=prevAdvice();
-  return `<div class="dadv pick"><div class="dadv-h">コメント<span class="pv-only">　選んだ文だけ紙に出ます</span>${pa?'<span class="pv-only pv-link" data-a="advprev">↩ 前回のコメントを入れる</span>':''}</div>${opts.map((o,i)=>{const on=sel.includes(o);return `<div class="dck${on?' on':''}" data-a="ck|advice|${i}">${on?'☑':'□'}${esc(o)}</div>`;}).join('')}<div class="dadv-t" data-a="txt|adviceText">・${d.adviceText?esc(d.adviceText):'<span class="pv-only">そのほかのコメント（押して書く）</span>'}</div></div>`;} // l は生の文字（ここで1回だけエスケープ）
+function adviceChoicesHTML(d,paper){
+  const selected=adviceList(d),normal=[],spots=[];
+  docOpts('advice').forEach((text,i)=>{
+    const index=S3_SPOT_TEXT.indexOf(text),spot=index>=0,on=selected.includes(text);
+    const label=esc(spot?S3_SPOTS[index]:text);
+    const choice=paper
+      ?`<div class="dck${spot?' spot':''}${on?' on':''}" data-a="ck|advice|${i}">${on?'☑':'□'}${label}</div>`
+      :`<button type="button" class="tog${on?' sel':''}" aria-pressed="${on}" onclick="APP.docCk('advice',${i})">${label}</button>`;
+    (spot?spots:normal).push(choice);
+  });
+  const title='汚れがついていたところ（複数選択可）';
+  return paper
+    ?`${normal.join('')}<div class="spot-title">${title}</div>${spots.join('')}`
+    :`<div class="chips">${normal.join('')}</div><div class="ct" style="margin-top:14px">${title}</div><div class="advice-spots">${spots.join('')}</div>`;
+}
+function pvAdviceHTML(d){const pa=prevAdvice();
+  return `<div class="dadv pick"><div class="dadv-h">コメント<span class="pv-only">　選んだ文だけ紙に出ます</span>${pa?'<span class="pv-only pv-link" data-a="advprev">↩ 前回のコメントを入れる</span>':''}</div>${adviceChoicesHTML(d,true)}<div class="dadv-t" data-a="txt|adviceText">・${d.adviceText?esc(d.adviceText):'<span class="pv-only">そのほかのコメント（押して書く）</span>'}</div></div>`;} // l は生の文字（ここで1回だけエスケープ）
 function docWareki(iso){const[y,m,dd]=(iso||ymdToday()).split('-').map(Number);const w=toWareki(y);return `${w.era}${w.ey===1?'元':w.ey}年${m}月${dd}日`;}
 // チェックの並び（紙）。2列などに揃える
 const dgridCk=(cols,items)=>`<div class="dcols-ck" style="grid-template-columns:repeat(${cols},1fr)">${items.join('')}</div>`;
