@@ -2215,9 +2215,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.32.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.32.1';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.32.1','画面上部にお知らせが出ても「歯式表示」と「文書に戻る」が隠れないようにしました。'],
   ['0.32.0','歯管と実地指導の「お口の図」でアーチ表示と歯式表示を切り替えられます。上下2段の歯式は左右を拡大できます。面をタップするか、なぞって入力します。中央の歯番号で選択中の印を4面まとめて付け外しできます。印刷は従来のアーチ図です。'],
   ['0.31.0','初診・急患の方は、カルテ番号を検索して氏名を入力し「診療を開始する」を押してください。名簿に番号と氏名が一致する方がいれば、後から生年月日などの空欄を補います。'],
   ['0.30.1','紙の画面でチェックを入れても用紙の位置が動かないようにしました。実地指導の時間を押すと、開始・終了の入力欄と「完了」が上に出ます。'],
@@ -4772,7 +4773,26 @@ function refreshDocSave(){
   else autoStatus('doc',dc.docId?'記録済み':'自動保存');
 }
 // 見出しが2段になる幅でもタブが重ならないように、高さを渡す
-function setHdrH(){try{const h=document.querySelector('#app header.bar');if(h&&h.offsetHeight)document.documentElement.style.setProperty('--hdrh',h.offsetHeight+'px');}catch(_){}}
+function setHdrH(){
+  const h=document.querySelector('#app header.bar');
+  if(!h||!h.offsetHeight)return;
+  document.documentElement.style.setProperty('--hdrh',h.offsetHeight+'px');
+  alignDocPanel();
+}
+// タブの注意書きや更新通知が見えている間は、固定パネルを見出しの下端に合わせる。
+function alignDocPanel(){
+  const panel=document.getElementById('pzoom');if(!panel)return;
+  const h=document.querySelector('#app header.bar');if(!h)return;
+  const offset=Math.ceil(h.getBoundingClientRect().bottom)+'px';
+  if(panel.style.getPropertyValue('--hdrh')===offset)return;
+  panel.style.setProperty('--hdrh',offset);
+  if(panel.classList.contains('grid-open'))fitMarkGrid();
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+  window.addEventListener('scroll',alignDocPanel,{passive:true});
+  const notices=document.getElementById('topbars');
+  if(notices&&typeof ResizeObserver!=='undefined')new ResizeObserver(alignDocPanel).observe(notices);
+}
 // ───────── v0.28 見本：紙の画面（院長 2026-12-15「印刷の1枚のまま1ページで」→「図だけ拡大・あとはそのまま。チェックは後ろの文字も押せる。コメントも列でその場で選ぶ」）─────────
 // 歯管（様式1）と実地指導（様式3）。今までの画面（項目の画面）が既定で、端末ごとに切り替える（localStorage perio_docview）。
 // 紙は印刷と同じ buildDocS1／buildDocS3 の中身。見た目の決まりは印刷用（#print-area …）を写して使う＝印刷を直せば画面も同じになる。
