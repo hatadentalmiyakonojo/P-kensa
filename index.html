@@ -437,7 +437,8 @@
   #print-area .pchart .deep{font-weight:800;}
   #print-area .pchart .dU{text-decoration:underline;}
   #print-area .bopc{display:inline-block;border:1.3px solid #c00;border-radius:999px;min-width:1.25em;padding:0 .12em;line-height:1.25;color:#000;}
-  #print-area .pusm{font-size:6.5pt;color:#1d4ed8;font-weight:700;margin-left:1px;}
+  #print-area .bopc.suppuration{border-color:#1d4ed8}
+  #print-area .pusm{font-size:8pt;color:#1d4ed8;font-weight:700;margin-left:1px;}
   #print-area .prvm{font-size:6pt;color:#555;margin-left:1px;}
   #print-area .pqc{font-size:6.5pt;letter-spacing:-.02em;}
   #print-area .pleg{font-size:8.5pt;color:#444;margin-top:4px;}
@@ -451,6 +452,19 @@
   #print-area .psheet .pchart td.rl,#print-area .psheet .pchart th.rl{font-size:9pt;}
   #print-area .p-basic .pchart .pqc,#print-area .p-mixed .pchart .pqc{font-size:9pt;}
   #print-area .psheet .pleg{font-size:9.5pt;margin-top:10px;}
+  #print-area .pchart .tooth-axis th{background:#dbe3eb;border-top:2px solid #243648;border-bottom:2px solid #243648;font-weight:700;font-size:11pt}
+  #print-area .pchart td.sites{padding:0}
+  #print-area .sites>div{display:flex}
+  #print-area .sites>div+div{border-top:1px solid #aaa}
+  #print-area .sites .s{flex:1;min-width:0;width:auto;display:flex;align-items:center;justify-content:center;height:26px;font-size:9pt}
+  #print-area .sites .s+.s{border-left:1px solid #bbb}
+  #print-area .sites .bopc{min-width:1.22em;padding:0;line-height:1.14}
+  #print-area .sites .double{font-size:7.7pt;letter-spacing:-.05em}
+  #print-area .pchart .carry-depth{position:relative}
+  #print-area .carry-depth .prvm{position:absolute;top:1px;left:1px;font-size:7pt;line-height:1}
+  #print-area .pchart td.sites.with-prev{padding-top:11px}
+  #print-area .pchart .rl small{font-size:7pt}
+  #print-area .psheet .pchart td.pqc{font-size:8.5pt}
   /* ── 文書（様式1・様式3）印刷レイアウト ── */
   #print-area .dsheet{color:#000;font-size:10.5pt;line-height:1.45;page-break-after:always;display:flex;flex-direction:column;min-height:270mm;}
   #print-area .dsheet:last-child{page-break-after:auto;}
@@ -671,6 +685,62 @@
   .pe-main .tooth .dnum{font-size:clamp(.95rem,min(26cqh,50cqw),1.9rem);height:1.4em;min-width:1.4em;}
   .pe-main .tooth .trow{font-size:clamp(.56rem,11cqh,.8rem);line-height:1.3;flex:0 0 auto;}
   .pe-main .tooth .dotb{width:clamp(6px,8cqh,9px);height:clamp(6px,8cqh,9px);}
+  /* 紙の歯式と同じく、中央の歯番を上下顎で共用する */
+  .pe-main #arch-card.measures{padding:0!important;min-width:0;overflow-x:auto;box-shadow:none;border:1px solid #94a7ba;border-radius:10px}
+  .pe-main #arch-card.measures::before{display:none}
+  .measure-table{display:grid;flex:1;min-width:640px;grid-template-rows: minmax(42px,1fr) minmax(48px,1.24fr) minmax(33px,.8fr) minmax(48px,1.24fr) minmax(42px,1fr)}
+  .t-precision .measure-table{min-width:660px;grid-template-rows:minmax(39px,1fr) minmax(58px,1.57fr) minmax(32px,.8fr) minmax(58px,1.57fr) minmax(39px,1fr)}
+  .measure-line{display:grid;grid-template-columns:clamp(80px,9.4vw,118px) repeat(16,minmax(0,1fr));min-height:0}
+  .measure-line+.measure-line{border-top:1px solid #9aaec0}
+  .measure-line>*,.measure-cell button{min-width:0;min-height:0}
+  .measure-line>*+*{border-left:1px solid #9aaec0}
+  .measure-line>:nth-child(10){border-left:3px solid #1d3953}
+  .measure-line .caption,.measure-index>*{display:flex;justify-content:center;align-items:center}
+  .measure-line .caption{background:#eff4f9;color:#334a64;font-size:clamp(11px,1.18vw,15px);font-weight:700;white-space:nowrap;gap:6px}
+  .measure-line .caption small{font:600 .78em var(--sans)}
+  .measure-line .aspect{display:grid;grid-template-rows:1fr 1fr;align-self:stretch}
+  .measure-line .aspect span{align-self:center;font-size:.86em}
+  .measure-index{font:400 clamp(16px,1.65vw,22px)/1 HataDental,var(--mono);background:#243f5b;color:#fff}
+  .measure-index .caption{background:inherit;color:inherit;font-family:var(--sans)}
+  .measure-index>*+*{border-color:#607791}
+  .measure-index>:nth-child(10){border-color:#fff}
+  .measure-index .at-column{background:#145bc6}
+  .measure-cell{position:relative;display:grid;grid-template:1fr / minmax(0,1fr)}
+  .measure-cell.six .primary,.measure-cell.six .absent{grid-column:1/-1;grid-row:1/-1;font-size:16px}
+  .measure-cell.six{grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:1px;background:#d6dee6}
+  .measure-cell button{display:grid;place-items:center;position:relative;white-space:nowrap;background:#fff;color:#223b53;margin:0;padding:0;border:0;border-radius:0;cursor:pointer;touch-action:manipulation;font:700 clamp(18px,2vw,27px)/1 var(--sans);font-variant-numeric:tabular-nums}
+  .measure-cell.mob button{background:#f8fafc;font-size:clamp(15px,1.54vw,21px);font-weight:600}
+  .measure-cell.six button{font-size:clamp(11px,1.36vw,18px)}
+  .measure-cell.six .two-digit{font-size:clamp(9px,1.12vw,15px);letter-spacing:-.04em}
+  .measure-cell .empty{color:#95a9bb}
+  .measure-cell .absent{color:#73879c;background:repeating-linear-gradient(135deg,#f5f7fa,#f5f7fa 4px,#e8edf2 4px,#e8edf2 8px);font-size:16px}
+  .measure-cell .primary{color:#7037a0;background:#f7f2ff;font-size:16px}
+  .measure-cell .number{display:inline-grid;place-items:center;min-width:1.38em;height:1.38em;line-height:1}
+  .measure-cell.six .number{min-width:0;width:min(1.4em,100%);height:1.35em}
+  .measure-cell.six .two-digit .number{width:100%;height:1.6em}
+  .measure-cell .blood,.measure-cell .pus{box-shadow:inset 0 0 0 2px #d32131;border-radius:99px}
+  .measure-cell .pus{box-shadow:inset 0 0 0 2px #2563eb}
+  .measure-cell.six .blood{box-shadow:inset 0 0 0 1.35px #d32131}
+  .measure-cell .tag{position:absolute;font:bold 10px/1.25 var(--sans);padding:0 1px;pointer-events:none;border-radius:2px}
+  .measure-cell .carried{left:1px;top:2px;background:#e2e8f0;color:#334155}
+  .measure-cell.six .carried{top:50%;transform:translateY(-50%);background:#e2e8f0;line-height:1.1;z-index:1}
+  .measure-cell.six .past{height:6px;width:6px;left:0;bottom:0}
+  .measure-cell .change{right:1px;top:2px;background:#a84c06;color:#fff}
+  .measure-cell .past{left:2px;bottom:2px}
+  .measure-cell .drain{right:2px;bottom:2px;font-size:clamp(11px,1.07vw,14px);color:#174cb0}
+  .measure-cell.current{outline:2px solid #2563eb;outline-offset:-2px;z-index:1}
+  .measure-cell button[aria-current=true]{box-shadow:inset 0 0 0 3px #1565dd}
+  .measure-cell.six button[aria-current=true]{background:#175ec4!important;color:#fff!important;box-shadow:none}
+  .measure-cell.six button[aria-current=true] .blood{background:#fff;color:#a11414}
+  .measure-cell button:focus-visible{outline:2px solid #132c44;outline-offset:-2px}
+  .measure-cell .prevmob{font-size:.8em}
+  @media(max-width:720px){
+    .pe-main:not(.t-mixed) .sumv{flex-wrap:wrap;gap:2px 12px;padding:4px 8px;max-width:100%}
+    .measure-line .caption{position:sticky;left:0;z-index:2;box-shadow:1px 0 #9aaec0}
+    .measure-index .caption{background:#243f5b}
+    .measure-cell{scroll-margin-left:82px}
+  }
+  @media(max-width:900px){.measure-line .caption{gap:3px}.measure-cell .tag:not(.drain){font-size:9px}}
   /* プラーク：精密とP混検のどちらも上下2段で表示 */
   .pe-main #plq-card{margin:0!important;padding:6px 10px!important;flex:1 1 auto;}
   .pe-main .plq-t button{width:100%;}
@@ -787,14 +857,15 @@
     body{background:#fff;}
   }
 
-  .pe-main:not(.t-mixed) .dock{height:calc(4 * var(--key) + 155px);}
+  /* 縦が狭い画面でも下顎の動揺度を操作盤で覆わない。 */
+  .pe-main:not(.t-mixed) .dock{height:calc(4 * var(--key) + 155px);position:relative}
   .pe-main:not(.t-mixed) .ed-pad{min-width:0;}
   .pad-position{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;flex:none;}
   .pad-position strong{font-size:clamp(1.08rem,2.05vw,1.55rem);line-height:1.15;color:#1e3a8a;white-space:nowrap;}
   .pad-position small{display:block;color:#475569;font-size:.69rem;line-height:1.15;}
   .pad-position button{min-height:44px;flex:none;padding:4px 8px;border:1px solid #f59e0b;border-radius:9px;background:#fffbeb;color:#92400e;font-size:.75rem;font-weight:750;cursor:pointer;}
   @media (min-width:901px) and (max-height:790px){
-    .pe-main:not(.t-mixed):not(.voice-on):not(.dict-on){--key:clamp(54px,calc((100dvh - var(--pe-top,60px) - 465px) / 4),72px);}
+    .pe-main:not(.t-mixed):not(.voice-on):not(.dict-on){--key:clamp(48px,calc((100dvh - var(--pe-top,60px) - 475px) / 4),72px);}
     .pe-main:not(.t-mixed) .dock .ed-pad{gap:5px;padding:8px;}
   }
   @media (max-width:900px){.pe-main:not(.t-mixed) .dock{height:auto;}}
@@ -2216,7 +2287,6 @@ function siteRows(n){return [['頬側',siteRowKeys(n,'b')],['舌側',siteRowKeys
 // 入力の順番：巡回の向きに合わせて途切れず進む（上顎は画面の左→右、下顎は右→左に進むので下顎は並びを逆にたどる）。頬側3→舌側3
 function siteOrder(n){const q=Math.floor(n/10);const up=q===1||q===2;const b=siteRowKeys(n,'b'),l=siteRowKeys(n,'l');
   return (up?b.concat(l):b.slice().reverse().concat(l.slice().reverse())).map(k=>SITE6.indexOf(k));}
-const SITE_LR=n=>{const q=Math.floor(n/10);return (q===1||q===4)?'遠 中 近':'近 中 遠';};
 const EXAM_LABEL={basic:'基本検査（一点法）',precision:'精密検査（六点法）',mixed:'P混検（混合歯列期・乳歯を含む）'};
 const isOnePoint=t=>t==='basic'||t==='mixed';
 function freshTeeth(){const o={};ORDER.forEach(n=>o[n]={ppd:null,mobility:null,bop:false,pus:false,missing:false,ppd6:null,bop6:null,primary:false,plq:null});return o;}
@@ -2401,9 +2471,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.36.1';const DATA_SCHEMA=1;
+const APP_VERSION='0.37.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.37.0','基本検査と精密検査は、紙と同じく中央に歯番、上下にポケットの深さと動揺度を並べました。精密検査は1歯に頬側3点、舌側3点を表示します。測りたいマスを押して入力できます。排膿は青い丸と「膿」で示します。'],
   ['0.36.1','P混検のPCRチャートは、全体表示でも左右の拡大表示でも、1歯の4面を正方形の中に表示します。精密検査のPCRも上下2段にし、歯式は十字で区切りました。単独の歯は上下左右の線が入った専用の書体で表示します。'],
   ['0.36.0','P混検のPCRチャートは上下14本ずつの2段です。三角の面を押してプラークを記録し、歯番で「なし」を切り替えます。左右別に拡大できます。初回の歯式は年齢に合わせて仮選択します。アーチの外側は永久歯、内側は乳歯です。'],
   ['0.35.1','Mac miniからの印刷で、歯管と実地指導のお渡し用が控えより先に出るようにしました。単独印刷・まとめて印刷の両方に対応しています。'],
@@ -2930,13 +3001,15 @@ const HELP=[
  </ol><p class="hp">押し間違えたら「↩ 一つ戻す」。入力位置も一緒に戻ります。途中で閉じても入力は控えてあり、ホームの「続きから再開」で戻れます。</p>`],
  ['marks','画面と紙の印',`<table class="ht"><tr><th>印</th><th>意味</th></tr>
   <tr><td>大きな数字</td><td>深さ（mm）。マスの色　緑＝1〜3／黄＝4〜5／赤＝6以上</td></tr>
-  <tr><td>赤い丸</td><td>出血（BOP）あり</td></tr><tr><td>青い二重丸</td><td>排膿あり（排膿の歯は出血もしているので、出血率にも数えます）</td></tr>
-  <tr><td>2段目・3段目</td><td>出血・排膿の点／動揺度（「·」＝未入力、「0」＝動揺なし）</td></tr>
+  <tr><td>赤い丸</td><td>出血（BOP）あり</td></tr><tr><td>青い丸と「膿」</td><td>排膿あり（排膿の歯は出血もしているので、出血率にも数えます）</td></tr>
+  <tr><td>中央の帯</td><td>上下共通の歯番。上が上顎、下が下顎です。</td></tr>
+  <tr><td>EPP（mm）</td><td>ポケットの深さ。精密検査では上の3点が頬側、下の3点が舌側です。左右とも中央の縦線に近い方が近心です。</td></tr>
+  <tr><td>動揺度</td><td>一番上と一番下の行です。「·」は未入力、「0」は動揺なしです。</td></tr>
   <tr><td><b class="prvlg">前</b></td><td>前回値のまま（今回まだ確認していない）。紙にも「前」と出ます</td></tr>
   <tr><td><b class="chglg">変</b></td><td>前回から深さ・動揺度・歯式が変わった歯（出血の増減では付きません）</td></tr>
   <tr><td>薄い赤の輪</td><td>前回の出血（参考）</td></tr><tr><td>網掛け・「—」</td><td>欠損</td></tr>
   <tr><td>紫の A〜E</td><td>乳歯</td></tr></table>
-  <p class="hp">紙（白黒でも読める）：<b>太字</b>＝4mm以上、下線＝6mm以上、○囲み＝出血、「排」＝排膿、「未」＝未測定、「前」＝前回値のまま、「第N版」＝保存し直した回数。</p>`],
+  <p class="hp">紙（白黒でも読める）：<b>太字</b>＝4mm以上、下線＝6mm以上、○囲み＝出血、「膿」＝排膿、「未」＝未測定、「前」＝前回値のまま、「第N版」＝保存し直した回数。</p>`],
  ['kinds','検査の種類',`<p class="hp"><b>基本検査（一点法）</b>：1歯1点。押すと次の歯へ進みます。音声入力もこの検査だけ。</p>
   <p class="hp"><b>精密検査（六点法）</b>：1歯6点を口の中の位置どおりの並び（患者さんの右側の歯は 遠心→中央→近心）で入れます。6点を入れてから「直前の歯の出血」欄で出血をまとめて付けられます。プラークチャート（PCR）もこの検査で入れます。</p>
   <p class="hp"><b>P混検（混合歯列期）</b>：乳歯も含めて、歯式（🍼 乳歯・🦷 欠損）・1歯ごとのプラーク・口全体の所見（発赤・腫脹／歯石／出血）を入れます。ポケット（深さ）は測りません。</p>`],
@@ -4164,28 +4237,34 @@ function renderViz(pid){
 
 // ───────── PDF出力 / 印刷（紙チャート風レイアウト・window.print()） ─────────
 function ppdSpan(v,mark){if(v==null)return mark?'未':'·';const cls=v>=6?'deep dU':v>=4?'deep':'';return cls?`<span class="${cls}">${v}</span>`:String(v);}
-// 白黒コピーでも取り違えない印：出血＝○囲み／排膿＝「排」／前回値のまま＝「前」／未測定＝「未」
-const bopWrap=(h,on)=>on?`<span class="bopc">${h}</span>`:h;
+// 白黒コピーでも取り違えない印：出血＝○囲み／排膿＝「膿」／前回値のまま＝「前」／未測定＝「未」
+const bopWrap=(h,on,pus=false)=>on?`<span class="bopc${pus?' suppuration':''}">${h}</span>`:h;
 function mobCellP(t,strict){if(t.mobility==null)return strict?'未':'−';if(t.mobility===0)return strict?'0':'−';return String(t.mobility);}
-function basicArch(list,teeth,opt){opt=opt||{};const cs=opt.carried||new Set();
-  const th=list.map(n=>`<th>${toothDisp(n,teeth[n])}</th>`).join('');
-  const ppd=list.map(n=>{const t=teeth[n];if(t.missing)return '<td class="miss">欠</td>';if(t.primary)return '<td style="color:#7c3aed">乳</td>';
-    return `<td>${bopWrap(ppdSpan(t.ppd,true),t.bop||t.pus)}${t.pus?'<span class="pusm">排</span>':''}${cs.has(n)?'<sup class="prvm">前</sup>':''}</td>`;}).join('');
-  const mob=list.map(n=>{const t=teeth[n];if(t.missing)return '<td class="miss"></td>';if(t.primary)return '<td style="color:#7c3aed">乳</td>';return `<td>${mobCellP(t,opt.strict)}</td>`;}).join('');
-  return `<table class="pchart"><thead><tr><th class="rl">${list[0]<30?'上顎':'下顎'}</th>${th}</tr></thead><tbody>
-    <tr><td class="rl">PPD・BOP</td>${ppd}</tr>
-    <tr><td class="rl">動揺度</td>${mob}</tr>${plqRowP(list,teeth,opt)}</tbody></table>`;
-}
-function precArch(list,teeth,opt){opt=opt||{};const cs=opt.carried||new Set();
-  const th=list.map(n=>`<th${teeth[n].primary?' style="color:#6d28d9"':''}>${toothDisp(n,teeth[n])}${cs.has(n)?'<sup class="prvm">前</sup>':''}</th>`).join('');
-  const siteRow=(keys)=>list.map(n=>{const t=teeth[n];if(t.missing)return '<td class="miss">欠</td>';if(t.primary)return '<td style="color:#7c3aed">乳</td>';
-    return `<td>${siteRowKeys(n,keys).map(k=>{const i=SITE6.indexOf(k);const v=t.ppd6?t.ppd6[i]:null;const bop=t.bop6&&t.bop6[i];return `<span class="s">${bopWrap(ppdSpan(v),bop)}</span>`;}).join('')}</td>`;}).join('');
-  const mob=list.map(n=>{const t=teeth[n];if(t.missing)return '<td class="miss"></td>';if(t.primary)return '<td style="color:#7c3aed">乳</td>';return `<td>${mobCellP(t,opt.strict)}</td>`;}).join('');
-  return `<table class="pchart"><thead><tr><th class="rl">${list[0]<30?'上顎':'下顎'}</th>${th}</tr></thead><tbody>
-    <tr><td class="rl">頬側</td>${siteRow('b')}</tr>
-    <tr><td class="rl">舌側</td>${siteRow('l')}</tr>
-    <tr><td class="rl"><small>並び</small></td>${list.map(n=>`<td style="font-size:6.5pt;color:#555">${SITE_LR(n)}</td>`).join('')}</tr>
-    <tr><td class="rl">動揺度</td>${mob}</tr>${plqRowP(list,teeth,opt)}</tbody></table>`;
+// 歯番を挟む上下顎の行。6点の位置はテンキー横のパネル・印刷・入力表で共通。
+const MEASURE_ROWS=[[UPPER,'mob'],[UPPER,'ppd'],[UPPER,'axis'],[LOWER,'ppd'],[LOWER,'mob']];
+function measurePrint(teeth,opt){
+  const six=opt.type==='precision';
+  const cell=(n,kind)=>{
+    const t=teeth[n];
+    if(t.missing)return `<td class="miss">${kind==='ppd'?'欠':''}</td>`;
+    if(t.primary)return `<td style="color:#7c3aed">${kind==='ppd'?toothDisp(n,t):'乳'}</td>`;
+    const prev=opt.carried.has(n)?'<sup class="prvm">前</sup>':'';
+    if(kind==='mob')return `<td>${mobCellP(t,opt.strict)}</td>`;
+    if(!six)return `<td${prev?' class="carry-depth"':''}>${prev}${bopWrap(ppdSpan(t.ppd,true),t.bop||t.pus,t.pus)}${t.pus?'<span class="pusm">膿</span>':''}</td>`;
+    return `<td class="sites carry-depth${opt.carried.size?' with-prev':''}">${prev}`+siteRows(n).map(([,keys])=>'<div>'+keys.map(k=>{
+      const i=SITE6.indexOf(k),v=t.ppd6?.[i];
+      return `<span class="s${v>=10?' double':''}">${bopWrap(ppdSpan(v),t.bop6?.[i])}</span>`;
+    }).join('')+'</div>').join('')+'</td>';
+  };
+  const axis=`<tr class="tooth-axis"><th class="rl">歯番</th>${UPPER.map(n=>`<th>${n%10}</th>`).join('')}</tr>`;
+  const rows=MEASURE_ROWS.map(([list,kind])=>{
+    if(kind==='axis')return axis;
+    const label=kind==='mob'?(list===UPPER?'上':'下')+' 動揺度':six?'EPP (mm)<br><small>頬側 ／ 舌側</small>':'EPP (mm)';
+    return `<tr><th class="rl">${label}</th>${list.map(n=>cell(n,kind)).join('')}</tr>`;
+  }).join('');
+  const plaque=opt.plaque?`<table class="pchart" style="margin-top:12px"><tbody>${plqRowP(UPPER,teeth,opt)}${axis}${plqRowP(LOWER,teeth,opt)}</tbody></table>`:'';
+  return `<table class="pchart"><tbody>${rows}</tbody></table>`+
+    (six?'<div class="pleg">EPP（mm）　各歯の上段は頬側、下段は舌側。右側は遠心・中央・近心、左側は近心・中央・遠心。</div>':'')+plaque;
 }
 // 紙のプラーク行：プラークのある面（頬・近・遠・舌）／なし＝「−」／未記録＝「未」
 // P混検の紙：深さ・動揺度の行はなし（測らないため）。歯番（乳歯は A〜E）＋プラーク
@@ -4194,14 +4273,14 @@ function mixedArch(list,teeth,opt){
   const st=list.map(n=>{const t=teeth[n];return t.missing?'<td class="miss">欠</td>':`<td>${t.primary?'乳':'永'}</td>`;}).join('');
   return `<table class="pchart"><thead><tr><th class="rl">${list[0]<30?'上顎':'下顎'}</th>${th}</tr></thead><tbody><tr><td class="rl">歯式</td>${st}</tr>${plqRowP(list,teeth,Object.assign({},opt,{plaque:true}))}</tbody></table>`;}
 function plqRowP(list,teeth,opt){if(!opt.plaque)return '';
-  return `<tr><td class="rl">プラーク</td>${list.map(n=>{const t=teeth[n];if(t.missing)return '<td class="miss"></td>';if(opt.type!=='mixed'&&t.primary)return '<td></td>';
+  return `<tr><td class="rl">${opt.type==='precision'?(list===UPPER?'上顎':'下顎')+'<br>':''}プラーク</td>${list.map(n=>{const t=teeth[n];if(t.missing)return '<td class="miss"></td>';if(opt.type!=='mixed'&&t.primary)return '<td></td>';
     if(!Array.isArray(t.plq))return '<td>未</td>';const on=PLQ.filter((k,i)=>t.plq[i]);return `<td class="pqc">${on.length?on.map(k=>PLQ_JA[k]).join(''):'−'}</td>`;}).join('')}</tr>`;}
 function buildPrint(patient,ex){
   const type=ex.type||'basic';const st=examStats(ex.teeth,type);const a=patient?computeAge(patient.birth,ex.date||null):null;
   // v0.12.0 以降に作った検査は動揺度の「未記録」と「0」を書き分ける。それ以前の検査は従来どおり「−」
   const opt={carried:new Set(ex.carried||[]),strict:!!ex.createdAt,type,plaque:hasPlaque(type)&&ORDER.some(n=>ex.teeth[n]&&Array.isArray(ex.teeth[n].plq))};
   const pcr=hasPlaque(type)?pcrOf(ex.teeth,type):null;const fd=type==='mixed'&&ex.findings?FINDINGS.map(([k,l])=>`${l} <b>${esc(ex.findings[k]||'未')}</b>`).join('　'):'';
-  const arch=(list)=>type==='precision'?precArch(list,ex.teeth,opt):type==='mixed'?mixedArch(list,ex.teeth,opt):basicArch(list,ex.teeth,opt);
+  const chart=type==='mixed'?mixedArch(UPPER,ex.teeth,opt)+mixedArch(LOWER,ex.teeth,opt):measurePrint(ex.teeth,opt);
   const usable=examGaps(ex.teeth,type).usable;const nCar=opt.carried.size;
   const ver=ex.rev>1?`　・　<b class="pver">第${ex.rev}版</b>（最終修正 ${esc(fmtWhen(ex.updatedAt))}）`:'';
   return `
@@ -4216,8 +4295,8 @@ function buildPrint(patient,ex){
       ${type==='mixed'?(()=>{const d=dentitionCount(ex.teeth);return `<div class="psum">現在歯数 永久歯 <b>${d.perm}</b>本・乳歯 <b>${d.prim}</b>本　／　PCR <b>${pcr&&pcr.pct!=null?pcr.pct+'%':'未記録'}</b>${pcr&&pcr.pct!=null&&pcr.rec<pcr.present?`（${pcr.rec}/${pcr.present}歯）`:''}　／　ポケット検査なし</div>`;})():`<div class="psum">BOP率（${type==='precision'?'部位':'歯'}あたり） <b>${st.bopPct==null?'—':st.bopPct+'%'}</b>　／　4mm以上 <b>${st.deep}</b>${st.deepUnit}${type==='basic'?`　／　排膿 <b>${st.pus||0}</b>歯`:''}　／　記録歯数 <b>${st.measured}/${usable}</b>${nCar?`　／　前回値のまま <b>${nCar}</b>歯`:''}${pcr?`　／　PCR <b>${pcr.pct==null?'未記録':pcr.pct+'%'}</b>${pcr.pct!=null&&pcr.rec<pcr.present?`（${pcr.rec}/${pcr.present}歯）`:''}`:''}</div>`}
       ${fd?`<div class="psum" style="margin-left:6px">口全体の所見　${fd}</div>`:''}
     </div>
-    <div class="parch">${arch(UPPER)}${arch(LOWER)}</div>
-    ${type==='mixed'?`<div class="pleg">P混検（混合歯列期歯周病検査）：乳歯を含めて検査・ポケット検査は行わない　／　歯番の A〜E＝乳歯（A乳中切歯〜E第二乳臼歯）　／　プラーク＝染め出された面（頬・近・遠・舌）、−＝なし、未＝未記録　／　欠（網掛け）＝欠損</div>`:`<div class="pleg"><b>太字</b>＝4mm以上　／　<span class="dU">下線</span>＝6mm以上　／　<span class="bopc">○</span>囲み＝BOP陽性　／　${type==='precision'?'':'<span class="pusm">排</span>＝排膿（出血ありとして数える）　／　'}${type==='precision'?'·＝未測定':'未＝未測定'}　／　欠（網掛け）＝欠損　／　<span class="prvm">前</span>＝前回値のまま（今回は確認していない）　／　動揺度 ${opt.strict?'未＝未記録・0＝動揺なし':'−＝0または未記録'}${ORDER.some(n=>ex.teeth[n]&&ex.teeth[n].primary)?'　／　A〜E・乳＝乳歯（深さは測らない）':''}</div>`}
+    <div class="parch">${chart}</div>
+    ${type==='mixed'?`<div class="pleg">P混検（混合歯列期歯周病検査）：乳歯を含めて検査・ポケット検査は行わない　／　歯番の A〜E＝乳歯（A乳中切歯〜E第二乳臼歯）　／　プラーク＝染め出された面（頬・近・遠・舌）、−＝なし、未＝未記録　／　欠（網掛け）＝欠損</div>`:`<div class="pleg"><b>太字</b>＝4mm以上　／　<span class="dU">下線</span>＝6mm以上　／　<span class="bopc">○</span>囲み＝BOP陽性　／　${type==='precision'?'':'<span class="pusm">膿</span>＝排膿（出血ありとして数える）　／　'}${type==='precision'?'·＝未測定':'未＝未測定'}　／　欠（網掛け）＝欠損　／　<span class="prvm">前</span>＝前回値のまま（今回は確認していない）　／　動揺度 ${opt.strict?'未＝未記録・0＝動揺なし':'−＝0または未記録'}${ORDER.some(n=>ex.teeth[n]&&ex.teeth[n].primary)?'　／　A〜E・乳＝乳歯（深さは測らない）':''}</div>`}
     <div class="pfoot">出力日 ${ymdJP(ymdToday())}${ver}　・　歯周検査アプリ v${APP_VERSION}（本紙は診療録綴じ込み用）</div>`;
 }
 function printExam(patient,ex,pdf,pdfOnly=false){
@@ -7381,12 +7460,12 @@ function renderPerio(pid,examId,newType){
           <button class="nb" onclick="APP.dictClose()">閉じる</button></div>
         <div id="dict-status" style="margin-top:6px;font-size:.84rem;font-weight:700"></div></div>`:''}
       ${hasVoice(type)&&!readOnly?'<div class="card" id="voice-bar" style="padding:8px 14px"></div>':''}
-      <div class="card" id="arch-card">
-        <div class="rlbar"><span class="rl">右 R</span><span class="arch-label" style="margin:0">上顎 UPPER</span><span class="rl">左 L</span></div>
+      <div class="card${measuresPpd(type)?' measures':''}" id="arch-card">
+        ${measuresPpd(type)?'<div class="measure-table" id="measure-table" role="group" aria-label="動揺度とポケットの深さ"></div>':`<div class="rlbar"><span class="rl">右 R</span><span class="arch-label" style="margin:0">上顎 UPPER</span><span class="rl">左 L</span></div>
         <div class="arch"><div class="arch-inner" id="arch-u"></div></div>
         <div class="arch-axis"></div>
         <div class="arch"><div class="arch-inner" id="arch-l"></div></div>
-        <div class="rlbar" style="margin-top:3px"><span class="rl">右 R</span><span class="arch-label" style="margin:0">下顎 LOWER</span><span class="rl">左 L</span></div>
+        <div class="rlbar" style="margin-top:3px"><span class="rl">右 R</span><span class="arch-label" style="margin:0">下顎 LOWER</span><span class="rl">左 L</span></div>`}
       </div>
       ${hasPlaque(type)?'<div class="card" id="plq-card" role="group" aria-label="プラークチャート（PCR）"></div>':''}
       <div id="dock" class="dock">
@@ -7651,6 +7730,72 @@ function refreshMissBarNow(){if(!pe)return;
   syncDockSave();
   if(pe.type!=='mixed'&&document.getElementById('editor')){const p=document.getElementById('ed-pad');if(p)p.innerHTML=padHTML();const i=document.getElementById('ed-info');if(i)i.innerHTML=infoHTML();}
   else{const el=document.getElementById('missbar');if(el)el.innerHTML=missBarHTML();}}
+// 1歯の測定欄だけを描き直す。歯番の行は選択と入力の対象にしない。
+function measureButtons(n,kind){
+  const t=pe.teeth[n],mob=kind==='mob',six=pe.type==='precision',name=regionNameT(n,t);
+  const previous=pe.baseline?.[n],pb=!pe.carriedIn&&previous&&!previous.missing?previous:null;
+  const button=(i,content,cls,label,style='')=>`<button type="button" data-site="${i}" class="${cls}" style="${style}" aria-label="${name} ${label}" onclick="APP.measurePick(${n},'${kind}',${i})">${content}</button>`;
+  const changed=toothChanged(t,pe.cmpBase&&pe.cmpBase[n],NOBOP);
+  const tags=mob&&changed?'<span class="tag change">変</span>':'';
+  const prev=!mob&&isCarried(n)?'<span class="tag carried" title="前回の深さのまま">前</span>':'';
+  if(t.missing||t.primary)return button(-1,(t.missing?'—':mob?'乳':toothDisp(n,t))+tags,t.missing?'absent':'primary',t.missing?'欠損':'乳歯');
+  if(mob){
+    const prev=!pe.examId&&pb&&!pb.primary&&pb.mobility>0?pb.mobility:null;
+    const val=t.mobility??(prev?`<span class="prevmob" title="前回の動揺度（参考）">${prev}</span>`:'·');
+    return button(-1,val+tags,t.mobility==null?'empty':'','動揺度 '+(t.mobility??'未入力'));
+  }
+  const depth=i=>{
+    const v=six?t.ppd6?.[i]:t.ppd,bop=six?t.bop6?.[i]:t.bop,pus=!six&&t.pus;
+    const past=pb&&(six?pb.bop6?.[i]:pb.bop||pb.bop6?.some(Boolean));
+    const marker=pus?'<span class="tag drain">膿</span>':!bop&&past?'<span class="dotb prevbop tag past" title="前回の出血（参考）"></span>':'';
+    const sev=SEV[sevOf(v)],style=sev?`background:${sev.bg};color:${sev.fg}`:'';
+    const label=(six?siteLabel(i)+' ':'')+'深さ '+(v==null?'未入力':v+'mm')+(bop?' 出血あり':'')+(pus?' 排膿あり':'');
+    return button(i,`<span class="number${bop?' blood':pus?' pus':''}">${v??'·'}</span>${marker}`,v==null?'empty':v>=10?'two-digit':'',label,style);
+  };
+  return (six?siteRows(n).map(([,keys])=>keys.map(k=>depth(SITE6.indexOf(k))).join('')).join(''):depth(-1))+prev;
+}
+function measureChart(){
+  const six=pe.type==='precision';
+  return MEASURE_ROWS.map(([list,kind])=>{
+    const axis=kind==='axis',mob=kind==='mob';
+    const label=axis?'歯番':mob?`<small>${list===UPPER?'上顎':'下顎'}</small>動揺度`:
+      'EPP<small>(mm)</small>'+(six?'<span class="aspect"><span>頬</span><span>舌</span></span>':'');
+    return `<div class="measure-line ${axis?'measure-index':kind}"><div class="caption">${label}</div>`+list.map(n=>axis?
+      `<span data-col="${n}">${n%10}</span>`:
+      `<div class="measure-cell ${kind}${six&&!mob?' six':''}" data-n="${n}" data-kind="${kind}">${measureButtons(n,kind)}</div>`
+    ).join('')+'</div>';
+  }).join('');
+}
+function syncMeasureFocus(){
+  const grid=document.getElementById('measure-table');if(!grid||!pe)return;
+  grid.querySelector('.at-column')?.classList.remove('at-column');
+  grid.querySelector('.current')?.classList.remove('current');
+  grid.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  if(pe.sel==null)return;
+  const n=pe.sel,kind=measureMode()==='mob'?'mob':'ppd';
+  grid.querySelector(`[data-col="${n<30?n:UPPER[LOWER.indexOf(n)]}"]`)?.classList.add('at-column');
+  const cell=grid.querySelector(`[data-kind="${kind}"][data-n="${n}"]`);
+  if(!cell)return;
+  cell.classList.add('current');
+  const target=cell.querySelector(`[data-site="${pe.site}"]`)||cell.querySelector('button');
+  target?.setAttribute('aria-current','true');
+}
+function measurePick(n,kind,i){
+  if(!pe||!measuresPpd(pe.type))return;
+  if(pe.tapMode||vSkip(n)){APP.selTooth(n);return;}
+  const next=kind==='ppd'&&measureMode()==='bop'?'bop':kind;
+  const switched=next!==measureMode();
+  if(switched&&!pe.readOnly)APP.setMode(next);
+  if(pe.readOnly)pe.padMode=kind;
+  const site=i>=0?i:siteOrder(n)[0];
+  if(!switched)rememberMeasureReturn(n,site);
+  pe._auto=true;
+  try{APP.selTooth(n);}finally{pe._auto=false;}
+  pe.prevTooth=null;
+  if(i>=0)pe.site=i;
+  if(hasVoice(pe.type)&&!pe.readOnly)padToVoice();
+  renderEditor();
+}
 function toothHTML(n){
   const t=pe.teeth[n];const prim=!!t.primary;const mx=toothMaxPpd(t);const sev=(t.missing||prim)?null:sevOf(mx);
   let bg='#fff';let pcol='#c0cad4';
@@ -7667,7 +7812,7 @@ function toothHTML(n){
   const depth=t.missing?'—':(pe.type==='mixed'?(pq==null?'·':pq):(prim?'乳':(mx==null?'·':mx)));
   const faint='<span style="color:#d3dae2">·</span>';
   const bop6any=t.bop6&&t.bop6.some(Boolean);
-  const bopCell=!usable?faint:((t.bop||bop6any)?'<span class="dotb bop"></span>':(t.pus?'<span class="pusmk">排</span>':(prevBop?'<span class="dotb prevbop" title="前回の出血（参考）"></span>':faint)));
+  const bopCell=!usable?faint:((t.bop||bop6any)?'<span class="dotb bop"></span>':(t.pus?'<span class="pusmk">膿</span>':(prevBop?'<span class="dotb prevbop" title="前回の出血（参考）"></span>':faint)));
   const prevMob=!pe.carriedIn&&!pe.examId&&pb&&!pb.missing&&!pb.primary&&pb.mobility>0?pb.mobility:0;
   const mobCell=!usable?faint:(t.mobility>0?'<b>'+t.mobility+'</b>':(t.mobility===0?'<span style="color:#475569">0</span>':(prevMob?`<span class="prevmob" title="前回の動揺度（参考）">${prevMob}</span>`:faint)));
   const al=`${toothDisp(n,t)} ${regionNameT(n,t)}${t.missing?' 欠損':pe.type==='mixed'?(pq==null?' プラーク未記録':' プラーク'+pq+'面'):(prim?' 乳歯':(mx==null?' 深さ未入力':' 深さ'+mx))}${usable&&(t.bop||bop6any)?' 出血あり':''}${usable&&t.pus?' 排膿あり':''}${usable&&t.mobility!=null&&pe.type!=='mixed'?' 動揺'+t.mobility:''}${carried?' 前回値のまま':''}${changed?' 前回から変化':''}`;
@@ -7686,12 +7831,22 @@ function buildArch(id,arr){
   }).join('');
 }
 function refreshTooth(n){
+  if(measuresPpd(pe.type)){
+    document.querySelectorAll(`#measure-table [data-n="${n}"]`).forEach(cell=>{cell.innerHTML=measureButtons(n,cell.dataset.kind);});
+    syncMeasureFocus();
+    return;
+  }
   // 該当タイルだけ差し替え（スクロール位置を保つ）
   const btns=document.querySelectorAll('.tooth');
   btns.forEach(b=>{ if(b.getAttribute('onclick')==='APP.selTooth('+n+')'){ const tmp=document.createElement('div');tmp.innerHTML=toothHTML(n);b.replaceWith(tmp.firstChild);} });
 }
 function refreshArch(){
-  const [u,l]=pe.type==='mixed'?mixedRows(pe.showEight):[UPPER,LOWER];
+  if(measuresPpd(pe.type)){
+    const grid=document.getElementById('measure-table');
+    if(grid){grid.innerHTML=measureChart();syncMeasureFocus();}
+    return;
+  }
+  const [u,l]=mixedRows(pe.showEight);
   buildArch('arch-u',u);buildArch('arch-l',l);
 }
 function updateStats(){
@@ -7808,8 +7963,17 @@ function cur10(n){const t=n!=null?pe.teeth[n]:null;if(!t||t.missing)return null;
   if(pe.type==='precision')return touchSet('site').has(n*10+pe.site)&&t.ppd6?t.ppd6[pe.site]:null;
   return touchSet('ppd').has(n)?t.ppd:null;}
 // 選んだ歯が画面の外にあるときだけ見える所へ（歯式はふつう全部見えている。毎回 scrollIntoView を呼ぶと1回押すたびに画面全体の計算が走って遅くなった）
-function tileIntoView(n){if(typeof requestAnimationFrame!=='function')return;requestAnimationFrame(()=>{const el=document.querySelectorAll('.tooth')[ORDER.indexOf(n)];if(!el||!el.getBoundingClientRect)return;
-  const r=el.getBoundingClientRect();if(r.top<0||r.left<0||r.bottom>window.innerHeight||r.right>window.innerWidth)el.scrollIntoView({block:'nearest',inline:'nearest'});});}
+function tileIntoView(n){if(typeof requestAnimationFrame!=='function')return;requestAnimationFrame(()=>{const el=document.querySelector('#measure-table .current')||document.querySelectorAll('.tooth')[ORDER.indexOf(n)];if(!el||!el.getBoundingClientRect)return;
+  const r=el.getBoundingClientRect();
+  if(el.classList.contains('measure-cell')){
+    const box=el.closest('#arch-card');
+    if(box&&box.scrollWidth>box.clientWidth){
+      const view=box.getBoundingClientRect(),left=box.querySelector('.caption').getBoundingClientRect().right;
+      if(r.right>view.right-1)box.scrollLeft+=Math.ceil(r.right-view.right+1);
+      else if(r.left<left)box.scrollLeft-=Math.ceil(left-r.left);
+    }
+  }
+  if(r.top<0||r.bottom>window.innerHeight||(!el.classList.contains('measure-cell')&&(r.left<0||r.right>window.innerWidth)))el.scrollIntoView({block:'nearest',inline:'nearest'});});}
 // 操作盤の描き直しは、1回の操作（APP.*）の中では最後に1回だけ（v0.15.1。以前は1回押すたびに3回作り直していた）
 let uiDepth=0;const uiPend={ed:false,mb:false};
 function uiFlush(){if(!pe){uiPend.ed=uiPend.mb=false;return;}const ed=uiPend.ed,mb=uiPend.mb;uiPend.ed=uiPend.mb=false;
@@ -7817,7 +7981,7 @@ function uiFlush(){if(!pe){uiPend.ed=uiPend.mb=false;return;}const ed=uiPend.ed,
 function uiBatch(fn){return function(){uiDepth++;try{return fn.apply(this,arguments);}finally{if(--uiDepth===0&&(uiPend.ed||uiPend.mb))uiFlush();}};}
 function renderEditor(){if(uiDepth>0){uiPend.ed=true;return;}renderEditorNow();}
 function renderEditorNow(){
-  syncDockSave();
+  syncDockSave();syncMeasureFocus();
   const ed=document.getElementById('editor');if(!ed)return;
   ed.innerHTML=`<div class="card ed-info" id="ed-info">${infoHTML()}</div>${pbHTML()}<div class="card ed-pad" id="ed-pad">${padHTML()}</div>`;
 }
@@ -8441,7 +8605,7 @@ window.APP={
   setMobPaint:v=>{pe.mobPaint=v;refreshMissBar();},
   // v0.15：操作盤のモード。深さ・動揺度＝テンキー（入れたら次の歯へ）、出血・欠損・乳歯＝歯式のマスをタップ
   missReg:()=>dentStart(),
-  jumpMeasure,
+  jumpMeasure,measurePick,
   setMode:m=>{if(!pe||pe.readOnly)return;pe.measureReturn=null;
     if(m==='ppd'||m==='mob'||(m==='bop'&&pe.type==='precision')){if(pe.tapMode)APP.setTapMode(pe.tapMode);pe.padMode=m;
       if(pe.sel==null&&measuresPpd(pe.type)){const f=vFirstFrom(null);if(f!=null)APP.selTooth(f);} // 最後まで入れた後に項目を変えたら、最初の歯から回る
@@ -9114,7 +9278,10 @@ function runSelfTest(){
   eq('v14 深さを測っていない検査はグラフで比べない（measured=0）',examMetrics({id:'m',type:'precision',teeth:freshTeeth()}).measured,0);
   {const t=freshTeeth();t[16].ppd=5;t[16].bop=true;t[15].ppd=3;t[15].pus=true;t[14].mobility=null;
    const h=buildPrint({name:'T',no:'#1',birth:'1968-05-12'},{type:'basic',date:'2024-01-10',teeth:t,carried:[17],createdAt:'x'});
-   ok('v14 紙：○囲み・排・前・未・排膿の歯数・検査時の年齢',/class="bopc"/.test(h)&&/class="pusm">排/.test(h)&&/class="prvm">前/.test(h)&&/<td>未<\/td>/.test(h)&&/排膿 <b>1<\/b>歯/.test(h)&&/検査時 55歳/.test(h));}
+   eq('基本の紙は中央の歯番を上下で共用し、深さと動揺度を分ける',Array.from(h.matchAll(/<th class="rl">([^<]+)<\/th>/g),m=>m[1]),['上 動揺度','EPP (mm)','歯番','EPP (mm)','下 動揺度']);
+   const six=measurePrint(freshTeeth(),{type:'precision',carried:new Set(),strict:true});
+   eq('精密の紙は32歯×6部位、未測定のまま出す',[(six.match(/class="s">·/g)||[]).length,(six.match(/class="tooth-axis"/g)||[]).length],[192,1]);
+   ok('v14 紙：○囲み・膿・前・未・排膿の歯数・検査時の年齢',/class="bopc"/.test(h)&&/class="pusm">膿/.test(h)&&/class="prvm">前/.test(h)&&/<td>未<\/td>/.test(h)&&/排膿 <b>1<\/b>歯/.test(h)&&/検査時 55歳/.test(h));}
   {const pid='p001';const keep=store.exams;store.exams=[{id:'stx',patientId:pid,date:'2026-01-01',type:'basic',teeth:freshTeeth(),carried:[]}];
    const d=newDocData('s1i',pid);store.exams=keep;ok('v14 様式1：測っていない項目は空欄＋注意',d.pocket4===''&&d.mobility===''&&!!d.autoNote,d.autoNote);}
   {const bad=s=>!!vInterpret(s,'ppd').bad;ok('v14 音声：方角のない欠損・言い直し・雑談の「次」・会話のモード切替は入れない',bad('6番欠損')&&bad('右上4は5、あ、6')&&bad('じゃあ次')&&bad('出血ありますね')&&!bad('右下6は欠損')&&!bad('次'));
