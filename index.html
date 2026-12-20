@@ -2471,9 +2471,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.37.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.38.0';const DATA_SCHEMA=1;
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.38.0','初めての検査の仮の歯式は、12歳から7番まで「あり」で始まります。7歳以下は乳歯列から始めます。乳歯を入れると、18歳未満は8番も「なし」になります。残存歯の登録は、歯式の記録が無い患者さんの初めての時だけ出ます。長押しで消した記録が、翌日ほかの iPad から戻ることがあったのを直しました。印刷のあと同じ画面で直して保存した内容が、前の内容に戻ることがあったのを直しました。'],
   ['0.37.0','基本検査と精密検査は、紙と同じく中央に歯番、上下にポケットの深さと動揺度を並べました。精密検査は1歯に頬側3点、舌側3点を表示します。測りたいマスを押して入力できます。排膿は青い丸と「膿」で示します。'],
   ['0.36.1','P混検のPCRチャートは、全体表示でも左右の拡大表示でも、1歯の4面を正方形の中に表示します。精密検査のPCRも上下2段にし、歯式は十字で区切りました。単独の歯は上下左右の線が入った専用の書体で表示します。'],
   ['0.36.0','P混検のPCRチャートは上下14本ずつの2段です。三角の面を押してプラークを記録し、歯番で「なし」を切り替えます。左右別に拡大できます。初回の歯式は年齢に合わせて仮選択します。アーチの外側は永久歯、内側は乳歯です。'],
@@ -2846,12 +2847,12 @@ const db={
   async savePatients(list){list.forEach(p=>{if(this.connected())pbWrite('patients',p,false,mapPatientToPB);});return persistPut('patients',list);},
   async saveExam(e,isNew){if(isNew)store.exams.push(e);if(this.connected())pbWrite('exams',e,isNew,mapExamToPB);
     const ok=await persistPut('exams',e);if(!ok&&isNew)store.exams=store.exams.filter(x=>x!==e);return ok;},
-  async deleteExam(id){const prev=store.exams;store.exams=prev.filter(e=>e.id!==id);
+  async deleteExam(id){const prev=store.exams;rsEraseNote('exams',prev.find(e=>e.id===id));store.exams=prev.filter(e=>e.id!==id);
     const ok=await persistDel('exams',id);if(!ok){store.exams=prev;return false;}
     if(this.connected())fetch(pbUrl('exams',id),{method:'DELETE'}).catch(()=>{});return true;},
   async saveDoc(d,isNew){if(isNew)store.docs.push(d);if(this.connected())pbWrite('docs',d,isNew,mapDocToPB);
     const ok=await persistPut('docs',d);if(!ok&&isNew)store.docs=store.docs.filter(x=>x!==d);return ok;},
-  async deleteDoc(id){const prev=store.docs;store.docs=prev.filter(d=>d.id!==id);
+  async deleteDoc(id){const prev=store.docs;rsEraseNote('docs',prev.find(d=>d.id===id));store.docs=prev.filter(d=>d.id!==id);
     const ok=await persistDel('docs',id);if(!ok){store.docs=prev;return false;}
     if(this.connected())fetch(pbUrl('docs',id),{method:'DELETE'}).catch(()=>{});return true;},
   saveMeta(){return persistMeta();},
@@ -4385,8 +4386,9 @@ function docOpts(f){if(f==='plan')return dc.kind==='s1i'?D_PLAN.concat(['継続�
 function docTeethFromExam(ex){const t={};ORDER.forEach(n=>{t[n]=0;});
   if(ex)ORDER.forEach(n=>{const x=ex.teeth[n];if(!x)return;if(x.missing)t[n]=1;else if(x.primary)t[n]=2;});
   return t;}
+// 残存歯の登録は、歯式の記録（検査・歯管・衛生実地）が1つも無い患者だけ（院長 2026-10-30・12-20「一度登録したら出ないように」）
 function needsDentition(pid){
-  return !store.patientDocs(pid).some(x=>isS1Doc(x)||hasEisei(x));
+  return !store.patientExams(pid).length&&!store.patientDocs(pid).some(x=>isS1Doc(x)||hasEisei(x));
 }
 // 0 永久歯、1 欠損、2 乳歯。登録中は歯式だけを編集し、確定までは検査値・図の印に触らない。
 function dentChange(state,n,mode){
@@ -4406,9 +4408,9 @@ function dentitionForAge(age){
   const teeth={};
   for(const n of ORDER){
     const i=n%10;
-    if(age<=6)teeth[n]=i<=5?2:1;
+    if(age<=PRIM_AGE)teeth[n]=i<=5?2:1;
     else if(age<=11)teeth[n]=i>6?1:(i===6||age>=9&&i<=2?0:2);
-    else teeth[n]=i<=(age>=18?7:6)?0:1;
+    else teeth[n]=i<=7?0:1; // 12歳から7番まである（院長 2026-12-20＝7番を「なし」で始めない）。8番は「なし」から＝あれば押して足す
   }
   return teeth;
 }
@@ -4441,7 +4443,7 @@ function dentStart(first=false){
   const p=store.getPatient(ed.pid);if(!p)return;
   zoomReset();
   const start=exam?docTeethFromExam(ed):{...ed.data.teeth};
-  const state={teeth:{...start},back:{}},history=[];
+  const state={teeth:{...start},back:{},auto8:[],man8:[]},history=[];
   const latest=latestTeeth(ed.pid),prior=latest.from||latest.ex;
   const age=p.rosterPending==='check'?null:computeAge(p.birth,exam?ed.date:ed.data.date);
   const initial=first&&!prior?dentitionForAge(age):null;
@@ -4458,6 +4460,13 @@ function dentStart(first=false){
     <div class="dent-actions">${mixed?'<button data-do="eight"></button>':''}<button data-do="miss8">8番4本を欠損に</button><button data-do="primary">乳歯列にする</button><button data-do="undo">↶ 一つ戻す</button></div>
     <footer><strong></strong><button data-do="cancel">変更せずに戻る</button>${first&&exam&&hasVoice(ed.type)?'<button data-do="voice">音声入力へ</button>':''}<button class="dent-next" data-do="done">${next} →</button></footer>`;
   const get=q=>dialog.querySelector(q);
+  // 乳歯を入れたら18歳未満は8番も×（院長 2026-11-29・12-20）。乳歯を全部戻したら、自動で×にした8番も戻す。自分で押した8番は戻さない
+  const kidBirth=p.rosterPending==='check'?'':p.birth;
+  function auto8(n){
+    state.auto8=(state.auto8||[]).filter(x=>x!==n);if(EIGHTS.includes(n)&&!state.man8.includes(n))state.man8=state.man8.concat(n);
+    if(state.teeth[n]===2){const add=eighthsFor(state.teeth,kidBirth).filter(x=>!state.man8.includes(x));add.forEach(x=>{state.teeth[x]=1;});state.auto8=state.auto8.concat(add);}
+    else if(!hasPrimary(state.teeth)){state.auto8.forEach(x=>{if(state.teeth[x]===1)state.teeth[x]=0;});state.auto8=[];}
+  }
   function draw(){
     dialog.classList.toggle('is-arch',arch);
     get('[data-do=arc]').setAttribute('aria-pressed',String(arch));
@@ -4519,7 +4528,7 @@ function dentStart(first=false){
     const b=e.target.closest('button,g[data-kind]');if(!b||b.disabled)return;
     if(b.dataset.kind!=null){
       const n=+b.dataset.n,kind=+b.dataset.kind;
-      history.push(clone(state));state.teeth[n]=state.teeth[n]===kind?1:kind;delete state.back[n];draw();
+      history.push(clone(state));state.teeth[n]=state.teeth[n]===kind?1:kind;delete state.back[n];auto8(n);draw();
       if(e.detail===0)get('g[data-n="'+n+'"][data-kind="'+kind+'"]').focus({preventScroll:true});
       return;
     }
@@ -4537,6 +4546,7 @@ function dentStart(first=false){
         const primary=primaryDentition();
         for(const n of ORDER)if(state.teeth[n]!==primary[n])dentChange(state,n,primary[n]);
       }else if(!dentChange(state,+b.dataset.n,mode))return;
+      else auto8(+b.dataset.n);
       history.push(before);
     }
     draw();
@@ -4563,11 +4573,13 @@ function latestTeeth(pid){
   return {teeth:docTeethFromExam(ex),from:null,ex};}
 // 乳歯がある子どもは親知らず（8番）を×にする（院長 2026-11-29）。大人の乳歯残存では生えていることがあるので18歳未満だけ（生年月日が無ければ保留）
 const EIGHTS=[18,28,38,48];
-// 6歳以下で検査も前の記録もないときは乳歯列から始める（院長 2026-11-29・歯式の図と P混検の両方）＝1〜5番は乳歯・6〜8番は×
-const PRIM_AGE=6;
+// 7歳以下で検査も前の記録もないときは乳歯列から始める（院長 2026-11-29・12-20 にもう一度「7歳以下」・歯式の図と P混検の両方）＝1〜5番は乳歯・6〜8番は×
+const PRIM_AGE=7;
 const isPrimAge=birth=>{const a=computeAge(birth);return a!=null&&a<=PRIM_AGE;};
 function primaryDentition(){const t={};ORDER.forEach(n=>{t[n]=canBePrimary(n)?2:1;});return t;}
 const hasPrimary=teeth=>ORDER.some(n=>teeth[n]===2);
+// 検査でその歯に何か入っている（深さ・動揺度・出血・排膿・プラーク）＝生えている。8番を自動で×にしない（v0.38・反証の指摘）
+const toothHasValue=x=>!!x&&(x.ppd!=null||(x.ppd6||[]).some(v=>v!=null)||x.mobility!=null||!!x.bop||!!x.pus||(x.bop6||[]).some(Boolean)||(x.plq||[]).some(v=>v!=null));
 function eighthsFor(teeth,birth){const a=computeAge(birth);if(!hasPrimary(teeth)||a==null||a>=18)return [];return EIGHTS.filter(n=>(teeth[n]||0)===0);}
 // 生年月日が後から届いても、開いている図や入力中の値は書き換えない。
 // 新規の歯管・実地指導・P混検に限り、現在の歯式から安全にできる操作をその都度判定する。
@@ -4873,7 +4885,7 @@ function newDocData(kind,pid){
   const pt=store.getPatient(pid);
   const primDefault=!lt.from&&!lt.ex&&!!pt&&pt.rosterPending!=='check'&&isPrimAge(pt.birth);
   if(primDefault)lt.teeth=primaryDentition();
-
+  else if(!lt.from&&pt&&pt.rosterPending!=='check')eighthsFor(lt.teeth,pt.birth).filter(n=>!toothHasValue(lt.ex&&lt.ex.teeth&&lt.ex.teeth[n])).forEach(n=>{lt.teeth[n]=1;}); // 検査の乳歯から入れるとき8番も×（院長 2026-11-29・12-20）
   const base={date:ymdToday(),primDefault,teeth:lt.teeth,teethFrom:lt.from?lt.from.date:null,examRef:ex?ex.date:null,examType:ex?(ex.type||'basic'):null,doctor:store.clinic.doctor||''};
   const pcr=ex&&hasPlaque(ex.type||'basic')?pcrOf(ex.teeth,ex.type).pct:null;base.pcr=pcr; // PCR（目標 20%以下＝院長 2026-10-26）
   if(kind==='s3'){
@@ -7427,7 +7439,7 @@ function renderPerio(pid,examId,newType){
       pe.auto=c.auto!==false;
     }
   }
-  const startTeeth=route.intro&&!readOnly&&!fixed&&!dr&&(!all.length||needsDentition(pid));
+  const startTeeth=route.intro&&!readOnly&&!fixed&&!dr&&needsDentition(pid);
   delete route.intro;
   const st=examStats(pe.teeth,type);
   const title=fixed?(EXAM_LABEL[type]+(readOnly?'（閲覧）':'の編集')):EXAM_LABEL[type];
@@ -8117,6 +8129,11 @@ async function persistBatch(op){if(!tabGuard())return false;if(netState!=='local
 // 食い違ったら Mac mini の方に合わせ、この iPad の入力は控え（kv rsync_conf・この iPad の中だけ）に残して赤い帯で知らせる。
 // 見本の患者・下書き・患者名簿は送らない。住所と合言葉は院内保管庫の設定（vault.cfg）。共有は院長がバックアップの画面で始める（perio_share）。
 const RS={busy:false,again:false,timer:null,st:null,out:null,conf:null,loaded:false,lastOk:null,err:'',iv:null,edit:{}};
+// その日の記録をその日に長押しで消したもの（v0.38・監査 2026-12-20）。Mac mini へ送る書き込み番号に「erase＋記録の日付」を付ける
+// ＝日をまたいでから受け取った iPad も「確定した記録」と見なして送り直さない（前は翌日に別の iPad から戻ってきた）。Mac mini 側は変えない（wid は64字までの文字）
+const RS_ERASE=new Map();
+function rsEraseNote(col,x){try{if(x&&canEraseRecord(x))RS_ERASE.set(rsKey(col,x.id),recDay(x).replace(/-/g,''));}catch(_){}}
+const rsEraseDay=wid=>{const m=typeof wid==='string'&&/^erase(\d{8})-/.exec(wid);return m?m[1]:'';};
 const RS_COL={patients:'p',exams:'e',docs:'d'},RS_COLR={p:'patients',e:'exams',d:'docs'},RS_META={staff:'perio:m:staff',clinic:'perio:m:clinic'};
 function rsCfg(){try{const c=JSON.parse(localStorage.getItem('vault.cfg')||'null');return c&&typeof c.url==='string'&&c.url&&typeof c.token==='string'&&c.token?c:null;}catch(_){return null;}}
 function rsWanted(){try{return localStorage.getItem('perio_share')==='1';}catch(_){return false;}}
@@ -8141,9 +8158,11 @@ function rsEditMark(col,id){try{if(RS.st&&id!=null)RS.edit[rsKey(col,id)]=RS.st.
 // 送る箱に入れる（val＝null は消した）。Mac mini と同じ中身なら入れない
 function rsQueue(key,val){const h=val==null?'':rsHash(val);const prev=RS.out[key];const mark=Object.prototype.hasOwnProperty.call(RS.edit,key)?RS.edit[key]:null;delete RS.edit[key];
   if(!prev&&mark==null&&(RS.st.hs[key]||'')===h&&(val!=null||RS.st.vers[key]))return;
-  if(val==null&&!prev&&!RS.st.vers[key])return; // Mac mini に無い記録を消した＝送る物なし
+  if(val==null&&!prev&&!RS.st.vers[key]){RS_ERASE.delete(key);return;} // Mac mini に無い記録を消した＝送る物なし
   // 送り直しのときは前の書き込み番号も覚えておく（返事が途中で消えた自分の書き込みを、別の iPad の書き込みと見間違えないように）
-  RS.out[key]={v:val,base:prev?prev.base:(mark!=null?mark:(RS.st.vers[key]||0)),wid:rsWid(),wids:prev?(prev.wids||[]).concat(prev.wid).slice(-20):[]};}
+  const er=val==null?RS_ERASE.get(key):'';RS_ERASE.delete(key);
+  const base=prev?prev.base:(mark!=null?mark:(RS.st.vers[key]||0));
+  RS.out[key]={v:val,base,b0:prev&&prev.b0!=null?prev.b0:base,wid:(er?'erase'+er+'-':'')+rsWid(),wids:prev?(prev.wids||[]).concat(prev.wid).slice(-20):[]};}
 // 合言葉が無い間・つながらない間も、共有している iPad なら送る箱には入れる（設定したら送る）
 async function rsNote(fn){if(!(rsWanted()&&LOCAL.backend==='idb'&&netState==='local'))return;try{await rsLoad();fn();await rsSave();rsSoon();}catch(_){}}
 const rsNotePut=(col,list)=>rsNote(()=>list.forEach(o=>{if(o&&o.id!=null&&!rsIsSample(col,o))rsQueue(rsKey(col,o.id),JSON.stringify(o));}));
@@ -8155,7 +8174,7 @@ const rsNoteAll=()=>rsNote(()=>{rsQueue(RS_META.staff,rsStaffVal());rsQueue(RS_M
 function rsBlockBulk(what){if(!rsWanted())return false;alert(`この iPad は Mac mini で記録を共有しているため、${what}できません（ほかの iPad の記録まで変わるため）。\nバックアップの画面で「この iPad の共有をやめる」を押してから${what}してください。共有を始め直すと Mac mini の記録と合わせます（違う記録は、この iPad の分を控えに残します）。`);return true;}
 function rsSoon(ms){clearTimeout(RS.timer);RS.timer=setTimeout(()=>{rsSync();},ms==null?800:ms);}
 // Mac mini から来た1件をこの iPad に入れる（形を確かめてから）。中身が変わったら true
-async function rsApply(key,val){const m=/^perio:([ped]|m):(.+)$/.exec(key);if(!m)return null;
+async function rsApply(key,val,wid){const m=/^perio:([ped]|m):(.+)$/.exec(key);if(!m)return null;
   if(m[1]==='m'){const k=m[2];if(k!=='staff'&&k!=='clinic'||val==null)return null;let v;try{v=JSON.parse(val);}catch(_){return null;}
     const s=sanitizeLoaded(k==='staff'?{staff:v}:{clinic:v});const cur=JSON.stringify(k==='staff'?store.staff:store.clinic);
     if(k==='staff'){if(!Array.isArray(v))return null;const nx=s.staff.concat((store.staff||[]).filter(rsSampleStaff).filter(x=>!s.staff.some(y=>y.id===x.id)));if(JSON.stringify(nx)===cur)return false;store.staff=nx;}
@@ -8163,7 +8182,9 @@ async function rsApply(key,val){const m=/^perio:([ped]|m):(.+)$/.exec(key);if(!m
     await idbTx(['meta'],tx=>{const o=tx.objectStore('meta');o.put(store.staff,'staff');o.put(store.clinic,'clinic');});return true;}
   const col=RS_COLR[m[1]],id=m[2];const arr=store[col];const i=arr.findIndex(o=>o&&o.id===id);
   if(val==null){if(i<0)return false;
-    if(col!=='patients'&&!rsIsSample(col,arr[i])&&(isFixed(arr[i])||(arr[i].history||[]).length))return 'keep'; // 確定した記録は、ほかの端末の削除では消さない
+    const er=rsEraseDay(wid),later=t=>{const d=t?new Date(t):null;return !!d&&!isNaN(d)&&(d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate()))>er;};
+    const sameDay=!!er&&recDay(arr[i]).replace(/-/g,'')===er&&!(arr[i].history||[]).length&&!arr[i].voided&&!later(arr[i].updatedAt)&&!later(arr[i].data&&arr[i].data.printedAt); // 消した日より後にこの iPad で直した・印刷した記録は残す // その日のうちに長押しで消した記録＝日をまたいでいても消す
+    if(col!=='patients'&&!rsIsSample(col,arr[i])&&!sameDay&&(isFixed(arr[i])||(arr[i].history||[]).length))return 'keep'; // 確定した記録は、ほかの端末の削除では消さない
     if(col==='patients'&&(store.exams.some(e=>e.patientId===id)||store.docs.some(d=>d.patientId===id)))return 'keep'; // 別の iPad が消した患者に、この iPad の検査・文書がある＝患者を残す
     arr.splice(i,1);await idbTx([col],tx=>tx.objectStore(col).delete(id));return true;}
   let v;try{v=JSON.parse(val);}catch(_){return null;}if(!v||typeof v!=='object'||v.id!==id)return null;
@@ -8193,9 +8214,10 @@ async function rsSync(){if(!rsEnabled())return;if(RS.busy){RS.again=true;return;
         if(r.status===409&&j.wid&&(o.wids||[]).includes(j.wid)){o.base=j.ver;continue;}        // 返事が消えた自分の前の書き込みだった→その版の上に送り直す
         if(r.status===409&&j.ver===0&&j.value==null&&o.base>0){o.base=0;continue;}            // Mac mini の置き場が作り直されていた→新しく送る
         if(r.status===200||r.status===409){const same=r.status===200||(j.value==null?o.v==null:o.v!=null&&rsHash(j.value)===rsHash(o.v));const cur=RS.out[key];
-          if(same){RS.st.vers[key]=j.ver;RS.st.hs[key]=o.v==null?'':rsHash(o.v);if(cur===o)delete RS.out[key];else if(cur){cur.base=j.ver;cur.wids=(cur.wids||[]).concat(o.wid);}}
+          if(same){if(Object.prototype.hasOwnProperty.call(RS.edit,key)&&(RS.edit[key]===o.base||RS.edit[key]===o.b0))RS.edit[key]=j.ver; // 開いている画面の印が、いま送った自分の書き込みの前の版＝自分の版へ進める（印刷の直後に付け直した印で、次の保存を食い違いにしない・v0.38）
+            RS.st.vers[key]=j.ver;RS.st.hs[key]=o.v==null?'':rsHash(o.v);if(cur===o)delete RS.out[key];else if(cur){cur.base=j.ver;cur.wids=(cur.wids||[]).concat(o.wid);}}
           else{ // 別の iPad が先に直していた：Mac mini の方に合わせ、この iPad の入力は控える
-            const res=await rsApply(key,j.value);
+            const res=await rsApply(key,j.value,j.wid);
             if(res==='keep'){o.base=j.ver;continue;}                                            // 消された患者に検査がある＝患者を送り直して残す
             rsKeepConflict(key,cur?cur.v:o.v,j.value);delete RS.out[key];if(res)changed=true;if(res!==null){RS.st.vers[key]=j.ver;RS.st.hs[key]=j.value==null?'':rsHash(j.value);}}
           if(++nput%25===0)await rsSave();break;}
@@ -8216,7 +8238,7 @@ async function rsSync(){if(!rsEnabled())return;if(RS.busy){RS.again=true;return;
       if(lv!=null&&RS.st.hs[it.key]!==rsHash(lv)){
         if(RS.st.vers[it.key]&&it.ver===RS.st.vers[it.key]){RS.out[it.key]={v:lv,base:it.ver,wid:rsWid(),wids:[]};continue;} // Mac mini は前のまま＝この iPad の入力を送る
         rsKeepConflict(it.key,lv,it.value);} // 両方で変わっていた：Mac mini に合わせ、この iPad の分を控える
-      const res=await rsApply(it.key,it.value);
+      const res=await rsApply(it.key,it.value,it.wid);
       if(res==='keep'){RS.out[it.key]={v:lv,base:it.ver,wid:rsWid(),wids:[]};continue;}
       if(res===null)continue; // 形が違う記録は入れず、版も覚えない
       if(res)changed=true;RS.st.vers[it.key]=it.ver;RS.st.hs[it.key]=h;}
@@ -9206,8 +9228,8 @@ function runSelfTest(){
     dentChange(test,14,1);dentChange(test,16,0);
     eq('同じ歯をもう一度押すと元の歯式',[test.teeth[14],test.teeth[16]],[2,1]);}
    eq('初回の年齢別歯式 0永久歯 1欠損 2乳歯',[3,6,7,8,9,11,12,17,18,80].map(age=>{const t=dentitionForAge(age);return UPPER.slice(8).map(n=>t[n]).join('');}),
-     ['22222111','22222111','22222011','22222011','00222011','00222011','00000011','00000011','00000001','00000001']);
-   eq('年齢別歯式は四つの区画とも同じ・生年月日未確認は提案しない',[3,7,9,12,18].map(a=>docPresent(dentitionForAge(a))).concat(dentitionForAge(null)),[20,24,24,24,28,null]);
+     ['22222111','22222111','22222111','22222011','00222011','00222011','00000001','00000001','00000001','00000001']);
+   eq('年齢別歯式は四つの区画とも同じ・生年月日未確認は提案しない',[3,7,9,12,18].map(a=>docPresent(dentitionForAge(a))).concat(dentitionForAge(null)),[20,20,24,28,28,null]);
    eq('P混検の2段の並び',mixedRows(false),[[17,16,15,14,13,12,11,21,22,23,24,25,26,27],[47,46,45,44,43,42,41,31,32,33,34,35,36,37]]);
    eq('P混検の面の位置',[17,27,47,37].map(n=>mixedFaces(n).join('')),['bdml','bmdl','ldmb','lmdb']);
    eq('P混検の未記録は上顎から下顎へ、最後に8番',plqUnrecorded(freshTeeth(),'mixed'),mixedRows(false).flat().concat([18,28,48,38]));
@@ -9345,7 +9367,7 @@ function runSelfTest(){
   {const t=freshTeeth();const teeth={};ORDER.forEach(n=>teeth[n]=0);teeth[55]=0;teeth[15]=2;
    const kid='2018-04-01',adult='1980-04-01';
    eq('v19.3 乳歯がある子どもは親知らず4本を×・大人は変えない・乳歯なしも変えない',[eighthsFor(teeth,kid).join(),eighthsFor(teeth,adult).length,eighthsFor(Object.assign({},teeth,{15:0}),kid).length],['18,28,38,48',0,0]);}
-  {const y=new Date().getFullYear();eq('乳歯列にする年齢は6歳以下',[isPrimAge((y-6)+'-01-01'),isPrimAge((y-7)+'-01-01'),isPrimAge('')],[true,false,false]);}
+  {const y=new Date().getFullYear();eq('乳歯列にする年齢は7歳以下（院長 2026-12-20）',[isPrimAge((y-7)+'-01-01'),isPrimAge((y-8)+'-01-01'),isPrimAge('')],[true,false,false]);}
   {const t=primaryDentition();eq('v19.3 乳歯列：乳歯20本・6〜8番は×',[ORDER.filter(n=>t[n]===2).length,ORDER.filter(n=>t[n]===1).length,docPresent(t)],[20,12,20]);}
   // ── v0.25（PDF・開始＋15分・コメント・口腔機能の診断から自動入力・まとめて印刷）──
   eq('v25 開始＋15分（日をまたぐ・空・おかしな時刻は入れない）',[plus15('10:00'),plus15('9:05'),plus15('23:44'),plus15('23:45'),plus15(''),plus15('24:00'),plus15('10:60'),plus15('ab')],['10:15','09:20','23:59',null,null,null,null,null]);
