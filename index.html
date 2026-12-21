@@ -67,11 +67,21 @@
   #pv-paper .advice-spots:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1mm 2mm;}
   #pv-paper .dadv .dck.spot::before{inset:0;}
   @media(max-width:500px){.dedit .spot-groups{grid-template-columns:repeat(2,minmax(0,1fr));}}
-  .dedit .remarks-cats,.dedit .remarks-sites{display:grid;gap:5px;margin:6px 0;}
-  .dedit .remarks-cats{grid-template-columns:repeat(3,minmax(0,1fr));}
-  .dedit .remarks-sites{grid-template-columns:repeat(4,minmax(0,1fr));}
-  .dedit .remarks-cats .tog,.dedit .remarks-sites .tog{min-width:0;padding:6px 2px;}
-  .dedit .remarks-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:5px;margin:8px 0 12px;}
+  .dedit .remarks-sites{display:grid;gap:5px;margin:6px 0 8px;grid-template-columns:repeat(4,minmax(0,1fr));}
+  .dedit .remarks-sites .tog{min-width:0;padding:6px 2px;}
+  .dedit .remarks-row{border-radius:10px;padding:5px 7px 1px;margin:6px 0;}
+  .dedit .remarks-row.today{background:#eaf2fb;}
+  .dedit .remarks-row.next{background:#e9f6ee;}
+  .dedit .remarks-rlab{font-size:.78rem;font-weight:700;color:#2f6fb3;}
+  .dedit .remarks-row.next .remarks-rlab{color:#2e7d4f;}
+  .dedit .remarks-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(104px,100%),1fr));gap:5px;margin:3px 0 6px;}
+  .dedit .remarks-subs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 7px;padding:6px;border:1.5px solid #e0a63a;border-radius:9px;background:#fffaf0;}
+  .dedit .remarks-subs .tog{flex:1 1 88px;min-width:0;padding:6px 3px;font-weight:550;}
+  .dedit .remarks-subs-lab{font-size:.82rem;font-weight:700;color:#7a4b00;}
+  .dedit .remarks-subs .remarks-subs-x{flex:0 0 auto;padding:6px 10px;font-weight:400;color:var(--soft);}
+  .dedit .remarks-undo{display:flex;justify-content:flex-end;margin:2px 0 8px;}
+  .dedit .remarks-undo .tog{padding:6px 14px;}
+  .dedit .remarks-undo .tog:disabled{opacity:.45;}
   .dedit .remarks-options .tog{padding:6px 3px;font-weight:550;}
   .dedit #remark-choices .tog{min-height:44px;}
   .dedit #remark-choices .tog.sel{color:#fff;background:#0d766b;border-color:#0d766b;}
@@ -2521,9 +2531,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.42.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
+const APP_VERSION='0.43.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.43.0','歯管の定型文を「今日」「次回」の2段にしました。型取りとSETは詰め物・被せ物・義歯・ナイトガードから選びます。パノラマ・ペリオフィール・咬合調整・義歯のボタンを足し、「1行消す」を付けました。【口腔機能の問題】は「無」のあとで改行します。'],
   ['0.42.0','歯管（初回用・継続用）と実地指導の紙を令和8年版の様式にしました。歯肉からの出血・継続的な義歯の管理・お口の機能のチェックなどの欄が増えています。前に作った文書は、出し直しても前の様式のまま出ます。特記事項に「継続管理」「方針の変更」の定型文を足し、特記事項が空のときは印刷の前に知らせます。'],
   ['0.40.0','ホームで患者さんを選んでから、今日することを選びます。入力中は左上の「今日の項目」から別の項目へ移れます。歯管の「その他・特記事項」に成人・小児・義歯の定型文を追加し、担当歯科医などの日本語入力を見直しました。'],
   ['0.39.0','Mac mini と食い違った記録の控えに「🕒 時系列を見る」を付けました。どの iPad が・いつ・どの画面で書き、Mac mini 側はいつ・どの iPad で直されていたかを起きた順に並べ、違っていた項目と考えられる原因を出します。'],
@@ -3090,7 +3101,7 @@ const HELP=[
   <p class="hp">新しい検査は、欠損歯の登録のあと「🎤 声で入れる」を押すと、そのまま上の欄にキーボードが出ます。キーボードの🎤を押せば話せます。途中からは「🎤 音声入力」でも同じ欄が開きます。iPadのホーム画面のアイコンから開いたときは、「🎤 音声入力」を押すと上に欄が開きます。キーボードの🎤を押して話すと、話し終えて約1秒で入ります（「入力」を押さなくてよい）。キーボードの音声入力が「死」「後」のように同じ読みの字で返しても、数字として読みます。</p>`],
  ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「再編集」。直して保存すると紙に「第2版」と出ます。</p>
   <p class="hp">検査をしない日も、患者ページの一番上「今月の管理」から <b>📄 治療のお知らせ</b>（歯管・様式1）と <b>🪥 指導を記録</b>（衛生実地指導・様式3）を作れます。内容は直近の検査と前回の記録から自動で入ります。<b>空欄の項目</b>は確かめて入れてください。</p>
-  <p class="hp">歯管の「その他・特記事項」では、成人・小児・義歯の定型文を選び、文を直せます。今日の処置は次回の継続用には引き継ぎません。</p>
+  <p class="hp">歯管の「その他・特記事項」では、部位（省略できます）を押してから「今日」「次回」の定型文を押します。型取りとSETは、詰め物・被せ物・義歯・ナイトガードをもう1つ選びます。押し間違えたら「1行消す」。定型文の文は次の文書には引き継ぎません。</p>
   <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「印刷する」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめて印刷」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。紙が出ていない記録は「印刷待ち・未印刷」から開けます。</p>
   <p class="hp"><b>Mac mini から印刷</b>：Mac mini で印刷の設定が済んでいると、ボタンが「🖨 印刷する」「🖨 まとめて印刷」に変わり、押すだけで Mac mini のプリンターから紙が出ます（「プリント・保存の画面」は出ません）。3分たっても出ないときは Mac mini が取り消して知らせます。Mac mini に届かないときは「📤 この端末から印刷・保存する」で今までどおり印刷できます。使えるかどうかは「バックアップ・データ管理」の「🖨 Mac mini から印刷」で分かります。</p>
   <p class="hp"><b>歯式の図</b>：上のボタンで「欠損・乳歯／プラーク／歯石／出血・腫れ」を選んでから図をタップします。印は丸の面ごと（外側が頬側）で、もう一度で消えます。紙の図にそのまま出るので、手で書き込む必要はありません。同じ日の精密検査・P混検のプラークと、同じ日に歯管・衛生実地で付けた印は写ります。前回の印は薄く出るので、変わっていなければ「前回の印を使う」を押します（薄い印は紙に出ません）。</p>
@@ -5081,72 +5092,70 @@ function olCardHTML(){const d=OL.data||olEmpty();const n=Object.keys(d.pts).leng
     ${rsCfg()?'<button class="nb" onclick="APP.olNow()">今すぐ読む</button>':''}</div>`;}
 // 初診でパノラマを撮って説明したときに「その他・特記事項」へ入れる文（院長 2026-11-29・初回用の18歳以上にボタン）
 const XRAY_TEXT='レントゲンを撮影して現在の状況について説明しました。'; // 院長が決めた文
-// 様式1の特記事項：今日の処置は定型文からその日の記録に追加する。場所は複数選択でき、患者さん向けの一文にする。
+// 様式1の特記事項：定型文は「今日」「次回」の2段（院長の定型文一覧 2026-12-22＝書類・資料/アプリの説明書/歯周検査_歯管の定型文一覧.html）。
+// 文の中の {} に、選んだ部位（右上・左下 など）と「の」が入る。{} の無い文には部位を付けない。
+// 2つ目が配列のボタン（型取り・SET）は、押すと詰め物・被せ物・義歯・ナイトガードをもう1つ選ぶ。
 const REMARK_SITES=['右上','左上','右下','左下'];
-const REMARK_GROUPS=[
-  ['成人',[
-    ['歯石取り','歯石とりをしています。',true], // 院長が決めた文
-    ['虫歯治療','虫歯の治療をしました。',true], // 院長が決めた文
-    ['仮のふた','仮の蓋をしています。',true], // 院長が決めた文
-    ['根の治療開始','根の治療をはじめました。',true], // 院長が決めた文
-    ['根の治療継続','根の治療を続けています。',true],
-    ['根の治療終了','根の治療が終わりました。',true],
-    ['土台','土台を作りました。',true], // 院長が決めた文
-    ['被せ物の型取り','被せ物の型取りをしました。',true],
-    ['詰め物','詰め物が入りました。',true],
-    ['被せ物','被せ物が入りました。',true], // 院長が決めた文
-    ['仮歯','仮の歯を入れました。',true],
-    ['抜歯','歯を抜きました。',true],
-    ['クリーニング','歯のクリーニングをしました。',true],
-    ['経過確認','治療後の経過を確認しました。',true]
+const REMARK_ROWS=[
+  ['today','今日',[
+    ['定期検診','定期検診をしました。'], // 院長が決めた文
+    ['歯石とり','{}歯石とりをしました。'], // 院長が決めた文
+    ['ペリオフィール','{}歯茎に炎症止めのお薬を入れています。'], // 院長が決めた文
+    ['虫歯','{}虫歯の治療をしました。'], // 院長が決めた文
+    ['根の治療','{}根の治療をしました。'], // 院長が決めた文
+    ['型取り',[
+      ['詰め物','{}詰め物の型取りをしました。'], // 院長が決めた文
+      ['被せ物','{}被せ物の型取りをしました。'], // 院長が決めた文
+      ['義歯','入れ歯の型取りをしました。'], // 院長が決めた文
+      ['ナイトガード','ナイトガードの型取りをしました。'] // 院長が決めた文
+    ]],
+    ['義歯バイト','入れ歯のかみ合わせを取りました。'], // 院長が決めた文
+    ['SET',[
+      ['詰め物','{}詰め物が入りました。'], // 院長が決めた文
+      ['被せ物','{}被せ物が入りました。'], // 院長が決めた文
+      ['義歯','入れ歯が入りました。'], // 院長が決めた文
+      ['ナイトガード','ナイトガードをお渡ししました。'] // 院長が決めた文
+    ]],
+    ['義歯調整','入れ歯の調整をしました。'], // 院長が決めた文
+    ['咬合調整','かみ合わせの調整をしています。'], // 院長が決めた文
+    ['抜歯','{}歯を抜きました。'], // 院長が決めた文
+    ['パノラマ','レントゲンを撮って現状の説明をしました。'], // 院長が決めた文
+    ['経過観察','{}経過観察をしています。'] // 院長が決めた文
   ]],
-  ['小児',[
-    ['虫歯治療','虫歯の治療をしました。',true], // 院長が決めた文
-    ['仮のふた','仮の蓋をしています。',true], // 院長が決めた文
-    ['乳歯の抜歯','乳歯を抜きました。',true],
-    ['シーラント','歯の溝を埋めるむし歯予防の処置を行いました。',true],
-    ['フッ素塗布','フッ素を塗りました。',false],
-    ['クリーニング','歯のクリーニングをしました。',true],
-    ['生え替わり確認','歯の生え替わりの状況を確認しました。',false],
-    ['歯並び確認','歯並びを確認しました。',false],
-    ['歯みがき指導','歯みがきの方法をお伝えしました。',false],
-    ['仕上げみがき','仕上げみがきの方法をお伝えしました。',false]
-  ]],
-  ['義歯',[
-    ['入れ歯の型取り','入れ歯の型取りをしました。',false], // 院長が決めた文
-    ['かみ合わせ','入れ歯のかみ合わせを確認しました。',false],
-    ['入れ歯の試着','作製中の入れ歯を試着しました。',false],
-    ['新しい入れ歯','新しい入れ歯が入りました。',false],
-    ['入れ歯の調整','入れ歯の調整をしました。',false],
-    ['入れ歯の修理','入れ歯の修理をしました。',false],
-    ['入れ歯の裏打ち','入れ歯の内側を合わせ直しました。',false],
-    ['使い方・手入れ','入れ歯の使い方やお手入れについて説明しました。',false]
-  ]],
-  // v0.42 R8：継続用は「前回からの変化・今月の管理・できていること・今後の方針・計画を変えた理由」を書く（社保 2026-07-01 号）
-  ['継続管理',[
-    ['変化なし','前回と比べて、歯ぐきの状態に大きな変化はありません。',false],
-    ['出血が減った','前回より歯ぐきからの出血が減りました。',false],
-    ['腫れが引いた','前回より歯ぐきの腫れが引いています。',false],
-    ['磨き残しが減った','前回より磨き残しが減りました。',false],
-    ['悪くなった','前回より歯ぐきの状態が悪くなっています。',false],
-    ['検査と歯石取り','歯ぐきの検査をして、歯石を取りました。',false],
-    ['磨き方の確認','歯みがきの方法を一緒に確認しました。',false],
-    ['フロスが続いている','フロスや歯間ブラシを続けて使えています。',false],
-    ['定期的に確認','これからも定期的に歯ぐきの状態を確かめます。',false],
-    ['次回は検査','次回は歯周病の検査をして、結果をお伝えします。',false],
-    ['入れ歯の管理','入れ歯と歯ぐきの状態を定期的に確かめます。',false]
-  ]],
-  ['方針の変更',[
-    ['むし歯が見つかった','新しいむし歯が見つかったため、治療の予定を変えました。',true],
-    ['お口全体の管理へ','検査の結果をふまえ、お口全体の管理に切り替えました。',false],
-    ['間隔を変えた','歯ぐきの状態に合わせて、通院の間隔を変えました。',false],
-    ['痛みで検査なし','痛みと腫れが強いため、今日は歯周病の検査をしていません。落ち着いてから検査します。',false],
-    ['説明と同意','続けて管理する必要があることを説明し、同意をいただきました。',false]
+  ['next','次回',[
+    ['定期検診','次回は定期検診です。'], // 院長が決めた文
+    ['歯石とり','次回は{}歯石とりをします。'], // 院長が決めた文
+    ['虫歯','次回は{}虫歯の治療をします。'], // 院長が決めた文
+    ['根の治療','次回は{}根の治療をします。'], // 院長が決めた文
+    ['型取り',[
+      ['詰め物','次回は{}詰め物の型取りをします。'], // 院長が決めた文
+      ['被せ物','次回は{}被せ物の型取りをします。'], // 院長が決めた文
+      ['義歯','次回は入れ歯の型取りをします。'], // 院長が決めた文
+      ['ナイトガード','次回はナイトガードの型取りをします。'] // 院長が決めた文
+    ]],
+    ['義歯バイト','次回は入れ歯のかみ合わせを取ります。'], // 院長が決めた文
+    ['SET',[
+      ['詰め物','次回は{}詰め物が入ります。'], // 院長が決めた文
+      ['被せ物','次回は{}被せ物が入ります。'], // 院長が決めた文
+      ['義歯','次回は入れ歯が入ります。'], // 院長が決めた文
+      ['ナイトガード','次回はナイトガードをお渡しします。'] // 院長が決めた文
+    ]],
+    ['義歯調整','次回は入れ歯の調整をします。'], // 院長が決めた文
+    ['抜歯','次回は{}歯を抜きます。'], // 院長が決めた文
+    ['パノラマ','次回はレントゲンを撮影して現状の説明をします。'], // 院長が決めた文
+    ['経過観察','次回は{}経過をみます。'], // 院長が決めた文
+    ['歯周病の検査','次回は歯周病の検査をします。'] // 院長が決めた文
   ]]
 ];
-function remarkSentence(option,mask){
-  const sites=option[2]?REMARK_SITES.filter((_,i)=>mask&(1<<i)):[];
-  return (sites.length?sites.join('・')+'の':'')+option[1];
+// 18歳未満は「今日」の段の最後に足す
+const REMARK_KIDS=[
+  ['フッ素','フッ素を塗りました。'], // 院長が決めた文
+  ['シーラント','シーラントで{}歯の溝を埋めました。'] // 院長が決めた文
+];
+const remarkItems=(r,kid)=>r===0&&kid?REMARK_ROWS[0][2].concat(REMARK_KIDS):(REMARK_ROWS[r]?REMARK_ROWS[r][2]:[]);
+function remarkSentence(text,mask){
+  const sites=REMARK_SITES.filter((_,i)=>mask&(1<<i));
+  return String(text).replace('{}',sites.length?sites.join('・')+'の':'');
 }
 // remarks は従来と同じ印刷全文。選択・編集した今日の文だけ末尾の remarksToday で区別する。
 // 旧版で全文が変更され照合できない場合は自由文として保全し、誤ってコメントを削除しない。
@@ -5888,16 +5897,23 @@ function guideMinHTML(d){const m=guideMinutes(d);return `<span style="color:${m!
 const remarksLimit=()=>dc&&dc.kind==='s1c'?180:300;
 function remarksCountHTML(v){const n=String(v||'').length,lim=remarksLimit();return n>lim?`<span style="color:var(--bad);font-weight:700">${n}字（目安 ${lim}字を超えています。紙が2枚にこぼれることがあります）</span>`:`<span style="color:var(--soft)">${n}字（目安 ${lim}字まで）</span>`;}
 function remarkChoicesHTML(){
-  const group=dc.remarkGroup,mask=dc.remarkSites||0;
-  const [name,options]=REMARK_GROUPS[group];
-  return `<div class="remarks-cats" role="group" aria-label="定型文の種類">${REMARK_GROUPS.map(([n],i)=>`<button type="button" class="tog${i===group?' sel':''}" aria-pressed="${i===group}" onclick="APP.docRemarkGroup(${i})">${n}</button>`).join('')}</div>
-    ${options.some(o=>o[2])?`<div class="hint">部位を選んでから処置を押します。部位は複数選択・省略できます。</div><div class="remarks-sites" role="group" aria-label="処置の部位">${REMARK_SITES.map((site,i)=>{const on=!!(mask&(1<<i));return `<button type="button" class="tog${on?' sel':''}" aria-pressed="${on}" onclick="APP.docRemarkSite(${i})">${site}</button>`;}).join('')}</div>`:''}
-    <div class="remarks-options" role="group" aria-label="${name}の定型文">${options.map((o,i)=>`<button type="button" class="tog" title="${esc(remarkSentence(o,mask))}" onclick="APP.docRemarkAdd(${i})">${o[0]}</button>`).join('')}</div>`;
+  const mask=dc.remarkSites||0,pick=dc.remarkPick,today=remarksParts(dc.data).today;
+  const rows=REMARK_ROWS.map(([key,name],r)=>{
+    const items=remarkItems(r,dc.remarkKid),open=pick&&pick.r===r&&Array.isArray(items[pick.i]?.[1])?items[pick.i]:null;
+    return `<div class="remarks-row ${key}"><div class="remarks-rlab">${name}</div>
+      <div class="remarks-options" role="group" aria-label="${name}の定型文">${items.map((o,i)=>{const sub=Array.isArray(o[1]),sel=!!open&&pick.i===i;
+        return `<button type="button" class="tog${sel?' sel':''}"${sub?` aria-expanded="${sel}"`:` title="${esc(remarkSentence(o[1],mask))}"`} onclick="APP.docRemarkAdd(${r},${i})">${esc(o[0])}${sub?' ›':''}</button>`;}).join('')}</div>
+      ${open?`<div class="remarks-subs" role="group" aria-label="${esc(open[0])}の種類"><span class="remarks-subs-lab">${esc(open[0])}：</span>${open[1].map((x,j)=>`<button type="button" class="tog" title="${esc(remarkSentence(x[1],mask))}" onclick="APP.docRemarkAdd(${r},${pick.i},${j})">${esc(x[0])}</button>`).join('')}<button type="button" class="tog remarks-subs-x" onclick="APP.docRemarkPick(null)">やめる</button></div>`:''}
+    </div>`;}).join('');
+  return `<div class="hint">部位を押してから文を押します（部位は省略できます）。文を1つ入れると部位の選択は外れます。</div>
+    <div class="remarks-sites" role="group" aria-label="部位">${REMARK_SITES.map((site,i)=>{const on=!!(mask&(1<<i));return `<button type="button" class="tog${on?' sel':''}" aria-pressed="${on}" onclick="APP.docRemarkSite(${i})">${site}</button>`;}).join('')}</div>
+    ${rows}
+    <div class="remarks-undo"><button type="button" class="tog" id="remark-undo" onclick="APP.docRemarkUndo()"${today?'':' disabled'}>1行消す</button></div>`;
 }
 function remarksEditorHTML(d,kind,age){
-  if(!Number.isInteger(dc.remarkGroup)||!REMARK_GROUPS[dc.remarkGroup])dc.remarkGroup=age!=null&&age<18?1:0;
+  dc.remarkKid=age!=null&&age<18;
   const parts=remarksParts(d),on=parts.free.includes(XRAY_TEXT);
-  return `<label class="fl" for="remarks-today">今日の処置（次回は引き継ぎません）</label>
+  return `<label class="fl" for="remarks-today">定型文（今日の処置・次回の予定。次の文書には引き継ぎません）</label>
     <textarea class="ic" id="remarks-today" rows="2" style="resize:vertical" placeholder="下の定型文を押すと追加できます。内容の修正もできます。" lang="ja" inputmode="text" data-doc-text="remarks-today">${esc(parts.today)}</textarea>
     <div id="remark-choices">${remarkChoicesHTML()}</div>
     <div class="remarks-free"><label class="fl" for="remarks-free">その他の自由記入（次回に引き継ぎます）</label>
@@ -6502,8 +6518,8 @@ function buildDocS1(p,doc,copy){
       </div>
     </div>
     <div class="dbox">
-      <div><span class="dlab">【口腔機能の問題】</span>${dck(!!d.oralFuncNone,'無','bool|oralFuncNone')}${D_ORALFUNC.map((o,i)=>dck((d.oralFunc||[]).indexOf(o)>=0,o,'ck|oralFunc|'+i)).join('')}</div>
-      <div><span class="dlab">【小児口腔機能の問題】</span>${dck(!!d.pedoFuncNone,'無','bool|pedoFuncNone')}${D_PEDOFUNC.map((o,i)=>dck((d.pedoFunc||[]).indexOf(o)>=0,o,'ck|pedoFunc|'+i)).join('')}${dck(!!d.pedoOther,'その他'+(d.pedoOther?'（'+d.pedoOther+'）':''),'txt|pedoOther')}</div>
+      <div><span class="dlab">【口腔機能の問題】</span>${dck(!!d.oralFuncNone,'無','bool|oralFuncNone')}<br>${D_ORALFUNC.map((o,i)=>dck((d.oralFunc||[]).indexOf(o)>=0,o,'ck|oralFunc|'+i)).join('')}</div>
+      <div><span class="dlab">【小児口腔機能の問題】</span>${dck(!!d.pedoFuncNone,'無','bool|pedoFuncNone')}<br>${D_PEDOFUNC.map((o,i)=>dck((d.pedoFunc||[]).indexOf(o)>=0,o,'ck|pedoFunc|'+i)).join('')}${dck(!!d.pedoOther,'その他'+(d.pedoOther?'（'+d.pedoOther+'）':''),'txt|pedoOther')}</div>
     </div>
     <div class="dbox dremarks"><div class="dlab">【その他・特記事項】</div><div>${esc(d.remarks||'')}</div></div>
     <table class="dgrid">
@@ -9470,24 +9486,38 @@ window.APP={
     const d=dc.data,parts=remarksParts(d);parts[part]=String(value??'');
     setRemarksParts(d,parts.free,parts.today);
     dc.dirty=true;APP.remarksCount(d.remarks);refreshDocSave();paperSoon();
+    const u=document.getElementById('remark-undo');if(u)u.disabled=!remarksParts(d).today;
   },
-  docRemarkGroup:i=>{
-    if(!dc||dc.readOnly||dc.kind==='s3'||!Number.isInteger(i)||!REMARK_GROUPS[i])return;
-    if(dc.remarkGroup!==i)dc.remarkSites=0;
-    dc.remarkGroup=i;updateRemarkChoices();
+  docRemarkPick:p=>{
+    if(!dc||dc.readOnly||dc.kind==='s3')return;
+    dc.remarkPick=p&&Number.isInteger(p.r)&&Number.isInteger(p.i)?{r:p.r,i:p.i}:null;updateRemarkChoices();
   },
   docRemarkSite:i=>{
     if(!dc||dc.readOnly||dc.kind==='s3'||!Number.isInteger(i)||!REMARK_SITES[i])return;
     dc.remarkSites=(dc.remarkSites||0)^(1<<i);updateRemarkChoices();
   },
-  docRemarkAdd:i=>{
-    if(!dc||dc.readOnly||dc.kind==='s3'||!Number.isInteger(i))return;
-    const option=REMARK_GROUPS[dc.remarkGroup]?.[1][i];if(!option)return;
-    const text=remarkSentence(option,dc.remarkSites||0),parts=remarksParts(dc.data);
+  docRemarkAdd:(r,i,j)=>{
+    if(!dc||dc.readOnly||dc.kind==='s3'||!Number.isInteger(r)||!Number.isInteger(i))return;
+    const o=remarkItems(r,dc.remarkKid)[i];if(!o)return;
+    let tpl=o[1];
+    if(Array.isArray(tpl)){
+      if(!Number.isInteger(j)){const p=dc.remarkPick;return APP.docRemarkPick(p&&p.r===r&&p.i===i?null:{r,i});}
+      tpl=tpl[j]&&tpl[j][1];if(!tpl)return;
+    }
+    const text=remarkSentence(tpl,dc.remarkSites||0),parts=remarksParts(dc.data);
     if(parts.today.split('\n').includes(text)){toast('その定型文は入力済みです');return;}
     const today=parts.today+(parts.today&&!parts.today.endsWith('\n')?'\n':'')+text;
     APP.docRemarkEdit('today',today);
+    dc.remarkSites=0;dc.remarkPick=null;updateRemarkChoices();
     const el=document.getElementById('remarks-today');if(el){el.value=today;el.scrollTop=el.scrollHeight;}
+  },
+  docRemarkUndo:()=>{
+    if(!dc||dc.readOnly||dc.kind==='s3')return;
+    const lines=remarksParts(dc.data).today.replace(/\n+$/,'').split('\n');
+    if(!lines.join(''))return;
+    lines.pop();const today=lines.join('\n');
+    APP.docRemarkEdit('today',today);updateRemarkChoices();
+    const el=document.getElementById('remarks-today');if(el)el.value=today;
   },
   docSeg:(f,v)=>{if(!dc||dc.readOnly)return;dc.data[f]=(dc.data[f]===v?'':v);dc.dirty=true;refreshChecks();},
   spotGroup:i=>{
@@ -10159,8 +10189,17 @@ function runSelfTest(){
   {const d={};setRemarksParts(d,'自由記入。','今日の処置。');
     eq('歯管：自由記入と今日の処置を分けて保存',remarksParts(d),{free:'自由記入。',today:'今日の処置。'});
     eq('歯管：以前の版で編集した文を消さない',remarksParts({...d,remarks:'訂正した文。'}),{free:'訂正した文。',today:''});
-    eq('歯管：むし歯の治療部位をまとめる',remarkSentence(REMARK_GROUPS[0][1][1],9),'右上・左下の虫歯の治療をしました。');
-    eq('歯管：義歯に歯の部位を混ぜない',remarkSentence(REMARK_GROUPS[2][1][0],15),'入れ歯の型取りをしました。');
+    const rt=(r,b)=>remarkItems(r,true).find(o=>o[0]===b)[1];
+    eq('歯管：むし歯の治療部位をまとめる',remarkSentence(rt(0,'虫歯'),9),'右上・左下の虫歯の治療をしました。');
+    eq('歯管：義歯に歯の部位を混ぜない',remarkSentence(rt(0,'型取り')[2][1],15),'入れ歯の型取りをしました。');
+    eq('歯管：次回の文にも部位が入る',remarkSentence(rt(1,'SET')[1][1],4),'次回は右下の被せ物が入ります。');
+    eq('歯管：シーラントの部位',remarkSentence(rt(0,'シーラント'),12),'シーラントで右下・左下の歯の溝を埋めました。');
+    eq('歯管：部位の無い文に部位を付けない',remarkSentence(rt(0,'パノラマ'),15),'レントゲンを撮って現状の説明をしました。');
+    eq('歯管：定型文の数（今日13・次回12・18歳未満は今日に2つ足す）',[remarkItems(0,false).length,remarkItems(1,false).length,remarkItems(0,true).length,remarkItems(1,true).length],[13,12,15,12]);
+    {const all=[0,1].flatMap(r=>remarkItems(r,true).flatMap(o=>Array.isArray(o[1])?o[1].map(x=>x[1]):[o[1]]));
+     eq('歯管：定型文は部位なしでも {} が残らず「。」で終わる',all.filter(t=>{const x=remarkSentence(t,0);return x.includes('{')||!x.endsWith('。');}),[]);
+     eq('歯管：定型文に同じ文がない',all.length,new Set(all).size);
+     eq('歯管：今日の段に「次回」の文を混ぜない',remarkItems(0,true).flatMap(o=>Array.isArray(o[1])?o[1].map(x=>x[1]):[o[1]]).filter(t=>t.startsWith('次回')),[]);}
     const prev=store.docs;
     try{store.docs=[{id:'r1',patientId:'p002',kind:'s1i',date:ymdToday(),data:{...d,teeth:{}}}];
       eq('歯管：継続用は自由記入だけ引き継ぐ',newDocData('s1c','p002').remarks,'自由記入。');
