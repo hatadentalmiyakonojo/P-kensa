@@ -98,6 +98,10 @@
   .rmed-add{display:flex;gap:8px;flex-wrap:wrap;}
   .dedit .remarks-options .tog{padding:6px 3px;font-weight:550;}
   .dedit #remark-choices .tog{min-height:44px;}
+  .prevref{border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;padding:8px 10px;margin:0 0 10px;}
+  .prevref-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;font-size:.82rem;color:var(--soft);}
+  .prevref-h .tog{min-height:40px;}
+  .prevref-t{white-space:pre-line;font-size:.86rem;margin-top:6px;color:#334155;}
   .dedit #remark-choices .tog.sel{color:#fff;background:#0d766b;border-color:#0d766b;}
   .dedit .remarks-options .tog:active{color:#fff;background:var(--blue);border-color:var(--blue);}
   .dedit #remarks-today,.dedit #remarks-free{font-size:16px;}
@@ -2548,9 +2552,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.45.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
+const APP_VERSION='0.46.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.46.0','歯管の特記事項は、前回の分を自動では入れません。欄の上に前回の特記事項を出すので、同じでよければ「↩ 前回と同じにする」を押します。実地指導のコメントも、前回のコメントを出して「↩ 前回と同じにする」で入れます（前回のコメントに置き換えます）。「特記事項が前回と同じ」の確認は出さないようにしました。'],
   ['0.45.0','12/20 と 12/22 の監査で見つかった所を直しました。下書きから再開しても、その間にほかの iPad が直した分を黙って消しません。定型文がほかの iPad で変わったら、開いている歯管のボタンと設定の画面も新しくなります（古い画面のまま押した1回は入れません）。書き足した文書は「印刷済み」のままにせず、印刷待ちへ戻します。印刷の印だけが変わったときは「開いている間に直されました」と聞きません。統合と印刷が同時に起きても、統合が元に戻りません。実地指導の紙は「歯と歯肉の状態」が空なら確かめます。閲覧から印刷するときも足りない所を確かめ、印刷した紙をもう一度出すときは確かめます。Mac mini へ送れなかったら、画面を閉じたあとでも知らせます。出血を付けている間に動揺度の行を押しても出血を付けません。P混検で隠した8番を数えません。番号だけで始めた方に名簿の氏名が入ったら、印刷の前に同じ方か確かめます。「名簿に合わせる」は氏名が近いときだけ出します。印刷した文書は長押しで消せません。1枚に収まらない実地指導の紙は、2枚目の頭に氏名と日付を付けます。同じ日に検査より前に作った歯管の歯式で、検査を上書きしません。特記事項の改行を紙でも残します。'],
   ['0.44.1','歯管の初回用の「レントゲンを撮影して説明した文を入れる」ボタンを外しました。定型文の「パノラマ」を使います。'],
   ['0.44.0','歯管の定型文を、メニューの「衛生士・医院情報・定型文」で直せるようにしました（ボタンの名前・文・順番・足す・消す）。Mac mini で共有している iPad にも届きます。'],
@@ -3127,7 +3132,7 @@ const HELP=[
   <p class="hp">新しい検査は、欠損歯の登録のあと「🎤 声で入れる」を押すと、そのまま上の欄にキーボードが出ます。キーボードの🎤を押せば話せます。途中からは「🎤 音声入力」でも同じ欄が開きます。iPadのホーム画面のアイコンから開いたときは、「🎤 音声入力」を押すと上に欄が開きます。キーボードの🎤を押して話すと、話し終えて約1秒で入ります（「入力」を押さなくてよい）。キーボードの音声入力が「死」「後」のように同じ読みの字で返しても、数字として読みます。</p>`],
  ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「再編集」。直して保存すると紙に「第2版」と出ます。</p>
   <p class="hp">検査をしない日も、患者ページの一番上「今月の管理」から <b>📄 治療のお知らせ</b>（歯管・様式1）と <b>🪥 指導を記録</b>（衛生実地指導・様式3）を作れます。内容は直近の検査と前回の記録から自動で入ります。<b>空欄の項目</b>は確かめて入れてください。</p>
-  <p class="hp">歯管の「その他・特記事項」では、部位（省略できます）を押してから「今日」「次回」の定型文を押します。型取りとSETは、詰め物・被せ物・義歯・ナイトガードをもう1つ選びます。押し間違えたら「1行消す」。定型文の文は次の文書には引き継ぎません。ボタンの名前・文・順番は、メニューの「衛生士・医院情報・定型文」で直せます（足す・消すも）。</p>
+  <p class="hp">歯管の「その他・特記事項」では、部位（省略できます）を押してから「今日」「次回」の定型文を押します。型取りとSETは、詰め物・被せ物・義歯・ナイトガードをもう1つ選びます。押し間違えたら「1行消す」。特記事項は次の文書に自動では入りません。前回の特記事項が欄の上に出るので、同じでよければ「↩ 前回と同じにする」を押します。ボタンの名前・文・順番は、メニューの「衛生士・医院情報・定型文」で直せます（足す・消すも）。</p>
   <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「印刷する」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめて印刷」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。紙が出ていない記録は「印刷待ち・未印刷」から開けます。</p>
   <p class="hp"><b>Mac mini から印刷</b>：Mac mini で印刷の設定が済んでいると、ボタンが「🖨 印刷する」「🖨 まとめて印刷」に変わり、押すだけで Mac mini のプリンターから紙が出ます（「プリント・保存の画面」は出ません）。3分たっても出ないときは Mac mini が取り消して知らせます。Mac mini に届かないときは「📤 この端末から印刷・保存する」で今までどおり印刷できます。使えるかどうかは「バックアップ・データ管理」の「🖨 Mac mini から印刷」で分かります。</p>
   <p class="hp"><b>歯式の図</b>：上のボタンで「欠損・乳歯／プラーク／歯石／出血・腫れ」を選んでから図をタップします。印は丸の面ごと（外側が頬側）で、もう一度で消えます。紙の図にそのまま出るので、手で書き込む必要はありません。同じ日の精密検査・P混検のプラークと、同じ日に歯管・衛生実地で付けた印は写ります。前回の印は薄く出るので、変わっていなければ「前回の印を使う」を押します（薄い印は紙に出ません）。</p>
@@ -4958,14 +4963,11 @@ function s3Gaps(d,clinic){const g=[];
   if(d.kino&&isR8(d)&&!d.fnNone&&!(d.fnAdult||[]).length&&!(d.fnChild||[]).length&&!d.fnChildOther)g.push('お口の機能のチェック');
   if(!d.doctor)g.push('担当歯科医');if(!clinic.name)g.push('医療機関名');
   return g;}
-// R8：チェックだけの歯管は指導で指摘されやすい（社保 2026-07-01 号）。特記事項が空・前回と同じ・初回の説明と同意がまだのときは、
+// R8：チェックだけの歯管は指導で指摘されやすい（社保 2026-07-01 号）。特記事項が空・初回の説明と同意がまだのときは、
 // 印刷・保存の前の確認に入れる（止めはしない）。x={pid,docId,kind,data}
 function s1Thin(x){const d=x&&x.data;if(!d||!isR8(d)||x.kind==='s3')return [];const g=[],r=String(d.remarks||'').trim();
   if(!r)g.push('その他・特記事項が空（チェックだけの文書になります）');
-  else if(x.kind==='s1c'){const pv=store.patientDocs(x.pid).find(y=>y.id!==x.docId&&isS1Doc(y)&&y.date<=d.date);
-    const pa=x=>{const q=remarksParts(x);return {f:String(q.free||'').trim(),t:String(q.today||'').trim()};},mine=pa(d),was=pv&&pa(pv.data);
-    // 自由記入が前回と同じで、今日の定型文が無いか前回と同じとき（v0.45.0・今日の定型文が違えば知らせない）
-    if(was&&mine.f&&was.f===mine.f&&(!mine.t||mine.t===was.t))g.push('特記事項が前回（'+ymdJP(pv.date)+'）と同じ');}
+  // 「特記事項が前回と同じ」の確認は v0.46.0 で外した（院長 2026-12-22「けしてOK」）
   if(x.kind==='s1i'&&!d.consent)g.push('継続管理の説明と同意');
   return g;}
 // ───────── 口腔機能管理アプリとのつながり（v0.19.0・院長 2026-11-29） ─────────
@@ -5329,7 +5331,7 @@ function newDocData(kind,pid){
       ['swelling','caries','toothOther','goalsOther'].forEach(k=>{if(pd[k])d[k]=pd[k];});
       if(!d.bleeding&&pd.bleeding)d.bleeding=pd.bleeding; // 検査の無い月は前回の歯管の値（腫れと同じ）
       if((pd.plan||[]).concat(pd.planPrev||[]).includes(DENTURE_PLAN))d.planPrev.push(DENTURE_PLAN); // 義歯の管理は続ける
-      d.remarks=remarksParts(pd).free.split(XRAY_TEXT).join('').trim(); // レントゲン・今日の定型文はその回だけのもの
+      // 特記事項は自動では入れない（院長 2026-12-22「基本されなくていい」）。前回の文は特記事項の欄に参照で出し、「前回と同じにする」で入れる（v0.46.0）
       // プラーク・歯石の付着状況：検査の PCR から入っていればそれを使い、無ければ前回の様式1の値を引き継ぐ。
       // v0.19.2〜v0.24.0 はこの行が上の注釈の後ろに続けて書かれていて動いていなかった → v0.25.0 で動かした（院長 2026-12-15。PCR を測っていない月は前回の値が最初から入る）
       if(!d.plaque&&pd.plaque)d.plaque=pd.plaque;
@@ -6016,13 +6018,20 @@ function remarkChoicesHTML(){
     ${rows}
     <div class="remarks-undo"><button type="button" class="tog" id="remark-undo" onclick="APP.docRemarkUndo()"${today?'':' disabled'}>1行消す</button></div>`;
 }
+// 前回の歯管（初回用・継続用）で特記事項があるもの（今の文書より前・同じ日まで）
+function prevRemarksDoc(){if(!dc)return null;const date=dc.data.date||ymdToday();
+  return store.patientDocs(dc.pid).find(x=>x.id!==dc.docId&&isS1Doc(x)&&x.date<=date&&String(x.data.remarks||'').trim())||null;}
+function prevRemarksHTML(){const pv=prevRemarksDoc();if(!pv)return '';
+  return `<div class="prevref" id="remarks-prev"><div class="prevref-h"><b>前回（${ymdJP(pv.date)}・${esc(DOC_KIND[pv.kind]||'')}）の特記事項</b>
+    <button type="button" class="tog" onclick="APP.docRemarksPrev()">↩ 前回と同じにする</button></div>
+    <div class="prevref-t">${esc(String(pv.data.remarks||'').trim())}</div></div>`;}
 function remarksEditorHTML(d,kind,age){
   dc.remarkKid=age!=null&&age<18;
   const parts=remarksParts(d);
-  return `<label class="fl" for="remarks-today">定型文（今日の処置・次回の予定。次の文書には引き継ぎません）</label>
+  return `${prevRemarksHTML()}<label class="fl" for="remarks-today">定型文（今日の処置・次回の予定）</label>
     <textarea class="ic" id="remarks-today" rows="2" style="resize:vertical" placeholder="下の定型文を押すと追加できます。内容の修正もできます。" lang="ja" inputmode="text" data-doc-text="remarks-today">${esc(parts.today)}</textarea>
     <div id="remark-choices">${remarkChoicesHTML()}</div>
-    <div class="remarks-free"><label class="fl" for="remarks-free">その他の自由記入（次回に引き継ぎます）</label>
+    <div class="remarks-free"><label class="fl" for="remarks-free">その他の自由記入</label>
       <textarea class="ic" id="remarks-free" rows="3" style="resize:vertical" aria-label="その他・特記事項" lang="ja" inputmode="text" data-doc-text="remarks-free">${esc(parts.free)}</textarea>
     </div>
     <div id="remarks-cnt" style="font-size:.74rem;margin-top:4px">${remarksCountHTML(d.remarks||'')}</div>`;
@@ -6462,7 +6471,8 @@ function renderDoc(pid){
     if(eisei){const pa=prevAdvice(),n=adviceList(d).length+(d.adviceText?1:0);
       panes.push(['adv','コメント'+(n?` <b class="mono">${n}</b>`:''),sec('コメント（紙の「指導内容」の欄に出ます）',`${adviceChoicesHTML(d,false)}
         ${ti('adviceText','そのほかのコメント（自由記入）')}
-        ${pa?`<div class="prevrow"><button class="tog" onclick="APP.docAdvPrev()">↩ 前回のコメントを入れる（${ymdJP(pa.date)}）</button><span class="hint">${esc(printedAdvice(pa.data).concat(pa.data.adviceText||[]).join('／'))}</span></div>`:''}`)]);}
+        ${pa?`<div class="prevref" id="adv-prev"><div class="prevref-h"><b>前回（${ymdJP(pa.date)}）のコメント</b><button type="button" class="tog" onclick="APP.docAdvPrev()">↩ 前回と同じにする</button></div>
+          <div class="prevref-t">${printedAdvice(pa.data).concat(pa.data.adviceText||[]).map(x=>'・'+esc(x)).join('\n')}</div></div>`:''}`)]);}
   }
   const hasFig=kind!=='s3'||eisei;
   const saved=dc.docId&&store.docs.find(x=>x.id===dc.docId);
@@ -6593,7 +6603,7 @@ function adviceChoicesHTML(d,paper){
 }
 function spotCount(places,selected){return places.filter(x=>selected.includes(spotKey(x))).length||'';}
 function pvAdviceHTML(d){const pa=prevAdvice();
-  return `<div class="dadv pick"><div class="dadv-h">コメント<span class="pv-only">　選んだ文だけ紙に出ます</span>${pa?'<span class="pv-only pv-link" data-a="advprev">↩ 前回のコメントを入れる</span>':''}</div>${adviceChoicesHTML(d,true)}<div class="dadv-t" data-a="txt|adviceText">・${d.adviceText?esc(d.adviceText):'<span class="pv-only">そのほかのコメント（押して書く）</span>'}</div></div>`;} // l は生の文字（ここで1回だけエスケープ）
+  return `<div class="dadv pick"><div class="dadv-h">コメント<span class="pv-only">　選んだ文だけ紙に出ます</span>${pa?'<span class="pv-only pv-link" data-a="advprev">↩ 前回と同じにする</span>':''}</div>${adviceChoicesHTML(d,true)}<div class="dadv-t" data-a="txt|adviceText">・${d.adviceText?esc(d.adviceText):'<span class="pv-only">そのほかのコメント（押して書く）</span>'}</div></div>`;} // l は生の文字（ここで1回だけエスケープ）
 function docWareki(iso){const[y,m,dd]=(iso||ymdToday()).split('-').map(Number);const w=toWareki(y);return `${w.era}${w.ey===1?'元':w.ey}年${m}月${dd}日`;}
 // チェックの並び（紙）。2列などに揃える
 const dgridCk=(cols,items)=>`<div class="dcols-ck" style="grid-template-columns:repeat(${cols},1fr)">${items.join('')}</div>`;
@@ -9805,9 +9815,20 @@ window.APP={
   docPlus15:()=>{if(!dc||dc.readOnly)return;const d=dc.data;if(!d.timeFrom){toast('⚠ 先に開始の時刻を入れてください');return;}
     const t=plus15(d.timeFrom);if(!t){toast('⚠ 終了の時刻を手で入れてください');return;}
     APP.docSet('timeTo',t);},
+  // 前回と同じにする（v0.46.0・院長 2026-12-22）：今のコメントを前回のコメントに置き換える。今のコメントがあって前回と違えば確かめる
   docAdvPrev:()=>{if(!dc||dc.readOnly)return;const pa=prevAdvice();if(!pa)return;const d=dc.data;
-    d.advice=adviceList({advice:(d.advice||[]).concat(pa.data.advice||[])});if(!d.adviceText&&pa.data.adviceText)d.adviceText=pa.data.adviceText;
-    dc.dirty=true;render();},
+    const next={advice:adviceList({advice:pa.data.advice||[]}),adviceText:String(pa.data.adviceText||'')};
+    const cur={advice:adviceList(d),adviceText:String(d.adviceText||'')};
+    if(JSON.stringify(cur)===JSON.stringify(next)){toast('前回と同じです');return;}
+    if((cur.advice.length||cur.adviceText)&&!confirm('今のコメントを、前回（'+ymdJP(pa.date)+'）のコメントに置き換えますか？'))return;
+    d.advice=next.advice;d.adviceText=next.adviceText;dc.dirty=true;render();toast('前回と同じコメントにしました');},
+  // 歯管の特記事項を前回と同じにする（v0.46.0）：定型文の部分も前回のまま（次回の予定などは直してください）
+  docRemarksPrev:()=>{if(!dc||dc.readOnly||dc.kind==='s3')return;const pv=prevRemarksDoc();if(!pv)return;const d=dc.data;
+    const was=String(pv.data.remarks||'').trim(),now=String(d.remarks||'').trim();
+    if(now===was){toast('前回と同じです');return;}
+    if(now&&!confirm('今の特記事項を、前回（'+ymdJP(pv.date)+'）の特記事項に置き換えますか？'))return;
+    d.remarks=was;const t=pv.data.remarksToday;if(typeof t==='string'&&t&&was.endsWith(t))d.remarksToday=t;else delete d.remarksToday;
+    dc.remarkPick=null;dc.dirty=true;render();toast('前回と同じ特記事項にしました。今日の分と次回の予定を確かめてください');},
   // 日付・時刻を変えたときは文字だけ差し替える
   docLive:()=>{const d=dc.data;const m=document.getElementById('doc-min');if(m)m.innerHTML=guideMinHTML(d);
     const n=document.getElementById('doc-paper-note');if(n&&dc.kind==='s3'){const st=s3PaperNote(d);n.textContent=st.text;n.style.color=st.need&&d.given===false?'var(--bad)':'var(--soft)';}},
@@ -10221,7 +10242,7 @@ function runSelfTest(){
    eq('v19.2 印は足し合わせ',mergeMarks({16:[1,0,0,0]},{16:[2,0,0,4],11:[0,0,0,0]}),{16:[3,0,0,4]});
    ok('v19.2 薄い印は画面の図だけ（紙の図には出ない）',docArchSVG(freshTeeth(),1,{},null,{16:[1,0,0,0]}).includes('class="ghost"')&&!docArchSVG(freshTeeth(),null,{},null).includes('class="ghost"'));}
   {const kd=store.docs;store.docs=[{id:'xr1',patientId:'p002',kind:'s1i',date:'2026-10-01',data:{teeth:{},remarks:'糖尿病あり。'+XRAY_TEXT}}];
-   const c=newDocData('s1c','p002');store.docs=kd;eq('v19.2 レントゲンの文は次の継続用に引き継がない（ほかの特記事項は残す）',c.remarks,'糖尿病あり。');}
+   const c=newDocData('s1c','p002');store.docs=kd;eq('v46 継続用の特記事項は自動では入れない（前回は参照に出す）',c.remarks,'');}
   {const t=freshTeeth();const teeth={};ORDER.forEach(n=>teeth[n]=0);teeth[55]=0;teeth[15]=2;
    const kid='2018-04-01',adult='1980-04-01';
    eq('v19.3 乳歯がある子どもは親知らず4本を×・大人は変えない・乳歯なしも変えない',[eighthsFor(teeth,kid).join(),eighthsFor(teeth,adult).length,eighthsFor(Object.assign({},teeth,{15:0}),kid).length],['18,28,38,48',0,0]);}
@@ -10408,7 +10429,7 @@ function runSelfTest(){
      eq('歯管：今日の段に「次回」の文を混ぜない',remarkItems(0,true).flatMap(o=>Array.isArray(o[1])?o[1].map(x=>x[1]):[o[1]]).filter(t=>t.startsWith('次回')),[]);}
     const prev=store.docs;
     try{store.docs=[{id:'r1',patientId:'p002',kind:'s1i',date:ymdToday(),data:{...d,teeth:{}}}];
-      eq('歯管：継続用は自由記入だけ引き継ぐ',newDocData('s1c','p002').remarks,'自由記入。');
+      eq('歯管：継続用は特記事項を自動では入れない（v0.46.0）',newDocData('s1c','p002').remarks,'');
     }finally{store.docs=prev;}
   }
   // --- v0.42 令和8年版の様式（R8）。前の記録（form なし）は R6 のまま ---
@@ -10468,7 +10489,7 @@ function runSelfTest(){
       eq('反証8 お口の機能のチェックは、口腔機能だけの日に直した分を引き継ぐ',newDocData('s3','r8p').fnAdult,[D_FN_ADULT[2]]);
       store.docs=[{id:'pv',patientId:'r8p',kind:'s1i',date:'2026-12-01',data:{form:'R8',date:'2026-12-01',remarks:'自由\n定型文です。',remarksToday:'定型文です。',teeth:{}}}];
       const nc=newDocData('s1c','r8p');
-      eq('反証5 特記事項が前回と同じ（前回に定型文があっても自由記入の部分で比べる）',[nc.remarks,s1Thin({pid:'r8p',kind:'s1c',data:Object.assign(nc,{date:'2026-12-21'})}).some(x=>x.includes('前回'))],['自由',true]);
+      eq('v46 継続用は特記事項を自動で入れない・前回と同じでも確認は出さない（院長 12/22）',[nc.remarks,s1Thin({pid:'r8p',kind:'s1c',data:Object.assign(nc,{date:'2026-12-21',remarks:'自由\n定型文です。',remarksToday:'定型文です。'})}).some(x=>x.includes('前回'))],['',false]);
     }finally{store.patients=prev.pe;store.exams=prev.ex;store.docs=prev.dc;}
   }
   renderSelfTest(T);
