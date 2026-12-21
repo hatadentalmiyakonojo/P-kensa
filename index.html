@@ -82,6 +82,20 @@
   .dedit .remarks-undo{display:flex;justify-content:flex-end;margin:2px 0 8px;}
   .dedit .remarks-undo .tog{padding:6px 14px;}
   .dedit .remarks-undo .tog:disabled{opacity:.45;}
+  .rmed-row{margin:14px 0 0;padding:8px 10px 10px;border-radius:12px;}
+  .rmed-row.today{background:#eaf2fb;}.rmed-row.next{background:#e9f6ee;}.rmed-row.kids{background:#f4f1ea;}
+  .rmed-row h3{font-size:.86rem;margin:2px 2px 6px;color:#2f6fb3;}.rmed-row.next h3{color:#2e7d4f;}.rmed-row.kids h3{color:#7a5b16;}
+  .rmed-item{padding:10px 12px;margin:0 0 8px;}
+  .rmed-head{display:flex;align-items:center;gap:6px;}
+  .rmed-head .rmed-lab{flex:0 1 220px;min-width:0;font-weight:600;}
+  .rmed-tag{font-size:.7rem;padding:1px 7px;border-radius:6px;background:#fff3e0;color:#7a4b00;white-space:nowrap;}
+  .rmed-mv{display:flex;gap:4px;margin-left:auto;}
+  .rmed-mv .nb{min-width:40px;padding:6px 8px;}.rmed-mv .nb:disabled{opacity:.35;}
+  .rmed-t{display:flex;gap:6px;margin-top:6px;}.rmed-t .ic{flex:1;min-width:0;}.rmed-t .nb{white-space:nowrap;padding:6px 8px;}
+  .rmed-ex{font-size:.74rem;color:var(--soft);margin:4px 2px 0;}
+  .rmed-subs{margin-top:6px;}
+  .rmed-sub{border-left:3px solid #e0a63a;padding:2px 0 6px 10px;margin:6px 0;}
+  .rmed-add{display:flex;gap:8px;flex-wrap:wrap;}
   .dedit .remarks-options .tog{padding:6px 3px;font-weight:550;}
   .dedit #remark-choices .tog{min-height:44px;}
   .dedit #remark-choices .tog.sel{color:#fff;background:#0d766b;border-color:#0d766b;}
@@ -2449,6 +2463,7 @@ const store={
   staff:[{id:'st1',name:'衛生士A'},{id:'st2',name:'衛生士B'}],
   docs:[], // 文書（様式1初回/継続・様式3）：{id,patientId,kind,date,data}
   clinic:{name:'はた歯科医院',addr:'',tel:'',doctor:''}, // 印字用の医院情報（担当者・医院情報の画面で編集）
+  remarks:null, // 歯管の定型文（null＝最初の文 REMARK_ROWS。設定で直すと {rows:[今日,次回,18歳未満]}）
   nextNo(){const mx=this.patients.reduce((m,p)=>Math.max(m,parseInt((p.no||'').replace('#',''))||0),0);return '#'+String(mx+1).padStart(4,'0');},
   getPatient(id){return this.patients.find(p=>p.id===id);},
   // 新しい順。同じ日付なら後から作った方（一覧の後ろ）を新しいとみなす
@@ -2531,9 +2546,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.43.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
+const APP_VERSION='0.44.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.44.0','歯管の定型文を、メニューの「衛生士・医院情報・定型文」で直せるようにしました（ボタンの名前・文・順番・足す・消す）。Mac mini で共有している iPad にも届きます。'],
   ['0.43.0','歯管の定型文を「今日」「次回」の2段にしました。型取りとSETは詰め物・被せ物・義歯・ナイトガードから選びます。パノラマ・ペリオフィール・咬合調整・義歯のボタンを足し、「1行消す」を付けました。【口腔機能の問題】は「無」のあとで改行します。'],
   ['0.42.0','歯管（初回用・継続用）と実地指導の紙を令和8年版の様式にしました。歯肉からの出血・継続的な義歯の管理・お口の機能のチェックなどの欄が増えています。前に作った文書は、出し直しても前の様式のまま出ます。特記事項に「継続管理」「方針の変更」の定型文を足し、特記事項が空のときは印刷の前に知らせます。'],
   ['0.40.0','ホームで患者さんを選んでから、今日することを選びます。入力中は左上の「今日の項目」から別の項目へ移れます。歯管の「その他・特記事項」に成人・小児・義歯の定型文を追加し、担当歯科医などの日本語入力を見直しました。'],
@@ -2609,7 +2625,7 @@ let lastExport=null; // 最後にJSONを書き出した記録 {at,patients,exams
 function localAvail(){try{const k='__t';localStorage.setItem(k,'1');localStorage.removeItem(k);return true;}catch(e){return false;}}
 const BACKUP_KIND='perio-backup';
 function localPayload(){return {kind:BACKUP_KIND,schema:DATA_SCHEMA,app:APP_VERSION,savedAt:new Date().toISOString(),
-  patients:store.patients,exams:store.exams,docs:store.docs,staff:store.staff,clinic:store.clinic};}
+  patients:store.patients,exams:store.exams,docs:store.docs,staff:store.staff,clinic:store.clinic,remarks:store.remarks};}
 function loadLocalLS(){
   let raw=null;try{raw=localStorage.getItem(LOCAL.key);}catch(e){return null;}
   if(!raw)return null;
@@ -2671,12 +2687,13 @@ function sanitizeLoaded(d){
     o.data=cleanDocData(x.data,o.date);delete o.history;delete o.voided;Object.assign(o,cleanHist(x,cleanDocPrev));return o;});
   const stf=(Array.isArray(d.staff)?d.staff:[]).filter(x=>x&&typeof x==='object'&&str(x.name).trim()).map(x=>({id:fixId('s',x.id),name:str(x.name)}));
   let clinic=null;if(d.clinic&&typeof d.clinic==='object'){clinic={};['name','addr','tel','doctor'].forEach(k=>{if(d.clinic[k]!=null)clinic[k]=str(d.clinic[k]);});}
-  return {patients:pts,exams:exs,docs:dcs,staff:stf,clinic,hasStaff:Array.isArray(d.staff),report:rep};}
+  return {patients:pts,exams:exs,docs:dcs,staff:stf,clinic,hasStaff:Array.isArray(d.staff),remarks:cleanRemarks(d.remarks),hasRemarks:d.remarks!==undefined,report:rep};}
 // ★先に全件を検証・整形してから一括置換（途中で例外→患者だけ置換の不整合を防ぐ）。opt.keepStaff＝担当者を持たないファイルでは今の担当者を残す
 function applyLoaded(d,opt){const c=sanitizeLoaded(d);
   store.patients=c.patients;store.exams=c.exams;store.docs=c.docs;
   if(c.hasStaff||!(opt&&opt.keepStaff))store.staff=c.staff;
   if(c.clinic)Object.assign(store.clinic,c.clinic);
+  if(c.hasRemarks)store.remarks=c.remarks; // 定型文の無い古いバックアップでは今の定型文を残す
   return c.report;}
 // 復元してよいファイルか（歯周検査のバックアップか・新しすぎる版でないか）
 function restoreCheck(d){
@@ -2702,10 +2719,10 @@ async function savePreRestore(kind){const snap=localPayload();const info={at:new
   if(!await kvPut('pre_restore_info',info))return false;preRestoreInfo=info;return true;}
 // 置き換えて端末に保存。保存に失敗したら画面の中身も元に戻して false（画面と端末の保存が食い違わないように）
 async function applyLoadedAndSave(d,opt){
-  const prev={patients:store.patients,exams:store.exams,docs:store.docs,staff:store.staff,clinic:Object.assign({},store.clinic)};
+  const prev={patients:store.patients,exams:store.exams,docs:store.docs,staff:store.staff,clinic:Object.assign({},store.clinic),remarks:store.remarks};
   applyLoaded(d,opt);
   if(await persistAll())return true;
-  store.patients=prev.patients;store.exams=prev.exams;store.docs=prev.docs;store.staff=prev.staff;
+  store.patients=prev.patients;store.exams=prev.exams;store.docs=prev.docs;store.staff=prev.staff;store.remarks=prev.remarks;
   Object.keys(store.clinic).forEach(k=>delete store.clinic[k]);Object.assign(store.clinic,prev.clinic);
   return false;
 }
@@ -2733,12 +2750,13 @@ function idbRec(col,obj){let s=idbSeq[col].get(obj.id);if(s==null){s=++idbMaxSeq
 async function idbLoadAll(){
   const tx=idbConn.transaction(['patients','exams','docs','meta'],'readonly');
   const all=s=>idbReq(tx.objectStore(s).getAll());const meta=k=>idbReq(tx.objectStore('meta').get(k));
-  const [ps,es,ds,staff,clinic,info,lastEx]=await Promise.all([all('patients'),all('exams'),all('docs'),meta('staff'),meta('clinic'),meta('info'),meta('lastExport')]);
+  const [ps,es,ds,staff,clinic,info,lastEx,remarks]=await Promise.all([all('patients'),all('exams'),all('docs'),meta('staff'),meta('clinic'),meta('info'),meta('lastExport'),meta('remarks')]);
   lastExport=lastEx&&typeof lastEx==='object'&&lastEx.at?lastEx:null;
   const seqs={};let mx=0;
   const un=(col,arr)=>{seqs[col]=new Map();return (arr||[]).filter(r=>r&&r.v&&typeof r.v==='object').sort((a,b)=>a.seq-b.seq)
     .map(r=>{seqs[col].set(r.id,r.seq);if(r.seq>mx)mx=r.seq;return r.v;});};
   const data={patients:un('patients',ps),exams:un('exams',es),docs:un('docs',ds),staff:Array.isArray(staff)?staff:[],clinic:clinic&&typeof clinic==='object'?clinic:null};
+  if(remarks!==undefined)data.remarks=remarks;
   return {info:info||null,data,seqs,maxSeq:mx};
 }
 async function idbReplaceAll(info){
@@ -2746,7 +2764,7 @@ async function idbReplaceAll(info){
   const ok=await idbTx(['patients','exams','docs','meta'],tx=>{
     for(const c of IDB_STORES){const os=tx.objectStore(c);os.clear();maps[c]=new Map();
       for(const o of cols[c]){if(!o||o.id==null)continue;seq++;maps[c].set(o.id,seq);os.put({id:o.id,seq,v:o});}}
-    const m=tx.objectStore('meta');m.put(store.staff,'staff');m.put(store.clinic,'clinic');
+    const m=tx.objectStore('meta');m.put(store.staff,'staff');m.put(store.clinic,'clinic');m.put(store.remarks,'remarks');
     if(info)m.put(info,'info');else{const g=m.get('info');g.onsuccess=()=>{if(!g.result)m.put({schema:DATA_SCHEMA,createdAt:new Date().toISOString(),from:'replace'},'info');};}});
   if(ok){IDB_STORES.forEach(c=>{idbSeq[c]=maps[c];});idbMaxSeq=seq;}
   return ok;
@@ -2766,12 +2784,14 @@ async function persistDel(col,id){if(!tabGuard())return false;if(netState!=='loc
   const ok=persistDone(LOCAL.backend==='idb'?await idbTx([col],tx=>tx.objectStore(col).delete(id)):lsPersistAll());if(ok)rsNoteDel(col,[id],w);return ok;}
 async function persistMeta(){if(!tabGuard())return false;if(netState!=='local')return persistSkip();const w=rsWhyNow();
   const ok=persistDone(LOCAL.backend==='idb'?await idbTx(['meta'],tx=>{const m=tx.objectStore('meta');m.put(store.staff,'staff');m.put(store.clinic,'clinic');}):lsPersistAll());if(ok)rsNoteMeta(w);return ok;}
+async function persistRemarks(){if(!tabGuard())return false;if(netState!=='local')return persistSkip();const w=rsWhyNow();
+  const ok=persistDone(LOCAL.backend==='idb'?await idbTx(['meta'],tx=>tx.objectStore('meta').put(store.remarks,'remarks')):lsPersistAll());if(ok)rsNoteRemarks(w);return ok;}
 async function persistAll(info){if(!tabGuard())return false;if(netState!=='local')return persistSkip();const w=rsWhyNow();
   const ok=persistDone(LOCAL.backend==='idb'?await idbReplaceAll(info):lsPersistAll());if(ok)rsNoteAll(w);return ok;}
 
 // ── 起動時の読み込み ──
 const sameJSON=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function storeSnapshot(){return {patients:store.patients,exams:store.exams,docs:store.docs,staff:store.staff,clinic:store.clinic};}
+function storeSnapshot(){return {patients:store.patients,exams:store.exams,docs:store.docs,staff:store.staff,clinic:store.clinic,remarks:store.remarks};}
 function brokenAlert(){try{alert('⚠ 端末内の保存データが壊れていたため読み込めませんでした。\n壊れたデータは端末内に退避してあります（消えていません）。\nバックアップJSONをお持ちなら「💾 バックアップ」画面から復元してください。');}catch(_){}}
 function holdVault(){vaultHold=VAULT_HOLD_MSG;try{localStorage.setItem(VAULT_HOLD_KEY,'1');}catch(_){}} // 読み直しても停止が続くよう端末に記録
 // IndexedDB で起動できたら true。一度も使えていない端末で開けなければ false（→ localStorage で起動）
@@ -2920,6 +2940,7 @@ const db={
     const ok=await persistDel('docs',id);if(!ok){store.docs=prev;return false;}
     if(this.connected())fetch(pbUrl('docs',id),{method:'DELETE'}).catch(()=>{});return true;},
   saveMeta(){return persistMeta();},
+  saveRemarks(){return persistRemarks();},
 };
 
 // ── 入力途中の下書き（検査・文書・患者登録）。保存を押す前に Safari が落ちても、開き直して続きから再開できる ──
@@ -3101,7 +3122,7 @@ const HELP=[
   <p class="hp">新しい検査は、欠損歯の登録のあと「🎤 声で入れる」を押すと、そのまま上の欄にキーボードが出ます。キーボードの🎤を押せば話せます。途中からは「🎤 音声入力」でも同じ欄が開きます。iPadのホーム画面のアイコンから開いたときは、「🎤 音声入力」を押すと上に欄が開きます。キーボードの🎤を押して話すと、話し終えて約1秒で入ります（「入力」を押さなくてよい）。キーボードの音声入力が「死」「後」のように同じ読みの字で返しても、数字として読みます。</p>`],
  ['save','保存・紙・文書',`<p class="hp">保存した検査は<b>見るだけ</b>で開きます（うっかり書き換えないため）。直すときは「再編集」。直して保存すると紙に「第2版」と出ます。</p>
   <p class="hp">検査をしない日も、患者ページの一番上「今月の管理」から <b>📄 治療のお知らせ</b>（歯管・様式1）と <b>🪥 指導を記録</b>（衛生実地指導・様式3）を作れます。内容は直近の検査と前回の記録から自動で入ります。<b>空欄の項目</b>は確かめて入れてください。</p>
-  <p class="hp">歯管の「その他・特記事項」では、部位（省略できます）を押してから「今日」「次回」の定型文を押します。型取りとSETは、詰め物・被せ物・義歯・ナイトガードをもう1つ選びます。押し間違えたら「1行消す」。定型文の文は次の文書には引き継ぎません。</p>
+  <p class="hp">歯管の「その他・特記事項」では、部位（省略できます）を押してから「今日」「次回」の定型文を押します。型取りとSETは、詰め物・被せ物・義歯・ナイトガードをもう1つ選びます。押し間違えたら「1行消す」。定型文の文は次の文書には引き継ぎません。ボタンの名前・文・順番は、メニューの「衛生士・医院情報・定型文」で直せます（足す・消すも）。</p>
   <p class="hp"><b>歯管の紙は毎回渡します</b>（印刷するまで「紙が未印刷」と出ます）。衛生実地指導は<b>紙を渡す／記録だけ</b>を選べます。衛生実地指導の紙は、初回・状態や指導内容が変わったとき・少なくとも6か月に1回渡します（アプリは前回渡した月を数えて知らせます）。画面の下の「印刷する」でお渡し用＋控の PDF ができるので、「プリント・保存の画面を開く」→「プリント」で印刷します。同じ日の歯管と実地指導は「まとめて印刷」で1つにできます。「記録だけ」の日は控だけ PDF にすることもできます。紙が出ていない記録は「印刷待ち・未印刷」から開けます。</p>
   <p class="hp"><b>Mac mini から印刷</b>：Mac mini で印刷の設定が済んでいると、ボタンが「🖨 印刷する」「🖨 まとめて印刷」に変わり、押すだけで Mac mini のプリンターから紙が出ます（「プリント・保存の画面」は出ません）。3分たっても出ないときは Mac mini が取り消して知らせます。Mac mini に届かないときは「📤 この端末から印刷・保存する」で今までどおり印刷できます。使えるかどうかは「バックアップ・データ管理」の「🖨 Mac mini から印刷」で分かります。</p>
   <p class="hp"><b>歯式の図</b>：上のボタンで「欠損・乳歯／プラーク／歯石／出血・腫れ」を選んでから図をタップします。印は丸の面ごと（外側が頬側）で、もう一度で消えます。紙の図にそのまま出るので、手で書き込む必要はありません。同じ日の精密検査・P混検のプラークと、同じ日に歯管・衛生実地で付けた印は写ります。前回の印は薄く出るので、変わっていなければ「前回の印を使う」を押します（薄い印は紙に出ません）。</p>
@@ -3858,7 +3879,7 @@ function renderHome(){
         <summary>メニュー</summary>
         <div class="visit-menu-panel">
           <button type="button" onclick="APP.pickVisit(0)">患者一覧・履歴</button>
-          <button type="button" onclick="APP.go({name:'staff'})">衛生士・医院情報</button>
+          <button type="button" onclick="APP.go({name:'staff'})">衛生士・医院情報・定型文</button>
           <button type="button" onclick="APP.go({name:'backup'})">バックアップ・データ管理</button>
           <button type="button" onclick="APP.help()">使い方</button>
           <button type="button" onclick="APP.help('ver')">v${APP_VERSION}　更新内容</button>
@@ -4202,10 +4223,43 @@ function staffListHTML(){
       <button class="nb danger" onclick="APP.delStaff(${jsq(s.id)})" aria-label="${esc(s.name)} を削除">削除</button>
     </div>`).join('');
 }
+// 定型文の設定：rmEdit＝画面で直している写し（直すたびに store.remarks にして保存）
+let rmEdit=null,rmTimer=null;
+const RM_ROWS=[['today','今日の段'],['next','次回の段'],['kids','18歳未満だけ（今日の段の最後に出ます）']];
+function remarkEditorHTML(){
+  if(!rmTimer||!rmEdit)rmEdit=JSON.parse(JSON.stringify(store.remarks||remarkDefaults())); // 保存待ちの入力があるときは写しを作り直さない
+  return `<div class="card" style="padding:14px 16px">
+    <p class="note" style="margin:0">ボタンの名前と入る文を直せます。<b>〔部位〕</b>のところに、選んだ部位（例「右上・左下の」）が入ります。〔部位〕の無い文には部位は付きません。<b>2段のボタン</b>は、押すと2段目（詰め物・被せ物 など）が出ます。直すとすぐ保存され、Mac mini で共有している iPad にも届きます。</p></div>
+    ${RM_ROWS.map(([key,name],r)=>`<div class="rmed-row ${key}"><h3>${name}</h3>
+      ${rmEdit.rows[r].map((o,i)=>rmItemHTML(r,i,o,rmEdit.rows[r].length)).join('')||'<p class="note">ボタンがありません。</p>'}
+      <div class="rmed-add"><button type="button" class="nb" onclick="APP.rmAdd(${r},0)">＋ ボタンを足す</button><button type="button" class="nb" onclick="APP.rmAdd(${r},1)">＋ 2段のボタンを足す</button></div></div>`).join('')}
+    <div style="margin:14px 0 4px"><button type="button" class="nb" onclick="APP.rmReset()">最初の文に戻す</button></div>`;
+}
+function rmItemHTML(r,i,o,n){
+  const sub=Array.isArray(o[1]);
+  const mv=(a,k,len,del)=>`<span class="rmed-mv"><button type="button" class="nb" aria-label="上へ" ${k?'':'disabled'} onclick="APP.rmMove(${a},${k},-1)">↑</button><button type="button" class="nb" aria-label="下へ" ${k<len-1?'':'disabled'} onclick="APP.rmMove(${a},${k},1)">↓</button><button type="button" class="nb danger" onclick="${del}">削除</button></span>`;
+  const txt=(t,path)=>`<div class="rmed-t"><input class="ic" value="${esc(rmView(t))}" data-rm="${path}" type="text" inputmode="text" lang="ja" placeholder="入る文（例：〔部位〕虫歯の治療をしました。）"/><button type="button" class="nb" onclick="APP.rmSite('${path}')">〔部位〕</button></div>
+    <div class="rmed-ex" id="rmex-${path.replace(/\./g,'-')}">${rmExample(t)}</div>`;
+  return `<div class="rmed-item card">
+    <div class="rmed-head"><input class="ic rmed-lab" value="${esc(o[0])}" data-rm="${r}.${i}.b" type="text" inputmode="text" lang="ja" placeholder="ボタンの名前"/>${sub?'<span class="rmed-tag">2段</span>':''}${mv(r,i,n,`APP.rmDel(${r},${i})`)}</div>
+    ${sub?`<div class="rmed-subs">${o[1].map((x,j)=>`<div class="rmed-sub"><div class="rmed-head"><input class="ic rmed-lab" value="${esc(x[0])}" data-rm="${r}.${i}.${j}.b" type="text" inputmode="text" lang="ja" placeholder="2段目の名前"/>${mv(`${r},${i}`,j,o[1].length,`APP.rmDel(${r},${i},${j})`)}</div>${txt(x[1],`${r}.${i}.${j}.t`)}</div>`).join('')}
+      <button type="button" class="nb" onclick="APP.rmAddSub(${r},${i})">＋ 2段目を足す</button></div>`:txt(o[1],`${r}.${i}.t`)}
+  </div>`;
+}
+const rmExample=t=>String(t||'').replace('{}','').trim()?'例：'+esc(remarkSentence(t,4))+(String(t).includes('{}')?'':'（部位は付きません）'):'<span style="color:var(--bad)">文が空のボタンは、歯管の画面に出ません</span>';
+function bindRmEditor(){document.querySelectorAll('#rm-editor [data-rm]').forEach(el=>bindCommittedText(el,v=>APP.rmText(el.dataset.rm,v)));}
+function refreshRmEditor(focusPath){const el=document.getElementById('rm-editor');if(!el)return;el.innerHTML=remarkEditorHTML();bindRmEditor();
+  if(focusPath){const f=el.querySelector(`[data-rm="${focusPath}"]`);if(f)f.focus();}}
+// 直した写しを保存する（失敗したら保存してある定型文に戻す）
+async function rmSave(){clearTimeout(rmTimer);rmTimer=null;const prev=store.remarks;store.remarks=cleanRemarks(rmEdit);
+  if(await db.saveRemarks())return true;store.remarks=prev;showErr(SAVE_FAIL_MSG);refreshRmEditor();return false;}
+function rmSaveSoon(){clearTimeout(rmTimer);rmTimer=setTimeout(()=>{rmSave();},600);}
+function rmPath(path){const p=String(path).split('.');const r=+p[0],i=+p[1],row=rmEdit&&rmEdit.rows[r],o=row&&row[i];if(!o)return null;
+  if(p.length===3)return {o,k:p[2]==='b'?0:1};const sub=Array.isArray(o[1])&&o[1][+p[2]];return sub?{o:sub,k:p[3]==='b'?0:1}:null;}
 function refreshStaffList(){const list=document.getElementById('staff-list');if(list)list.innerHTML=staffListHTML();}
 function renderStaff(){
   app.innerHTML=`
-    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>衛生士・医院情報</h1><div class="sub">検査の「担当」で選べる人と、文書に印字する医院情報</div></div></header>
+    <header class="bar"><button class="back" onclick="APP.go({name:'home'})">◀ ホームへ</button><div class="htxt"><h1>衛生士・医院情報・定型文</h1><div class="sub">検査の「担当」で選べる人・文書に印字する医院情報・歯管の定型文</div></div></header>
     <div class="wrap">
       <div class="row" style="margin:20px 0 14px">
         <input id="staff-name" class="ic" type="text" inputmode="text" lang="ja" placeholder="氏名（例）田中 花子" />
@@ -4221,7 +4275,10 @@ function renderStaff(){
         <div><label class="fl">担当歯科医（既定値）</label><input class="ic" value="${esc(store.clinic.doctor)}" placeholder="例）畑 ○○" type="text" inputmode="text" lang="ja" data-clinic-text="doctor"/></div>
         <p style="font-size:.7rem;color:var(--faint);margin:10px 0 0">入力すると即反映されます。文書ごとに担当歯科医は変更できます。</p>
       </div>
+      <h2 id="rm-title" style="font-size:.82rem;font-weight:600;color:var(--soft);margin:24px 0 10px;padding:0 2px">歯管の定型文（その他・特記事項のボタン）</h2>
+      <div id="rm-editor">${remarkEditorHTML()}</div>
     </div>`;
+  bindRmEditor();
   const el=document.getElementById('staff-name');if(!store.staff.length)el.focus(); // 誰もいないときだけキーボードを出す
   const ime=trackJapaneseInput(el);
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!ime.confirming(e)){e.preventDefault();APP.addStaff();}});
@@ -5152,7 +5209,29 @@ const REMARK_KIDS=[
   ['フッ素','フッ素を塗りました。'], // 院長が決めた文
   ['シーラント','シーラントで{}歯の溝を埋めました。'] // 院長が決めた文
 ];
-const remarkItems=(r,kid)=>r===0&&kid?REMARK_ROWS[0][2].concat(REMARK_KIDS):(REMARK_ROWS[r]?REMARK_ROWS[r][2]:[]);
+// v0.44（院長 2026-12-22「アプリの設定から定型文の内容と順番変更追加削除まで」）：設定（衛生士・医院情報・定型文）で直せる。
+// store.remarks＝null は上の最初の文。直したら {rows:[今日,次回,18歳未満]}（同じ形の配列）を端末の meta 'remarks' に保存し、
+// 共有中の iPad は Mac mini（perio:m:remarks）でそろえる。名前か文が空のボタンは出さない（足したばかりの空の行）。
+const REMARK_MAX={items:40,subs:8,label:20,text:200};
+const remarkDefaults=()=>({rows:JSON.parse(JSON.stringify([REMARK_ROWS[0][2],REMARK_ROWS[1][2],REMARK_KIDS]))});
+function cleanRemarks(v){
+  if(!v||typeof v!=='object'||!Array.isArray(v.rows)||v.rows.length!==3)return null;
+  const s=(x,n)=>typeof x==='string'?x.slice(0,n):'';
+  const item=o=>{if(!Array.isArray(o))return null;const lb=s(o[0],REMARK_MAX.label);
+    if(Array.isArray(o[1]))return [lb,o[1].filter(Array.isArray).slice(0,REMARK_MAX.subs).map(x=>[s(x[0],REMARK_MAX.label),s(x[1],REMARK_MAX.text)])];
+    return [lb,s(o[1],REMARK_MAX.text)];};
+  return {rows:v.rows.map(r=>(Array.isArray(r)?r:[]).slice(0,REMARK_MAX.items).map(item).filter(Boolean))};
+}
+function remarkItems(r,kid){
+  const rows=store.remarks&&Array.isArray(store.remarks.rows)?store.remarks.rows:[REMARK_ROWS[0][2],REMARK_ROWS[1][2],REMARK_KIDS];
+  const said=t=>String(t).replace('{}','').trim(),full=x=>!!(x[0].trim()&&said(x[1]));
+  const use=a=>(a||[]).map(o=>Array.isArray(o[1])?[o[0],o[1].filter(full)]:o).filter(o=>o[0].trim()&&(Array.isArray(o[1])?o[1].length:said(o[1])));
+  if(r!==0&&r!==1)return [];
+  return r===0&&kid?use(rows[0]).concat(use(rows[2])):use(rows[r]);
+}
+// 設定の画面では {} を「〔部位〕」と見せる（最初の1つだけ使う）
+const rmView=t=>String(t||'').replace('{}','〔部位〕');
+const rmStore=v=>{const x=String(v||'').replace(/[{}]/g,''),i=x.indexOf('〔部位〕');return i<0?x:x.slice(0,i)+'{}'+x.slice(i+4).replace(/〔部位〕/g,'');};
 function remarkSentence(text,mask){
   const sites=REMARK_SITES.filter((_,i)=>mask&(1<<i));
   return String(text).replace('{}',sites.length?sites.join('・')+'の':'');
@@ -8619,7 +8698,7 @@ const rsLastOkIso=()=>RS.lastOk?new Date(RS.lastOk).toISOString():'';
 const RS_ERASE=new Map();
 function rsEraseNote(col,x){try{if(x&&canEraseRecord(x))RS_ERASE.set(rsKey(col,x.id),recDay(x).replace(/-/g,''));}catch(_){}}
 const rsEraseDay=wid=>{const m=typeof wid==='string'&&/^erase(\d{8})-/.exec(wid);return m?m[1]:'';};
-const RS_COL={patients:'p',exams:'e',docs:'d'},RS_COLR={p:'patients',e:'exams',d:'docs'},RS_META={staff:'perio:m:staff',clinic:'perio:m:clinic'};
+const RS_COL={patients:'p',exams:'e',docs:'d'},RS_COLR={p:'patients',e:'exams',d:'docs'},RS_META={staff:'perio:m:staff',clinic:'perio:m:clinic',remarks:'perio:m:remarks'};
 function rsCfg(){try{const c=JSON.parse(localStorage.getItem('vault.cfg')||'null');return c&&typeof c.url==='string'&&c.url&&typeof c.token==='string'&&c.token?c:null;}catch(_){return null;}}
 function rsWanted(){try{return localStorage.getItem('perio_share')==='1';}catch(_){return false;}}
 function rsEnabled(){return rsWanted()&&!!rsCfg()&&LOCAL.backend==='idb'&&netState==='local'&&!storageProblem&&!tabBlocked;}
@@ -8634,9 +8713,9 @@ async function rsSave(){return (await kvPut('rsync',RS.st))&&(await kvPut('rsync
 const rsSampleStaff=x=>x&&(x.id==='st1'&&x.name==='衛生士A'||x.id==='st2'&&x.name==='衛生士B');
 const rsStaffVal=()=>JSON.stringify((store.staff||[]).filter(x=>!rsSampleStaff(x)));
 function rsLocalMap(){const m=new Map();Object.keys(RS_COL).forEach(col=>store[col].forEach(o=>{if(o&&o.id!=null&&!rsIsSample(col,o))m.set(rsKey(col,o.id),JSON.stringify(o));}));
-  m.set(RS_META.staff,rsStaffVal());m.set(RS_META.clinic,JSON.stringify(store.clinic||{}));return m;}
+  m.set(RS_META.staff,rsStaffVal());m.set(RS_META.clinic,JSON.stringify(store.clinic||{}));if(store.remarks)m.set(RS_META.remarks,JSON.stringify(store.remarks));return m;}
 // この iPad の今の1件（送る形の文字）。無い・見本は null
-function rsLocalVal(key){const m=/^perio:([ped]|m):(.+)$/.exec(key);if(!m)return null;if(m[1]==='m')return m[2]==='staff'?rsStaffVal():m[2]==='clinic'?JSON.stringify(store.clinic||{}):null;
+function rsLocalVal(key){const m=/^perio:([ped]|m):(.+)$/.exec(key);if(!m)return null;if(m[1]==='m')return m[2]==='staff'?rsStaffVal():m[2]==='clinic'?JSON.stringify(store.clinic||{}):m[2]==='remarks'?(store.remarks?JSON.stringify(store.remarks):null):null;
   const col=RS_COLR[m[1]],o=store[col].find(x=>x&&x.id===m[2]);return o&&!rsIsSample(col,o)?JSON.stringify(o):null;}
 // 直し始めたときの Mac mini の版（検査の編集・文書・患者情報の画面を開いたとき）。保存したらこの版で確かめる＝開いている間に別の iPad が直した分を黙って上書きしない
 function rsEditMark(col,id){try{if(RS.st&&id!=null)RS.edit[rsKey(col,id)]=RS.st.vers[rsKey(col,id)]||0;}catch(_){}}
@@ -8653,14 +8732,18 @@ function rsQueue(key,val,w){const h=val==null?'':rsHash(val);const prev=RS.out[k
 async function rsNote(fn){if(!(rsWanted()&&LOCAL.backend==='idb'&&netState==='local'))return;try{await rsLoad();fn();await rsSave();rsSoon();}catch(_){}}
 const rsNotePut=(col,list,w)=>{w=w||rsWhyNow();return rsNote(()=>list.forEach(o=>{if(o&&o.id!=null&&!rsIsSample(col,o))rsQueue(rsKey(col,o.id),JSON.stringify(o),w);}));};
 const rsNoteDel=(col,ids,w)=>{w=w||rsWhyNow();return rsNote(()=>ids.forEach(id=>rsQueue(rsKey(col,id),null,w)));};
+// 定型文は直したときだけ送る（最初の文のままの iPad は送らない＝ほかの iPad で直した定型文を上書きしない）
+const rsNoteRemarks=w=>{w=w||rsWhyNow();return rsNote(()=>{if(store.remarks)rsQueue(RS_META.remarks,JSON.stringify(store.remarks),w);});};
 const rsNoteMeta=w=>{w=w||rsWhyNow();return rsNote(()=>{rsQueue(RS_META.staff,rsStaffVal(),w);rsQueue(RS_META.clinic,JSON.stringify(store.clinic||{}),w);});};
 // 全部を書き直した（見本を消す など）：担当者の一覧と医院情報だけ送る。消した印は送らない（1台の置き換えでほかの iPad の記録を消さない。復元・初期化は共有中はできない＝rsBlockBulk）
-const rsNoteAll=w=>{w=w||rsWhyNow();return rsNote(()=>{rsQueue(RS_META.staff,rsStaffVal(),w);rsQueue(RS_META.clinic,JSON.stringify(store.clinic||{}),w);});}; // 患者・検査・文書は送らない（古い控えの中身でほかの iPad の新しい記録を上書きしない）
+const rsNoteAll=w=>{w=w||rsWhyNow();return rsNote(()=>{rsQueue(RS_META.staff,rsStaffVal(),w);rsQueue(RS_META.clinic,JSON.stringify(store.clinic||{}),w);if(store.remarks)rsQueue(RS_META.remarks,JSON.stringify(store.remarks),w);});}; // 患者・検査・文書は送らない（古い控えの中身でほかの iPad の新しい記録を上書きしない）
 // 共有中の iPad では、復元・初期化をさせない（ほかの iPad の記録まで変わるため）。先に共有をやめてもらう
 function rsBlockBulk(what){if(!rsWanted())return false;alert(`この iPad は Mac mini で記録を共有しているため、${what}できません（ほかの iPad の記録まで変わるため）。\nバックアップの画面で「この iPad の共有をやめる」を押してから${what}してください。共有を始め直すと Mac mini の記録と合わせます（違う記録は、この iPad の分を控えに残します）。`);return true;}
 function rsSoon(ms){clearTimeout(RS.timer);RS.timer=setTimeout(()=>{rsSync();},ms==null?800:ms);}
 // Mac mini から来た1件をこの iPad に入れる（形を確かめてから）。中身が変わったら true
 async function rsApply(key,val,wid){const m=/^perio:([ped]|m):(.+)$/.exec(key);if(!m)return null;
+  if(m[1]==='m'&&m[2]==='remarks'){if(val==null)return null;let v;try{v=JSON.parse(val);}catch(_){return null;}const c=cleanRemarks(v);if(!c)return null;
+    if(JSON.stringify(c)===JSON.stringify(store.remarks))return false;store.remarks=c;await idbTx(['meta'],tx=>tx.objectStore('meta').put(store.remarks,'remarks'));return true;}
   if(m[1]==='m'){const k=m[2];if(k!=='staff'&&k!=='clinic'||val==null)return null;let v;try{v=JSON.parse(val);}catch(_){return null;}
     const s=sanitizeLoaded(k==='staff'?{staff:v}:{clinic:v});const cur=JSON.stringify(k==='staff'?store.staff:store.clinic);
     if(k==='staff'){if(!Array.isArray(v))return null;const nx=s.staff.concat((store.staff||[]).filter(rsSampleStaff).filter(x=>!s.staff.some(y=>y.id===x.id)));if(JSON.stringify(nx)===cur)return false;store.staff=nx;}
@@ -8820,7 +8903,7 @@ function rsCardHTML(){const on=rsWanted();const cf=RS.conf||[];
   </div>`;}
 function rsConfLabel(x){const m=/^perio:([pedm]):(.+)$/.exec(x.key)||[];let o=null;try{o=JSON.parse(x.mine||x.theirs||'null');}catch(_){}
   if(m[1]==='p')return '患者 '+(o&&o.name||'');if(m[1]==='e'){const p=o&&store.getPatient(o.patientId);return '検査 '+(o&&o.date||'')+' '+(p?p.name:'');}
-  if(m[1]==='d'){const p=o&&store.getPatient(o.patientId);return '文書 '+(o&&o.date||'')+' '+(p?p.name:'');}return m[2]==='staff'?'担当者の一覧':'医院情報';}
+  if(m[1]==='d'){const p=o&&store.getPatient(o.patientId);return '文書 '+(o&&o.date||'')+' '+(p?p.name:'');}return m[2]==='staff'?'担当者の一覧':m[2]==='remarks'?'歯管の定型文':'医院情報';}
 // ── 食い違いの時系列の画面（v0.39）＝「起きた順」「考えられる原因」「違っていた所」。文字で写すときは患者さんが分かる値を伏せる ──
 const fmtAtS=t=>{const d=new Date(t);return t&&!isNaN(d)?`${d.getFullYear()}/${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`:'';};
 const RS_FIELD={name:'氏名',sei:'姓',mei:'名',kana:'読み',seiKana:'姓の読み',meiKana:'名の読み',birth:'生年月日',gender:'性別',chartNo:'カルテ番号',recNo:'レセコン番号',no:'患者番号',notes:'メモ',
@@ -9743,6 +9826,26 @@ window.APP={
     if(col==='exams')startPrint(`<div class="psheet p-${v.type||'basic'}">${head}${buildPrint(p,Object.assign({},v,{teeth:normalizeTeeth(v.teeth)}))}</div>`,'歯周検査_'+v.date,EXAM_PAGE_CSS);
     else{const build=v.kind!=='s3'?buildDocS1:isR8(v.data)?buildDocS3R8:v.data.eisei===false?buildDocKino:buildDocS3;startPrint(`<div class="dsheet">${head}${build(p,{kind:v.kind,data:v.data},true)}</div>`,docLabel(v)+'_'+v.date,DOC_PAGE_CSS);}},
   // 医院情報は1文字ごとに呼ばれるので、打ち終わりを待ってまとめて保存する
+  rmText:(path,v)=>{const t=rmPath(path);if(!t)return;t.o[t.k]=t.k===0?String(v).slice(0,REMARK_MAX.label):rmStore(v).slice(0,REMARK_MAX.text);
+    if(t.k===1){const ex=document.getElementById('rmex-'+path.replace(/\./g,'-'));if(ex)ex.innerHTML=rmExample(t.o[1]);}rmSaveSoon();},
+  rmSite:path=>{const el=document.querySelector(`#rm-editor [data-rm="${path}"]`);if(!el)return;
+    if(el.value.includes('〔部位〕')){toast('⚠ この文にはもう〔部位〕があります');return;}
+    const at=Number.isInteger(el.selectionStart)?el.selectionStart:0;el.value=el.value.slice(0,at)+'〔部位〕'+el.value.slice(at);APP.rmText(path,el.value);
+    try{el.focus();el.setSelectionRange(at+4,at+4);}catch(_){}},
+  rmMove:(r,i,d,j)=>{ // rmMove(r,i,±1) はボタン、rmMove(r,i,j,±1) は2段目
+    if(j!==undefined){const subs=rmEdit.rows[r]?.[i]?.[1],k=d;if(!Array.isArray(subs))return;const to=k+j;if(!subs[k]||to<0||to>=subs.length)return;[subs[k],subs[to]]=[subs[to],subs[k]];}
+    else{const row=rmEdit.rows[r],to=i+d;if(!row||!row[i]||to<0||to>=row.length)return;[row[i],row[to]]=[row[to],row[i]];}
+    rmSave().then(ok=>{if(ok)refreshRmEditor();});},
+  rmDel:(r,i,j)=>{const row=rmEdit.rows[r],o=row&&row[i];if(!o)return;
+    if(j!==undefined){const x=Array.isArray(o[1])&&o[1][j];if(!x)return;if(!confirm(`「${o[0]}」の2段目「${x[0]||'（名前なし）'}」を消しますか？`))return;o[1].splice(j,1);}
+    else{if(!confirm(`定型文のボタン「${o[0]||'（名前なし）'}」を消しますか？`))return;row.splice(i,1);}
+    rmSave().then(ok=>{if(ok)refreshRmEditor();});},
+  rmAdd:(r,sub)=>{const row=rmEdit.rows[r];if(!row)return;if(row.length>=REMARK_MAX.items){toast('⚠ これ以上は足せません（'+REMARK_MAX.items+'個まで）');return;}
+    row.push(sub?['',[['',''],['','']]]:['','']);rmSave().then(ok=>{if(ok)refreshRmEditor(`${r}.${row.length-1}.b`);});},
+  rmAddSub:(r,i)=>{const o=rmEdit.rows[r]?.[i];if(!o||!Array.isArray(o[1]))return;if(o[1].length>=REMARK_MAX.subs){toast('⚠ これ以上は足せません（'+REMARK_MAX.subs+'個まで）');return;}
+    o[1].push(['','']);rmSave().then(ok=>{if(ok)refreshRmEditor(`${r}.${i}.${o[1].length-1}.b`);});},
+  rmReset:()=>{if(!confirm('定型文を最初の文（12月22日の定型文一覧）に戻しますか？\n直した文・足したボタンは消えます。'))return;
+    rmEdit=remarkDefaults();rmSave().then(ok=>{if(ok){refreshRmEditor();toast('定型文を最初の文に戻しました');}});},
   clinicSet:(k,v)=>{store.clinic[k]=v;clearTimeout(clinicTimer);clinicTimer=setTimeout(async()=>{if(!await db.saveMeta())showErr(SAVE_FAIL_MSG);},700);},
 };
 Object.keys(APP).forEach(k=>{if(typeof APP[k]==='function')APP[k]=uiBatch(APP[k]);}); // 1回の操作で操作盤を何度も作り直さない
@@ -10199,6 +10302,17 @@ function runSelfTest(){
     {const all=[0,1].flatMap(r=>remarkItems(r,true).flatMap(o=>Array.isArray(o[1])?o[1].map(x=>x[1]):[o[1]]));
      eq('歯管：定型文は部位なしでも {} が残らず「。」で終わる',all.filter(t=>{const x=remarkSentence(t,0);return x.includes('{')||!x.endsWith('。');}),[]);
      eq('歯管：定型文に同じ文がない',all.length,new Set(all).size);
+     eq('定型文の設定：最初の文はそのまま保存の形になる',cleanRemarks(remarkDefaults()),remarkDefaults());
+     eq('定型文の設定：形の違う物は受け取らない',[cleanRemarks(null),cleanRemarks({rows:[[],[]]}),cleanRemarks('x')],[null,null,null]);
+     eq('定型文の設定：〔部位〕と {} の読み替え',[rmStore('次回は〔部位〕虫歯の治療をします。'),rmStore('〔部位〕a〔部位〕b{x}'),rmView('{}根の治療'),rmStore('部位なし。')],['次回は{}虫歯の治療をします。','{}abx','〔部位〕根の治療','部位なし。']);
+     {const keep=store.remarks;try{
+       store.remarks=cleanRemarks({rows:[[['A','{}あ。'],['',''],['B',[['x','いう。'],['','']]],['C',[['','']]]],[['D','次回は{}え。']],[['K','か。']]]});
+       eq('定型文の設定：直した文が歯管のボタンになる（空のボタン・空の2段目は出さない）',[remarkItems(0,false).map(o=>o[0]),remarkItems(0,true).map(o=>o[0]),remarkItems(1,true).map(o=>o[0]),remarkItems(0,false)[1][1].length],[['A','B'],['A','B','K'],['D'],1]);
+       eq('定型文の設定：直した文にも部位が入る',remarkSentence(remarkItems(1,false)[0][1],4),'次回は右下のえ。');
+       eq('定型文の設定：長すぎる名前と文は切る',cleanRemarks({rows:[[['あ'.repeat(30),'い'.repeat(300)]],[],[]]}).rows[0][0].map(x=>x.length),[REMARK_MAX.label,REMARK_MAX.text]);
+       eq('定型文の設定：バックアップに入り、読み込むと戻る',(()=>{const c=sanitizeLoaded(JSON.parse(JSON.stringify(localPayload())));return c.hasRemarks&&JSON.stringify(c.remarks)===JSON.stringify(store.remarks);})(),true);
+       eq('定型文の設定：定型文の無い古いバックアップでは今の定型文を残す',sanitizeLoaded({patients:[],exams:[]}).hasRemarks,false);
+     }finally{store.remarks=keep;}}
      eq('歯管：今日の段に「次回」の文を混ぜない',remarkItems(0,true).flatMap(o=>Array.isArray(o[1])?o[1].map(x=>x[1]):[o[1]]).filter(t=>t.startsWith('次回')),[]);}
     const prev=store.docs;
     try{store.docs=[{id:'r1',patientId:'p002',kind:'s1i',date:ymdToday(),data:{...d,teeth:{}}}];
