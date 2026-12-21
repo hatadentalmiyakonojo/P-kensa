@@ -2546,9 +2546,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.44.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
+const APP_VERSION='0.44.1';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.44.1','歯管の初回用の「レントゲンを撮影して説明した文を入れる」ボタンを外しました。定型文の「パノラマ」を使います。'],
   ['0.44.0','歯管の定型文を、メニューの「衛生士・医院情報・定型文」で直せるようにしました（ボタンの名前・文・順番・足す・消す）。Mac mini で共有している iPad にも届きます。'],
   ['0.43.0','歯管の定型文を「今日」「次回」の2段にしました。型取りとSETは詰め物・被せ物・義歯・ナイトガードから選びます。パノラマ・ペリオフィール・咬合調整・義歯のボタンを足し、「1行消す」を付けました。【口腔機能の問題】は「無」のあとで改行します。'],
   ['0.42.0','歯管（初回用・継続用）と実地指導の紙を令和8年版の様式にしました。歯肉からの出血・継続的な義歯の管理・お口の機能のチェックなどの欄が増えています。前に作った文書は、出し直しても前の様式のまま出ます。特記事項に「継続管理」「方針の変更」の定型文を足し、特記事項が空のときは印刷の前に知らせます。'],
@@ -5148,7 +5149,7 @@ function olCardHTML(){const d=OL.data||olEmpty();const n=Object.keys(d.pts).leng
     <p style="font-size:.8rem;margin:0 0 10px">口腔機能アプリの患者 <b class="mono">${n}</b>人（カルテ番号なし ${noNo}人）・評価 <b class="mono">${Object.keys(d.as).length}</b>件</p>
     ${rsCfg()?'<button class="nb" onclick="APP.olNow()">今すぐ読む</button>':''}</div>`;}
 // 初診でパノラマを撮って説明したときに「その他・特記事項」へ入れる文（院長 2026-11-29・初回用の18歳以上にボタン）
-const XRAY_TEXT='レントゲンを撮影して現在の状況について説明しました。'; // 院長が決めた文
+const XRAY_TEXT='レントゲンを撮影して現在の状況について説明しました。'; // 院長が決めた文（v0.44.1 でボタンは外した＝定型文の「パノラマ」に。前の記録のこの文を次の継続用へ引き継がないために残す）
 // 様式1の特記事項：定型文は「今日」「次回」の2段（院長の定型文一覧 2026-12-22＝書類・資料/アプリの説明書/歯周検査_歯管の定型文一覧.html）。
 // 文の中の {} に、選んだ部位（右上・左下 など）と「の」が入る。{} の無い文には部位を付けない。
 // 2つ目が配列のボタン（型取り・SET）は、押すと詰め物・被せ物・義歯・ナイトガードをもう1つ選ぶ。
@@ -5991,12 +5992,11 @@ function remarkChoicesHTML(){
 }
 function remarksEditorHTML(d,kind,age){
   dc.remarkKid=age!=null&&age<18;
-  const parts=remarksParts(d),on=parts.free.includes(XRAY_TEXT);
+  const parts=remarksParts(d);
   return `<label class="fl" for="remarks-today">定型文（今日の処置・次回の予定。次の文書には引き継ぎません）</label>
     <textarea class="ic" id="remarks-today" rows="2" style="resize:vertical" placeholder="下の定型文を押すと追加できます。内容の修正もできます。" lang="ja" inputmode="text" data-doc-text="remarks-today">${esc(parts.today)}</textarea>
     <div id="remark-choices">${remarkChoicesHTML()}</div>
     <div class="remarks-free"><label class="fl" for="remarks-free">その他の自由記入（次回に引き継ぎます）</label>
-      ${kind==='s1i'&&age!=null&&age>=18?`<button class="tog${on?' sel':''}" aria-pressed="${on}" style="margin-bottom:8px" onclick="APP.docXray()">${on?'☑':'□'} レントゲンを撮影して説明した文を入れる（今回のみ）</button>`:''}
       <textarea class="ic" id="remarks-free" rows="3" style="resize:vertical" aria-label="その他・特記事項" lang="ja" inputmode="text" data-doc-text="remarks-free">${esc(parts.free)}</textarea>
     </div>
     <div id="remarks-cnt" style="font-size:.74rem;margin-top:4px">${remarksCountHTML(d.remarks||'')}</div>`;
@@ -9715,9 +9715,6 @@ window.APP={
   docMark:(t,i,ev)=>{if(!dc||dc.readOnly)return;if(ev&&ev.detail)return; // 指・マウスは pointerup までで処理済み
     const before=figBefore();
     if(setMark(t,i,!isMarked(t,i))){figRemember(before);figRender();}},
-  docXray:()=>{if(!dc||dc.readOnly)return;const d=dc.data,parts=remarksParts(d);
-    const free=parts.free.includes(XRAY_TEXT)?parts.free.split(XRAY_TEXT).join('').trim():parts.free+XRAY_TEXT;
-    setRemarksParts(d,free,parts.today);dc.dirty=true;render();},
   docUsePrev:()=>{if(!dc||dc.readOnly)return;const d=dc.data;const pm=prevMarks(dc.pid,d.date||ymdToday(),dc.docId);if(!pm)return;const before=figBefore();
     const add={};ORDER.forEach(t=>{if((d.teeth[t]||0)!==1&&pm.data.marks[t])add[t]=pm.data.marks[t];});
     d.marks=mergeMarks(d.marks,add);d.marksFrom=`${ymdJP(pm.date)} の印を入れました。今日と違う所はタップして消してください。`;
