@@ -505,6 +505,8 @@
   #print-area .dadv .dadv-t{grid-column:1/-1;}
   #print-area .dfig-print{width:146mm;margin:2mm auto 0;}
   #print-area .dfig-print.small{width:94mm;}
+  #print-area .dfig-print.r8{width:116mm;}
+  #print-area .dfig-print.r8.small{width:94mm;}
   #print-area .drow.s1fig{display:grid;grid-template-columns:1.08fr 1fr;border:1.2px solid #333;margin-top:2mm;}
   #print-area .drow.s1fig.compact{grid-template-columns:.86fr 1fr;}
   #print-area .s1fig .dcell{padding:1.4mm 2.4mm;}
@@ -2519,9 +2521,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.40.0';const DATA_SCHEMA=1;
+const APP_VERSION='0.42.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.42.0','歯管（初回用・継続用）と実地指導の紙を令和8年版の様式にしました。歯肉からの出血・継続的な義歯の管理・お口の機能のチェックなどの欄が増えています。前に作った文書は、出し直しても前の様式のまま出ます。特記事項に「継続管理」「方針の変更」の定型文を足し、特記事項が空のときは印刷の前に知らせます。'],
   ['0.40.0','ホームで患者さんを選んでから、今日することを選びます。入力中は左上の「今日の項目」から別の項目へ移れます。歯管の「その他・特記事項」に成人・小児・義歯の定型文を追加し、担当歯科医などの日本語入力を見直しました。'],
   ['0.39.0','Mac mini と食い違った記録の控えに「🕒 時系列を見る」を付けました。どの iPad が・いつ・どの画面で書き、Mac mini 側はいつ・どの iPad で直されていたかを起きた順に並べ、違っていた項目と考えられる原因を出します。'],
   ['0.38.0','初めての検査の仮の歯式は、12歳から7番まで「あり」で始まります。7歳以下は乳歯列から始めます。乳歯を入れると、18歳未満は8番も「なし」になります。残存歯の登録は、歯式の記録が無い患者さんの初めての時だけ出ます。長押しで消した記録が、翌日ほかの iPad から戻ることがあったのを直しました。印刷のあと同じ画面で直して保存した内容が、前の内容に戻ることがあったのを直しました。'],
@@ -3206,8 +3209,20 @@ function startPrint(html,title,pageCss,job){clearPrint();document.getElementById
 const FIG_MIN_MM=80;
 function fitDocSheets(area){
   try{const sp=PRINT_SPEC.doc,mm=PDF_PX_PER_MM,lim=((sp.paper.h-sp.margin*2)/sp.zoom-1.5)*mm;
-    area.querySelectorAll('.dsheet').forEach(sh=>{const f=sh.querySelector('.dfig-print');if(!f)return;
-      for(let i=0;i<4;i++){const over=sh.getBoundingClientRect().height-lim;if(!(over>0.5))break;
+    area.querySelectorAll('.dsheet').forEach(sh=>{
+      // R8 の様式3：あふれるときは、年齢に合わない方の「お口の機能のチェック」（空のとき）を先に省く（図は大きいまま）
+      if(sh.getBoundingClientRect().height>lim+.5)sh.querySelectorAll('.dfn [data-spare]').forEach(el=>{el.style.display='none';});
+      const nx=sh.querySelector('.dfn .dfn-c');if(nx&&sh.querySelector('.dfn .dfn-a[data-spare]')&&nx.previousElementSibling&&nx.previousElementSibling.style.display==='none'){nx.style.borderTop='0';nx.style.marginTop='0';nx.style.paddingTop='0';}
+      const f=sh.querySelector('.dfig-print');if(!f)return;
+      // R8 の様式3：まだあふれるときは、図を「歯と歯肉の状態」「お口の機能のチェック」の右に並べる（図の下の空きをなくす）
+      let side=false;const fnBox=sh.querySelector('.dfn');
+      if(fnBox&&f.previousElementSibling===fnBox&&sh.getBoundingClientRect().height>lim+.5){
+        const first=sh.querySelector('.dwho')&&sh.querySelector('.dwho').nextElementSibling;
+        if(first&&first!==f){const row=document.createElement('div'),left=document.createElement('div');
+          row.className='dside';row.style.cssText='display:flex;align-items:center;gap:3mm;';left.style.cssText='flex:1;min-width:0;';
+          sh.insertBefore(row,first);let el=first;while(el&&el!==f){const nx=el.nextElementSibling;left.appendChild(el);el=nx;}
+          row.appendChild(left);row.appendChild(f);f.style.width=FIG_SIDE_MM+'mm';f.style.flex='0 0 auto';f.style.margin='0';side=true;}}
+      for(let i=0;i<4&&!side;i++){const over=sh.getBoundingClientRect().height-lim;if(!(over>0.5))break;
         const r=f.getBoundingClientRect();if(!r.width||!r.height)break;
         const nw=Math.max(FIG_MIN_MM*mm,r.width*(r.height-over-2)/r.height);if(nw>=r.width-0.5)break;
         f.style.width=(nw/mm).toFixed(1)+'mm';}
@@ -3227,11 +3242,18 @@ function fitDocSheets(area){
           });
         }
       }
+      // R8 の様式3は「お口の機能のチェック」の欄が増えた分、詰めてもあふれる日だけ図をもう一段小さくする（66mm まで）
+      if(sh.querySelector('.dfn'))for(let i=0;i<4;i++){const over=sh.getBoundingClientRect().height-lim;if(!(over>0.5))break;
+        const r=f.getBoundingClientRect();if(!r.width||!r.height)break;
+        const nw=Math.max(FIG_MIN_R8_MM*mm,r.width*(r.height-over-2)/r.height);if(nw>=r.width-0.5)break;
+        f.style.width=(nw/mm).toFixed(1)+'mm';}
     });}catch(_){}}
 // ───────── v0.25 PDFに書き出して印刷（院長 2026-12-15「機能検査と同じ仕組みを」） ─────────
 // ホーム画面から開いたアプリでは window.print() が黙って何もしないことがある（口腔機能アプリ v80 と同じ）。
 // 印刷と同じ中身をアプリの中で画像にして PDF を組み立て、iPad の共有の画面（プリント／"ファイル"に保存）へ渡す。外へは送らない。
 // 紙の決まり：spec doc＝歯管・実地指導（B5縦・余白8mm・幅193mmを0.86倍）／exam＝検査の紙（B5横・余白7mm・幅277mmを0.875倍）。DOC_PAGE_CSS・EXAM_PAGE_CSS と同じ数字
+const FIG_MIN_R8_MM=56; // R8 の様式3で、図を横に並べて詰めてもあふれるときの図の下限
+const FIG_SIDE_MM=72; // R8 の様式3で、図を横に並べるときの幅
 const PDF_PX_PER_MM=96/25.4;
 const PRINT_SPEC={doc:{paper:{w:182,h:257},margin:8,layoutW:193,zoom:.86,sheet:'.dsheet',label:'B5（縦）'},
   exam:{paper:{w:257,h:182},margin:7,layoutW:277,zoom:.875,sheet:'.psheet',label:'B5（横）'}};
@@ -4459,6 +4481,31 @@ const D_PLAN_PREV=['定期的な歯周病の治療と管理','定期的なむし
 const D_S3_STATE=['よく磨けています','磨き残しがあります','歯石がついています','歯ぐきに発赤・出血・腫れがあります'];
 const D_S3_OTHER=['舌苔（舌の汚れ）','義歯下粘膜の汚れ'];
 const D_S3_GUIDE=['ブラッシングおよびプラーク除去','唾液腺マッサージ','口唇閉鎖力の訓練','舌圧改善の訓練','咀嚼機能訓練'];
+// ── v0.42 令和8年版（R8）の様式（日本歯科医師会・日本歯科医学会 監修の複写式用紙。見本＝_handoff/材料_歯周検査_R8様式/）──
+// 新しく作る文書は data.form='R8'。form の無い記録（v0.41 まで）は前と同じ R6 の形で出す（出し直しても紙が変わらない）。
+// 選んだ値として保存する文字は R6 と同じにして、R8 の紙と画面では言い方だけ替える（R8_LABEL）＝前の記録の引き継ぎで値が食い違わない。
+const DOC_FORM='R8';
+const isR8=d=>!!d&&d.form==='R8';
+const DENTURE_PLAN='継続的な義歯の管理';
+const D_PLAN_PREV_R8=['定期的な歯周病の治療と管理','定期的なむし歯の管理','継続的な口腔機能の管理',DENTURE_PLAN,'治療方針変更なし'];
+// 様式3「お口の機能のチェック」（大人）と「お子さんのお口の機能の問題、お口の機能のチェック」。問題なし＝fnNone
+const D_FN_ADULT=['お口の中が乾きやすい','かむ力（しっかりかめているか）','舌やくちびるの動き','舌の力','食べ物をかむ力（うまくすりつぶせるか）','飲みこむ力（むせずに飲みこめるか）'];
+const D_FN_CHILD=['食べ物をかむのが苦手','うまく飲みこめない','食べ方のくせ（丸のみ・好き嫌いなど）','発音（ことばのはっきりさ）','栄養のかたより','舌の力が弱い','くちびるをしっかり閉じる力が弱い'];
+// 歯管の「口腔機能の問題」（口腔機能アプリの診断）→ 様式3 のチェック。口腔衛生状態は「歯と歯肉の状態」の方なので写さない
+const FN_FROM_ORAL={'口腔乾燥':D_FN_ADULT[0],'咬合力':D_FN_ADULT[1],'舌口唇運動機能':D_FN_ADULT[2],'舌圧':D_FN_ADULT[3],'咀嚼機能':D_FN_ADULT[4],'嚥下機能':D_FN_ADULT[5]};
+const FN_FROM_PEDO={'咀嚼機能':D_FN_CHILD[0],'嚥下機能':D_FN_CHILD[1],'食行動':D_FN_CHILD[2],'構音機能':D_FN_CHILD[3],'栄養':D_FN_CHILD[4],'舌圧':D_FN_CHILD[5],'口唇閉鎖力':D_FN_CHILD[6]};
+const R8_LABEL={
+  goals:{'歯ブラシ・フロス・歯間ブラシの使用':'歯ブラシ・デンタルフロス・歯間ブラシの使用'},
+  state:{'よく磨けています':'問題なし','磨き残しがあります':'磨き残しあり','歯石がついています':'歯石が付いています','歯ぐきに発赤・出血・腫れがあります':'歯ぐきに発赤・出血・腫れあり'},
+  guidance:{'ブラッシングおよびプラーク除去':'ブラッシングおよびプラークの除去','咀嚼機能訓練':'咀嚼機能の訓練'}};
+// 衛生実地指導の指導（口腔機能実地指導だけの日の紙には付けない）
+const EISEI_GUIDE='ブラッシングおよびプラーク除去';
+const optLabel=(f,o,d)=>isR8(d)&&R8_LABEL[f]&&Object.prototype.hasOwnProperty.call(R8_LABEL[f],o)?R8_LABEL[f][o]:o;
+// 項目の選択肢（保存する文字の並び）。紙の data-a の番号もこの並び
+function optsFor(f,kind,d){
+  if(f==='plan')return kind==='s1i'?D_PLAN.concat(isR8(d)?[ORAL_PLAN,DENTURE_PLAN]:[ORAL_PLAN]):D_PLAN;
+  if(f==='planPrev')return isR8(d)?D_PLAN_PREV_R8:D_PLAN_PREV;
+  return D_OPT[f];}
 // 実地指導のコメント（紙の「指導内容」の欄に出す）。院長 2026-12-15「フロスの頻度を上げましょうとか…何個か選択肢を」
 // 最初の12項目は常に表示。保存する文は旧版と同じにして、印刷時だけ一文にまとめる。
 const S3_COMMON=['歯と歯の間','歯と歯ぐきの境目','前歯の裏側','歯が重なっているところ',
@@ -4510,8 +4557,8 @@ function printedAdvice(d){
 const hasAdvice=d=>adviceList(d).length>0||!!(d&&d.adviceText);
 // 終了の時刻＝開始＋15分（院長 2026-12-15）。開始が空・日付をまたぐときは null
 function plus15(hhmm){const m=/^(\d{1,2}):(\d{2})$/.exec(hhmm||'');if(!m)return null;const t=+m[1]*60+ +m[2]+15;if(+m[1]>23||+m[2]>59||t>=1440)return null;return pad2(Math.floor(t/60))+':'+pad2(t%60);}
-const D_OPT={disease:D_DISEASE,oralFunc:D_ORALFUNC,pedoFunc:D_PEDOFUNC,goals:D_GOALS,pastTx:D_PASTTX,planPrev:D_PLAN_PREV,state:D_S3_STATE,other:D_S3_OTHER,guidance:D_S3_GUIDE};
-function docOpts(f){if(f==='plan')return dc.kind==='s1i'?D_PLAN.concat(['継続的な口腔機能の管理']):D_PLAN;
+const D_OPT={disease:D_DISEASE,oralFunc:D_ORALFUNC,pedoFunc:D_PEDOFUNC,goals:D_GOALS,pastTx:D_PASTTX,planPrev:D_PLAN_PREV,state:D_S3_STATE,other:D_S3_OTHER,guidance:D_S3_GUIDE,fnAdult:D_FN_ADULT,fnChild:D_FN_CHILD};
+function docOpts(f){if(f==='plan'||f==='planPrev')return optsFor(f,dc.kind,dc.data);
   if(f==='advice')return adviceList({advice:D_S3_ADVICE.concat((dc&&dc.data.advice)||[])}); // 前の版の文が入った記録も外せるように
   return D_OPT[f];}
 // 歯式の状態：0=現在歯 / 1=欠損（×） / 2=乳歯が現在（永久歯は未萌出）
@@ -4820,7 +4867,17 @@ function s3Gaps(d,clinic){const g=[];
     const min=guideMinutes(d);if(min==null)g.push('指導の開始・終了時刻');else if(min<15)g.push(min<0?'指導時間（終了が開始より前）':`指導時間が15分未満（${min}分）`);
     if(!(d.guidance||[]).length)g.push('指導内容');}
   if(d.kino&&!(d.kinoItems||[]).length&&!d.kinoOther)g.push('口腔機能の指導内容');
+  if(d.kino&&isR8(d)&&!d.fnNone&&!(d.fnAdult||[]).length&&!(d.fnChild||[]).length&&!d.fnChildOther)g.push('お口の機能のチェック');
   if(!d.doctor)g.push('担当歯科医');if(!clinic.name)g.push('医療機関名');
+  return g;}
+// R8：チェックだけの歯管は指導で指摘されやすい（社保 2026-07-01 号）。特記事項が空・前回と同じ・初回の説明と同意がまだのときは、
+// 印刷・保存の前の確認に入れる（止めはしない）。x={pid,docId,kind,data}
+function s1Thin(x){const d=x&&x.data;if(!d||!isR8(d)||x.kind==='s3')return [];const g=[],r=String(d.remarks||'').trim();
+  if(!r)g.push('その他・特記事項が空（チェックだけの文書になります）');
+  else if(x.kind==='s1c'){const pv=store.patientDocs(x.pid).find(y=>y.id!==x.docId&&isS1Doc(y)&&y.date<=d.date);
+    const fr=x=>String(remarksParts(x).free||'').trim(),mine=fr(d);
+    if(pv&&mine&&fr(pv.data)===mine)g.push('特記事項が前回（'+ymdJP(pv.date)+'）と同じ');}
+  if(x.kind==='s1i'&&!d.consent)g.push('継続管理の説明と同意');
   return g;}
 // ───────── 口腔機能管理アプリとのつながり（v0.19.0・院長 2026-11-29） ─────────
 // 院内保管庫の /v1/rec/oral（口腔機能アプリの「Mac mini で記録を共有」）を読むだけ。書かない。氏名は持たず、
@@ -4907,19 +4964,29 @@ const ORAL_GOAL='口腔機能の改善・獲得',ORAL_PLAN='継続的な口腔�
 function oralAutoFill(kind,data,p,tg,prev){
   const a=tg&&tg.a;if(!p||!a)return false;
   const s1=kind!=='s3',pd=prev&&prev.data||null;
-  if(!s1&&data.eisei===false)return false; // 口腔機能だけの日の紙には「指導内容」の欄が無い
+  if(!s1&&data.eisei===false&&!isR8(data))return false; // R6：口腔機能だけの日の紙には「指導内容」の欄が無い（R8 は同じ様式3に書く）
   if(p.oralFn==='off'||!a.q){ // このアプリで「対象外」にした方・最新の評価で診断の付いていない方には入れない。
     // 前の記録に自動で入れていたら、引き継いだ分を確かめてもらう（消しはしない）
     if(pd&&pd.oralAuto)data.oralNote=(p.oralFn==='off'?'この方は口腔機能の「対象外」にしています。':`口腔機能アプリの最新の評価（${ymdJP(a.date)}）は診断の基準を満たしていません。`)+`前回から引き継いだ${s1?'「口腔機能の問題」「改善目標」':'指導内容'}を確かめてください。`;
     return false;}
   const key=olKey(a);data.oralAuto=key;
   const planF=kind==='s1i'?'plan':'planPrev'; // 「継続的な口腔機能の管理」の欄：初回用は「治療の予定」、継続用は「重症化予防」。画面に出る方だけに入れる
+  const fnFill=()=>{const pr=kfProblems(a,p.birth),f=pr.field==='oralFunc'?'fnAdult':'fnChild',map=pr.field==='oralFunc'?FN_FROM_ORAL:FN_FROM_PEDO;
+    const items=pr.items.map(x=>Object.prototype.hasOwnProperty.call(map,x)?map[x]:'').filter(Boolean);
+    const wasFn=pd&&Array.isArray(pd.oralAutoFn)?pd.oralAutoFn:[];
+    ['fnAdult','fnChild'].forEach(k=>{data[k]=(data[k]||[]).filter(x=>!wasFn.includes(x));});
+    const cur=data[f],added=items.filter(x=>!cur.includes(x));
+    data[f]=D_OPT[f].filter(x=>cur.includes(x)||items.includes(x)).concat(cur.filter(x=>!D_OPT[f].includes(x)));
+    if(items.length)data.fnNone=false;
+    data.oralAutoFn=added;return added;};
   if(pd&&pd.oralAuto===key){ // 同じ評価：前の記録で直した内容をそのまま使う。前回から引き継がれない欄（治療の予定・その他）は、前回残っていたものだけ写す
     if(s1){const prevF=prev.kind==='s1i'?'plan':'planPrev';
       if((pd[prevF]||[]).includes(ORAL_PLAN)&&!(data[planF]||(data[planF]=[])).includes(ORAL_PLAN))data[planF].push(ORAL_PLAN);
       if(!data.pedoOther&&pd.pedoOther)data.pedoOther=pd.pedoOther;
       if(pd.oralAutoF)data.oralAutoF=pd.oralAutoF;}
-    else{if(Array.isArray(pd.oralAutoG))data.oralAutoG=pd.oralAutoG.slice();['oralAutoLip','oralAutoTongue'].forEach(k=>{if(pd[k]!=null)data[k]=pd[k];});}
+    else{if(Array.isArray(pd.oralAutoG))data.oralAutoG=pd.oralAutoG.slice();['oralAutoLip','oralAutoTongue'].forEach(k=>{if(pd[k]!=null)data[k]=pd[k];});
+      if(Array.isArray(pd.oralAutoFn))data.oralAutoFn=pd.oralAutoFn.slice();
+      else if(isR8(data)){const add=fnFill();if(add.length){data.oralNote=`口腔機能アプリの ${ymdJP(a.date)} の評価から、お口の機能のチェックに「${add.join('」「')}」を入れています。今日の内容と違う所は直してください。`;return true;}}}
     return false;}
   const when=`口腔機能アプリの ${ymdJP(a.date)} の評価（${olName(a.type==='adult'?'adult':'ped')}）から、`;
   if(s1){const pr=kfProblems(a,p.birth);if(!pr.items.length&&!pr.other)return false;
@@ -4931,8 +4998,12 @@ function oralAutoFill(kind,data,p,tg,prev){
     if(!(data[planF]||(data[planF]=[])).includes(ORAL_PLAN))data[planF].push(ORAL_PLAN);
     data.oralNote=when+'「口腔機能の問題」「改善目標」「治療の予定」に入れています。違う所だけ直してください。';return true;}
   const g=kfGuidance(a,p.birth);
+  // R8：「お口の機能のチェック」に診断の項目を入れる（前の評価から自動で入れた分は入れ替え・手で選んだ分は残す）
+  let fnAdded=[];
+  if(isR8(data))fnAdded=fnFill();
+  const fnText=fnAdded.length?`お口の機能のチェックに「${fnAdded.join('」「')}」を入れています。`:'';
   const was=pd&&Array.isArray(pd.oralAutoG)?pd.oralAutoG:[]; // 前の評価から自動で入れた指導
-  if(!g.items.length&&!was.length)return false;
+  if(!g.items.length&&!was.length){if(fnText)data.oralNote=when+fnText+'今日の内容と違う所は直してください。';return !!fnText;}
   // 前の評価から入れた分は外して、今の評価の分に入れ替える（手で入れた指導は残す）
   const cur=(data.guidance||[]).filter(x=>!was.includes(x)),gone=was.filter(x=>(data.guidance||[]).includes(x)&&!g.items.includes(x));
   data.guidance=D_S3_GUIDE.filter(x=>cur.includes(x)||g.items.includes(x)).concat(cur.filter(x=>!D_S3_GUIDE.includes(x)));
@@ -4941,7 +5012,7 @@ function oralAutoFill(kind,data,p,tg,prev){
     if(!data[f]||(pd&&pd[af]&&data[f]===pd[af]))data[f]=g[f]||'';});
   data.oralAutoG=g.items.filter(x=>!cur.includes(x)); // 自動入力が足した分だけ覚える（手で選んでいた指導は、評価が替わっても外さない）
   data.oralAutoLip=g.lip;data.oralAutoTongue=g.tongue;
-  data.oralNote=when+(g.items.length?`指導内容に「${g.items.join('」「')}」を入れています。`:'')+(gone.length?`前の評価から入れていた「${gone.join('」「')}」は外しました。`:'')+'今日の内容と違う所は直してください。';return true;}
+  data.oralNote=when+fnText+(g.items.length?`指導内容に「${g.items.map(x=>optLabel('guidance',x,data)).join('」「')}」を入れています。`:'')+(gone.length?`前の評価から入れていた「${gone.join('」「')}」は外しました。`:'')+'今日の内容と違う所は直してください。';return true;}
 
 const OL={data:null,busy:false,tried:0,err:'',loaded:false};
 const olEmpty=()=>({v:2,epoch:'',seq:0,at:null,pts:{},as:{}});
@@ -5050,6 +5121,27 @@ const REMARK_GROUPS=[
     ['入れ歯の修理','入れ歯の修理をしました。',false],
     ['入れ歯の裏打ち','入れ歯の内側を合わせ直しました。',false],
     ['使い方・手入れ','入れ歯の使い方やお手入れについて説明しました。',false]
+  ]],
+  // v0.42 R8：継続用は「前回からの変化・今月の管理・できていること・今後の方針・計画を変えた理由」を書く（社保 2026-07-01 号）
+  ['継続管理',[
+    ['変化なし','前回と比べて、歯ぐきの状態に大きな変化はありません。',false],
+    ['出血が減った','前回より歯ぐきからの出血が減りました。',false],
+    ['腫れが引いた','前回より歯ぐきの腫れが引いています。',false],
+    ['磨き残しが減った','前回より磨き残しが減りました。',false],
+    ['悪くなった','前回より歯ぐきの状態が悪くなっています。',false],
+    ['検査と歯石取り','歯ぐきの検査をして、歯石を取りました。',false],
+    ['磨き方の確認','歯みがきの方法を一緒に確認しました。',false],
+    ['フロスが続いている','フロスや歯間ブラシを続けて使えています。',false],
+    ['定期的に確認','これからも定期的に歯ぐきの状態を確かめます。',false],
+    ['次回は検査','次回は歯周病の検査をして、結果をお伝えします。',false],
+    ['入れ歯の管理','入れ歯と歯ぐきの状態を定期的に確かめます。',false]
+  ]],
+  ['方針の変更',[
+    ['むし歯が見つかった','新しいむし歯が見つかったため、治療の予定を変えました。',true],
+    ['お口全体の管理へ','検査の結果をふまえ、お口全体の管理に切り替えました。',false],
+    ['間隔を変えた','歯ぐきの状態に合わせて、通院の間隔を変えました。',false],
+    ['痛みで検査なし','痛みと腫れが強いため、今日は歯周病の検査をしていません。落ち着いてから検査します。',false],
+    ['説明と同意','続けて管理する必要があることを説明し、同意をいただきました。',false]
   ]]
 ];
 function remarkSentence(option,mask){
@@ -5078,43 +5170,51 @@ function newDocData(kind,pid){
   const primDefault=!lt.from&&!lt.ex&&!!pt&&pt.rosterPending!=='check'&&isPrimAge(pt.birth);
   if(primDefault)lt.teeth=primaryDentition();
   else if(!lt.from&&pt&&pt.rosterPending!=='check')eighthsFor(lt.teeth,pt.birth).filter(n=>!toothHasValue(lt.ex&&lt.ex.teeth&&lt.ex.teeth[n])).forEach(n=>{lt.teeth[n]=1;}); // 検査の乳歯から入れるとき8番も×（院長 2026-11-29・12-20）
-  const base={date:ymdToday(),primDefault,teeth:lt.teeth,teethFrom:lt.from?lt.from.date:null,examRef:ex?ex.date:null,examType:ex?(ex.type||'basic'):null,doctor:store.clinic.doctor||''};
+  const base={form:DOC_FORM,date:ymdToday(),primDefault,teeth:lt.teeth,teethFrom:lt.from?lt.from.date:null,examRef:ex?ex.date:null,examType:ex?(ex.type||'basic'):null,doctor:store.clinic.doctor||''};
   const pcr=ex&&hasPlaque(ex.type||'basic')?pcrOf(ex.teeth,ex.type).pct:null;base.pcr=pcr; // PCR（目標 20%以下＝院長 2026-10-26）
   if(kind==='s3'){
     let bleed=false; // ★BOP率でなく「BOP+の歯が1本でもあるか」で判定（深さ未入力の歯のBOPも拾う）
     if(ex)bleed=ORDER.some(n=>{const x=ex.teeth[n];return x&&!x.missing&&!x.primary&&toothAnyBop(x);})||(ex.findings&&(ex.findings.bleeding==='有'||ex.findings.redness==='有'));
     const state=[];if(pcr!=null&&pcr>PCR_GOAL)state.push('磨き残しがあります');if(ex&&ex.findings&&ex.findings.calculus==='有')state.push('歯石がついています');if(bleed)state.push('歯ぐきに発赤・出血・腫れがあります');
-    const d3=Object.assign(base,{state,statePart:'',other:[],otherText:'',guidance:[],lip:'',tongue:'',timeFrom:'',timeTo:'',hygienist:'',advice:[],adviceText:''}); // コメントは引き継がない（その日の指導）
+    const d3=Object.assign(base,{state,statePart:'',other:[],otherText:'',guidance:[],lip:'',tongue:'',timeFrom:'',timeTo:'',hygienist:'',advice:[],adviceText:'',
+      fnNone:false,fnAdult:[],fnChild:[],fnChildOther:''}); // コメントは引き継がない（その日の指導）。fn＊＝R8 の「お口の機能のチェック」
     // 前回の指導記録から引き継ぐ（時刻と衛生士は引き継がない）。前回より新しい検査があれば、状態と歯式は検査を優先
     const p3=store.patientDocs(pid).find(hasEisei);
     if(p3){const pd=p3.data;
       ['statePart','otherText','lip','tongue'].forEach(k=>{d3[k]=pd[k]||'';});
-      ['other','guidance'].forEach(k=>{d3[k]=(pd[k]||[]).slice();});
+      ['other','guidance','fnAdult','fnChild'].forEach(k=>{d3[k]=(pd[k]||[]).slice();});d3.fnNone=!!pd.fnNone;d3.fnChildOther=pd.fnChildOther||'';
       if(!ex||p3.date>=ex.date)d3.state=(pd.state||[]).slice();
       d3.carriedFrom=p3.date;}
+    const pf=store.patientDocs(pid).find(x=>x.kind==='s3'&&isR8(x.data)); // R8 の「お口の機能のチェック」は口腔機能だけの日に直した分も引き継ぐ
+    if(pf&&(!p3||pf.date>=p3.date)){const q=pf.data;['fnAdult','fnChild'].forEach(k=>{d3[k]=(q[k]||[]).slice();});d3.fnNone=!!q.fnNone;d3.fnChildOther=q.fnChildOther||'';}
     return d3;
   }
-  let p4='',mob='';
+  let p4='',mob='',bld='';
   let note='';
-  if(ex&&measuresPpd(ex.type||'basic')){let any4=false,anyM=false,measP=0,measM=0,usable=0;
-    ORDER.forEach(n=>{const x=ex.teeth[n];if(!x||x.missing||x.primary)return;usable++;const mx=toothMaxPpd(x);if(mx!=null){measP++;if(mx>=4)any4=true;}if(x.mobility!=null)measM++;if(x.mobility>0)anyM=true;});
-    // 測っていない項目は「無」にしない（確かめていない「異常なし」を患者さんに渡さないため）
-    p4=any4?'有':(measP?'無':'');mob=anyM?'有':(measM?'無':'');
+  if(ex&&!measuresPpd(ex.type||'basic')&&ex.findings&&ex.findings.bleeding)bld=ex.findings.bleeding; // P混検は口全体の所見の「出血」
+  if(ex&&measuresPpd(ex.type||'basic')){let any4=false,anyM=false,anyB=false,measP=0,measM=0,usable=0;
+    ORDER.forEach(n=>{const x=ex.teeth[n];if(!x||x.missing||x.primary)return;usable++;const mx=toothMaxPpd(x);if(mx!=null){measP++;if(mx>=4)any4=true;}if(x.mobility!=null)measM++;if(x.mobility>0)anyM=true;if(toothAnyBop(x))anyB=true;});
+    // 測っていない項目は「無」にしない（確かめていない「異常なし」を患者さんに渡さないため）。
+    // 出血は「出血なし」と「出血を記録していない」を検査の記録で見分けられない＝出血のある歯が無ければ空欄（v0.42 反証の指摘）
+    p4=any4?'有':(measP?'無':'');mob=anyM?'有':(measM?'無':'');bld=anyB?'有':'';
     const L=[];if(measP<usable)L.push(`深さ未入力 ${usable-measP}歯`);if(measM<usable&&!anyM)L.push(`動揺度未入力 ${usable-measM}歯`);
     if(L.length)note=`直近の検査に未入力があります（${L.join('・')}）。${!measP?'4mm以上ポケットは空欄にしています。':''}${!measM&&!anyM?'動揺は空欄にしています。':''}確認して入れてください。`;
     const cr=(ex.carried||[]).filter(n=>{const x=ex.teeth[n];return x&&!x.missing&&!x.primary;});
+    if(!anyB&&measP)note+=(note?'　':'')+'直近の検査に出血のある歯が無いので、「歯肉からの出血」は空欄にしています。確かめて「無」か「有」を選んでください。';
     if(cr.length)note+=(note?'　':'')+`直近の検査に「前回値のまま（今回は確認していない）」の歯が ${cr.length}歯あります（${cr.slice(0,4).map(regionName).join('・')}${cr.length>4?' ほか':''}）。ポケット・動揺の有無はその値も含めて判定しています。確認してください。`;}
   const calc=ex&&ex.findings&&ex.findings.calculus==='有';const plq=pcr==null?(calc?'多い':''):pcr>PCR_GOAL?'多い':(pcr>0||calc)?'少ない':'無';
-  const d=Object.assign(base,{pocket4:p4,mobility:mob,autoNote:note,swelling:(ex&&ex.findings&&ex.findings.redness)||'',plaque:plq,caries:'',toothOther:'',
+  const d=Object.assign(base,{pocket4:p4,mobility:mob,bleeding:bld,autoNote:note,swelling:(ex&&ex.findings&&ex.findings.redness)||'',plaque:plq,caries:'',toothOther:'',
     oralFuncNone:false,oralFunc:[],pedoFuncNone:false,pedoFunc:[],pedoOther:'',remarks:'',
     goals:[],goalsOther:'',plan:[],planPrev:[],planOther:'',
     disease:[],diseaseOther:'',maina:false,medState:'',medsText:'',smoke:false,habitOther:'',otherTop:'',
-    pastTx:[],pastTxOther:''});
+    pastTx:[],pastTxOther:'',diseaseNone:false,mainaState:'',consent:false}); // 最後の3つは R8（基礎疾患の「無」・マイナ保険証確認の無/有・継続管理の説明と同意）
   if(kind==='s1c'){ // 前回の様式1から引き継ぎ（検査由来の項目は上で最新化済み）
     const pv=store.patientDocs(pid).find(x=>x.kind==='s1i'||x.kind==='s1c');
     if(pv){const pd=pv.data;
       d.carriedFrom=pv.date;
       ['swelling','caries','toothOther','goalsOther'].forEach(k=>{if(pd[k])d[k]=pd[k];});
+      if(!d.bleeding&&pd.bleeding)d.bleeding=pd.bleeding; // 検査の無い月は前回の歯管の値（腫れと同じ）
+      if((pd.plan||[]).concat(pd.planPrev||[]).includes(DENTURE_PLAN))d.planPrev.push(DENTURE_PLAN); // 義歯の管理は続ける
       d.remarks=remarksParts(pd).free.split(XRAY_TEXT).join('').trim(); // レントゲン・今日の定型文はその回だけのもの
       // プラーク・歯石の付着状況：検査の PCR から入っていればそれを使い、無ければ前回の様式1の値を引き継ぐ。
       // v0.19.2〜v0.24.0 はこの行が上の注釈の後ろに続けて書かれていて動いていなかった → v0.25.0 で動かした（院長 2026-12-15。PCR を測っていない月は前回の値が最初から入る）
@@ -5123,6 +5223,8 @@ function newDocData(kind,pid){
       d.oralFuncNone=!!pd.oralFuncNone;d.pedoFuncNone=!!pd.pedoFuncNone;}
     if(ex&&ex.findings&&ex.findings.redness)d.swelling=ex.findings.redness; // 腫れは最新の検査（P混検の所見）を優先
   }
+  // 歯が1本も無い方（義歯だけで管理）：「継続的な義歯の管理」を入れておく（R8 の用紙の欄）
+  if(ORDER.every(n=>d.teeth[n]===1)){const f=kind==='s1i'?'plan':'planPrev';if(!d[f].includes(DENTURE_PLAN))d[f].push(DENTURE_PLAN);}
   return d;
 }
 // ── 図の印（v0.19.0・院長「図にタッチでプラーク付着部位とかを記録。印刷後の手書きをなくす」）──
@@ -5761,7 +5863,7 @@ async function saveVisitDoc(pdfOnly){
   if(!ymdOk(d.date)){showErr('文書の日付を入れてください。');return;}
   if(plan.pending&&d.date!==plan.pending.date){alert('歯管と指導日が違います。同じ日に直すか、患者ページから別々に保存してください。');return;}
   if(plan.active&&v.day!==d.date&&plan.next&&!confirm('今日と異なる日付です。この記録だけを保存して、患者ページに戻りますか？'))return;
-  const gaps=cur.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医院名',String(d.remarks||'').length>remarksLimit()&&'特記事項の長さ'].filter(Boolean);
+  const gaps=cur.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医院名',String(d.remarks||'').length>remarksLimit()&&'特記事項の長さ'].filter(Boolean).concat(s1Thin(cur));
   if(gaps.length&&!confirm('未入力・要確認　'+gaps.join('・')+'。\n'+(plan.prints?'このまま印刷しますか？':'このまま進みますか？')))return;
   if(!await docSaveCore()||cur!==dc||route.name!=='doc')return;
   const saved=store.patientDocs(cur.pid).find(x=>x.id===cur.docId);
@@ -5844,9 +5946,9 @@ if(typeof window!=='undefined'&&window.addEventListener){
 // チェックは紙の data-a を押す（APP.pvAct）。入力欄が開くのは PV_ZONES（図・特記事項・時間ほか）と、字を書く欄 PV_TXT（1行の入力）だけ。
 const PV_ZONES={fig:'お口の図',remarks:'その他・特記事項',time:'指導時間（15分以上）',kino:'口腔機能の指導',opts:'今日した指導・紙を渡すか',notes:'お知らせ・その他'};
 const PV_TXT={diseaseOther:'基礎疾患・その他',medsText:'薬剤の種類・薬剤名',habitOther:'生活習慣・その他',otherTop:'全身の状態・その他',toothOther:'歯や歯肉の状態・その他',pedoOther:'小児口腔機能・その他',
-  pastTxOther:'これまでの治療・その他',goalsOther:'改善目標・その他',planOther:'治療の予定・その他',statePart:'磨き残しの部位',otherText:'歯と歯肉の状態・その他',lip:'口唇閉鎖力の訓練・内容',tongue:'舌圧改善の訓練・内容',adviceText:'そのほかのコメント'};
-const PV_SEG={medState:['無','有'],pocket4:['有','無'],mobility:['有','無'],swelling:['有','無'],plaque:['多い','少ない','無'],caries:['有','無']};
-const PV_BOOL=['maina','smoke','oralFuncNone','pedoFuncNone'];
+  pastTxOther:'これまでの治療・その他',fnChildOther:'お子さんのお口の機能・その他',goalsOther:'改善目標・その他',planOther:'治療の予定・その他',statePart:'磨き残しの部位',otherText:'歯と歯肉の状態・その他',lip:'口唇閉鎖力の訓練・内容',tongue:'舌圧改善の訓練・内容',adviceText:'そのほかのコメント'};
+const PV_SEG={medState:['無','有'],mainaState:['無','有'],bleeding:['有','無'],pocket4:['有','無'],mobility:['有','無'],swelling:['有','無'],plaque:['多い','少ない','無'],caries:['有','無']};
+const PV_BOOL=['maina','smoke','oralFuncNone','pedoFuncNone','diseaseNone','fnNone','consent'];
 const PV_NEED={statePart:['state','磨き残しがあります'],lip:['guidance','口唇閉鎖力の訓練'],tongue:['guidance','舌圧改善の訓練']}; // 中身を書いたら、そのチェックも入れる
 function docView(){try{return localStorage.getItem('perio_docview')==='paper'?'paper':'list';}catch(_){return 'list';}}
 const PV_MINZ=.72; // これより小さくしないと1画面に収まらないときは、縦に送る
@@ -5859,7 +5961,7 @@ function paperCss(){if(pvCssDone)return;pvCssDone=true;
 // 空欄のあるまとまり（紙の上で色を付ける）。P混検は深さと動揺を測らないので、その2つは見ない
 function paperWarn(d,kind){const w={},c=store.clinic||{};if(!d.doctor||!c.name||!c.addr)w.doctor=1;
   if(kind==='s3'){if(!d.hygienist)w.doctor=1;if(d.eisei!==false&&(!d.timeFrom||!d.timeTo))w.time=1;return w;}
-  const fs=d.examType==='mixed'?['swelling','plaque','caries']:['pocket4','mobility','swelling','plaque','caries'];
+  const fs=(d.examType==='mixed'?['swelling','plaque','caries']:['pocket4','mobility','swelling','plaque','caries']).concat(isR8(d)?['bleeding']:[]);
   if(fs.some(f=>!d[f]))w.state=1;
   if(!d.examRef&&!d.carriedFrom&&!d.teethFrom&&!d.primDefault&&!(dc?.data===d&&dc.dentConfirmed))w.fig=1;return w;}
 // 紙のチェックは入力欄や図を作り直さず、連動する選択肢も同時に更新する。
@@ -5900,7 +6002,8 @@ function refreshChecks(){
   const state=box.querySelector('.s1fig>.dcell:nth-child(2)');
   if(state)state.classList.toggle('zwarn',!!paperWarn(d,dc.kind).state);
 }
-function paperTimeText(d){return '時間（ '+(d.timeFrom||'　:　')+'　〜　'+(d.timeTo||'　:　')+' ）';}
+function paperTimeText(d){if(isR8(d))return '☑歯科衛生実地指導　'+(d.timeFrom||'　:　')+'　〜　'+(d.timeTo||'　:　');
+  return '時間（ '+(d.timeFrom||'　:　')+'　〜　'+(d.timeTo||'　:　')+' ）';}
 function refreshTime(f){
   const d=dc.data,el=document.querySelector('#pv-paper .dtime');
   const input=document.querySelector('.tm input[data-time="'+f+'"]');
@@ -5929,7 +6032,7 @@ function paperDraw(){clearTimeout(pvT);pvT=null;const box=document.getElementByI
   PV_PICK=true;try{box.innerHTML=docSheet(p,dc.kind,dc.data,dc.docId&&store.docs.find(x=>x.id===dc.docId))(false);}finally{PV_PICK=false;}
   const sh=box.querySelector('.dsheet');if(!sh)return;const w=paperWarn(dc.data,dc.kind);
   const mark=(el,z,nm)=>{if(!el)return;el.setAttribute('data-z',z);el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label',nm+'を直す');
-    el.onclick=()=>APP.docZone(z);if(dc.zone===z)el.classList.add('zon');if(w[z])el.classList.add('zwarn');};
+    el.onclick=ev=>{if(ev&&ev.target&&ev.target.closest&&ev.target.closest('[data-a]'))return;APP.docZone(z);};if(dc.zone===z)el.classList.add('zon');if(w[z])el.classList.add('zwarn');};
   mark(sh.querySelector('.dwho'),'date','日付');
   if(dc.kind!=='s3'){const cells=sh.querySelectorAll('.s1fig>.dcell');mark(cells[0],'fig',PV_ZONES.fig);if(cells[1]&&w.state)cells[1].classList.add('zwarn');
     mark(sh.querySelector('.dremarks'),'remarks',PV_ZONES.remarks);mark(sh.querySelector('.dfoot'),'doctor','担当歯科医');}
@@ -6104,7 +6207,8 @@ function renderDoc(pid){
   if(dc.docId&&RS.st&&!Object.prototype.hasOwnProperty.call(RS.edit,rsKey('docs',dc.docId)))rsEditMark('docs',dc.docId);
   const d=dc.data,kind=dc.kind,a=computeAge(p.birth);
   const seg=(f,opts)=>`<div class="seg">${opts.map(o=>`<button class="${d[f]===o?'on':''}" onclick="APP.docSeg('${f}','${o}')">${o}</button>`).join('')}</div>`;
-  const chips=(f)=>{const opts=docOpts(f);return `<div class="chips">${opts.map((o,i)=>{const on=(d[f]||[]).indexOf(o)>=0;return `<button class="tog${on?' sel':''}" ${f==='state'?'data-fig-state="'+esc(o)+'" ':''}onclick="APP.docCk('${f}',${i})">${esc(o)}</button>`;}).join('')}</div>`;};
+  const chips=(f)=>{const opts=docOpts(f);return `<div class="chips">${opts.map((o,i)=>{const on=(d[f]||[]).indexOf(o)>=0;return `<button class="tog${on?' sel':''}" ${f==='state'?'data-fig-state="'+esc(o)+'" ':''}onclick="APP.docCk('${f}',${i})">${esc(optLabel(f,o,d))}</button>`;}).join('')}</div>`;};
+  const r8=isR8(d);
   const bool=(f,l)=>{const on=!!d[f];return `<button class="tog${on?' sel':''}" onclick="APP.docBool('${f}')">${l}</button>`;};
   const ti=(f,ph,w)=>`<input class="ic" type="text" inputmode="text" lang="ja" style="${w?'max-width:'+w:''}" value="${esc(d[f]||'')}" placeholder="${esc(ph||'')}" data-doc-text="${f}"/>`;
   const sec=(t,inner)=>`<div class="card"><div class="ct">${t}</div>${inner}</div>`;
@@ -6159,17 +6263,18 @@ function renderDoc(pid){
   if(kind!=='s3'){
     let base=head;
     if(kind==='s1i')base+=sec('全身の状態・生活習慣（初回のみ）',
-      `<label class="fl">基礎疾患</label>${chips('disease')}
+      `<label class="fl">基礎疾患</label>${r8?`<div class="chips">${bool('diseaseNone','無')}</div>`:''}${chips('disease')}
        ${ti('diseaseOther','基礎疾患・その他（例：腎疾患）')}
-       ${fl('服薬')}<div class="chips" style="align-items:center">${bool('maina','マイナ保険証確認')}<div style="width:150px">${seg('medState',['無','有'])}</div></div>
+       ${fl('服薬')}<div class="chips" style="align-items:center">${r8?'':bool('maina','マイナ保険証確認')}<div style="width:150px">${seg('medState',['無','有'])}</div>${r8?`<span>マイナ保険証確認</span><div style="width:150px">${seg('mainaState',['無','有'])}</div>`:''}</div>
        ${d.medState==='有'?fl('薬剤の種類・薬剤名')+ti('medsText','例）降圧剤（アムロジピン）'):''}
        ${fl('生活習慣')}<div class="chips">${bool('smoke','喫煙')}<div style="flex:1;min-width:200px">${ti('habitOther','生活習慣・その他（例：間食が多い）')}</div></div>
-       ${fl('その他')}${ti('otherTop','')}`);
-    if(kind==='s1c')base+=sec('これまでの治療',`${chips('pastTx')}${fl('その他')}${ti('pastTxOther','')}`);
+       ${fl('その他')}${ti('otherTop','')}
+       ${r8?`${fl('継続管理の説明（初回）')}<div class="chips">${bool('consent','継続管理の必要性を説明し、同意を得た')}</div><p class="hint">紙には出ません（控に「済」と出ます）。</p>`:''}`);
+    if(kind==='s1c')base+=sec(r8?'これまでに治療した内容':'これまでの治療',`${chips('pastTx')}${fl('その他')}${ti('pastTxOther','')}`);
     panes.push(['base','基本',base]);
     const st=(l,f,opts)=>`<div class="strow"><span>${l}</span>${seg(f,opts)}</div>`;
     panes.push(['state','状態',srcNote+autoNote+sec('歯や歯肉の状態',
-      st('4mm以上の歯周ポケット','pocket4',['有','無'])+st('歯の動揺','mobility',['有','無'])+st('歯肉の腫れ','swelling',['有','無'])+st('プラーク・歯石の付着','plaque',['多い','少ない','無'])+st('むし歯','caries',['有','無'])+
+      st('4mm以上の歯周ポケット','pocket4',['有','無'])+(r8?st('歯肉からの出血','bleeding',['有','無']):'')+st('歯の動揺','mobility',['有','無'])+st('歯肉の腫れ','swelling',['有','無'])+st('プラーク・歯石の付着','plaque',['多い','少ない','無'])+st('むし歯','caries',['有','無'])+
       `<div class="strow"><span>その他</span>${ti('toothOther','')}</div>`)]);
     panes.push(['func','機能・特記',sec('口腔機能の問題',
       `<div class="chips">${bool('oralFuncNone','無（問題なし）')}</div>${chips('oralFunc')}
@@ -6178,7 +6283,7 @@ function renderDoc(pid){
       +(C.remarks=sec('その他・特記事項',
       remarksEditorHTML(d,kind,a)))]);
     panes.push(['plan','目標・予定',sec('改善目標',`${chips('goals')}${fl('その他')}${ti('goalsOther','')}`)
-      +sec('治療の予定',`${chips('plan')}
+      +sec(r8?'今後の治療予定':'治療の予定',`${chips('plan')}
        ${kind==='s1c'?fl('歯科疾患の重症化予防のため、以下の治療や管理をします')+chips('planPrev'):''}
        ${fl('その他')}${ti('planOther','')}`)]);
   }else{
@@ -6195,8 +6300,9 @@ function renderDoc(pid){
         <button class="${give?'':'on'}" aria-pressed="${!give}" ${s3st.need||d.printedAt?'disabled style="opacity:.45"':''} onclick="APP.docGive(false)">記録だけ</button></div>
       ${!d.printedAt&&!firstS1(pid,d.date)?`<button type="button" id="guide-first" class="tog${d.firstVisit?' sel':''}" style="min-height:44px;margin-top:8px" aria-pressed="${!!d.firstVisit}" onclick="APP.guideFirst()">${d.firstVisit?'☑':'□'} 初診・再初診（印刷）</button>`:''}
       <p id="doc-paper-note" class="hint" style="white-space:pre-line;color:${s3st&&s3st.need&&!give?'var(--bad)':'var(--soft)'}">${esc(s3st.text)}</p></div>`;
-    if(eisei){
-      base+=C.time=sec(PV_ZONES.time,timeRow(d));
+    const guideOn=eisei||(r8&&kino); // R8 は口腔機能実地指導だけの日も同じ様式3の「指導内容等」に書く
+    if(eisei)base+=C.time=sec(PV_ZONES.time,timeRow(d));
+    if(guideOn){
       if(d.oralNote&&!dc.docId)base+=`<div class="banner blue">🔗 ${esc(d.oralNote)}</div>`;
       base+=sec('指導内容',`${chips('guidance')}
         ${(d.guidance||[]).indexOf('口唇閉鎖力の訓練')>=0?fl('口唇閉鎖力の訓練・内容')+ti('lip','例）ボタンプル 1日10回'):''}
@@ -6216,6 +6322,8 @@ function renderDoc(pid){
        <div id="state-part" ${(d.state||[]).includes(MARK_STATE[1])?'':'hidden'}>${fl('磨き残しの部位')+ti('statePart','例）下の前歯の裏側、右上の奥歯')}</div>
        ${fl('その他')}${chips('other')}
        ${ti('otherText','その他（自由記入）')}`)]);
+    if(r8)panes.push(['fn','機能チェック',sec('お口の機能のチェック',`<div class="chips">${bool('fnNone','問題なし')}</div>${chips('fnAdult')}`)
+      +sec('お子さんのお口の機能の問題、お口の機能のチェック',`${chips('fnChild')}${ti('fnChildOther','その他（自由記入）')}`)]);
     // コメントは別のタブ（「指導」のタブを長くしない）。選んだ数をタブに出す
     if(eisei){const pa=prevAdvice(),n=adviceList(d).length+(d.adviceText?1:0);
       panes.push(['adv','コメント'+(n?` <b class="mono">${n}</b>`:''),sec('コメント（紙の「指導内容」の欄に出ます）',`${adviceChoicesHTML(d,false)}
@@ -6248,7 +6356,7 @@ function renderDoc(pid){
   // ── v0.28 見本：紙の画面。印刷と同じ1枚を画面に収め、チェックは紙を直接押す。図・特記事項・時間は押すと入力欄が開き、字を書く欄は1行の入力が開く ──
   const swBtn=`<button class="pvbtn pv-sw" id="pv-sw" onclick="APP.docView('paper')" title="印刷と同じ1枚を見ながら直す（見本）">📄 紙の画面</button>`;
   if(docView()==='paper'){
-    const notes=(saved?fixedBarHTML(saved,'docs'):'')+head+(kind==='s3'&&eisei&&d.oralNote&&!dc.docId?`<div class="banner blue">🔗 ${esc(d.oralNote)}</div>`:'')+autoNote;
+    const notes=(saved?fixedBarHTML(saved,'docs'):'')+head+(kind==='s3'&&(eisei||isR8(d)&&kino)&&d.oralNote&&!dc.docId?`<div class="banner blue">🔗 ${esc(d.oralNote)}</div>`:'')+autoNote;
     const nNote=notes.trim()?Math.max(1,(notes.match(/class="banner/g)||[]).length):0;
     const z=dc.zone,tf=z&&z.slice(0,2)==='t:'?z.slice(2):'';
     let zone='',zt='';
@@ -6357,20 +6465,23 @@ function docWareki(iso){const[y,m,dd]=(iso||ymdToday()).split('-').map(Number);c
 const dgridCk=(cols,items)=>`<div class="dcols-ck" style="grid-template-columns:repeat(${cols},1fr)">${items.join('')}</div>`;
 const dsecH=t=>`<div class="dsec-h">${t}</div>`;
 function buildDocS1(p,doc,copy){
-  const d=doc.data,kind=doc.kind,c=store.clinic;
-  const hdrL=kind==='s1i'?'歯科疾患管理・口腔機能管理・小児口腔機能管理':'歯科疾患管理・歯周病安定期治療・歯周病重症化予防治療・口腔機能管理・小児口腔機能管理';
-  const fid=kind==='s1i'?'（文書様式1 初回用）R6':'（文書様式1 継続用）R6';
+  const d=doc.data,kind=doc.kind,c=store.clinic,r8=isR8(d),L=(f,o)=>optLabel(f,o,d);
+  const hdrL=kind==='s1i'?'歯科疾患管理・口腔機能管理・小児口腔機能管理':r8?'歯科疾患管理・歯周病継続支援治療・口腔機能管理・小児口腔機能管理':'歯科疾患管理・歯周病安定期治療・歯周病重症化予防治療・口腔機能管理・小児口腔機能管理';
+  const ver=r8?'R8':'R6',fid=kind==='s1i'?'（文書様式1 初回用）'+ver:'（文書様式1 継続用）'+ver;
+  // R8：服薬は「□無 □有（薬剤名等：　）（マイナ保険証確認）□無 □有」。前の版で「マイナ保険証確認」に☑した記録は「有」として出す
+  const mainaOn=v=>d.mainaState?d.mainaState===v:(v==='有'&&!!d.maina);
+  const meds=r8?`${dck(d.medState==='無','無','seg|medState|無')}${dck(d.medState==='有','有（薬剤名等：'+(d.medsText||'　　　　　　')+'）','med')}<span style="margin-right:1.4mm">（マイナ保険証確認）</span>${dck(mainaOn('無'),'無','seg|mainaState|無')}${dck(mainaOn('有'),'有','seg|mainaState|有')}`
+    :`${dck(!!d.maina,'マイナ保険証確認','bool|maina')}${dck(d.medState==='無','無','seg|medState|無')}${dck(d.medState==='有','有（薬剤の種類・薬剤名 '+(d.medsText||'　　　　　　')+'）','med')}`;
   let top='';
   if(kind==='s1i')top=`<div class="dbox dtop">
-    <div><span class="dlab">【基礎疾患】</span>${D_DISEASE.map((o,i)=>dck((d.disease||[]).indexOf(o)>=0,o,'ck|disease|'+i)).join('')}${dck(!!d.diseaseOther,'その他（'+(d.diseaseOther||'　　　　　')+'）','txt|diseaseOther')}</div>
-    <div><span class="dlab">【服　　薬】</span>${dck(!!d.maina,'マイナ保険証確認','bool|maina')}${dck(d.medState==='無','無','seg|medState|無')}${dck(d.medState==='有','有（薬剤の種類・薬剤名 '+(d.medsText||'　　　　　　')+'）','med')}</div>
+    <div><span class="dlab">【基礎疾患】</span>${r8?dck(!!d.diseaseNone,'無','bool|diseaseNone'):''}${D_DISEASE.map((o,i)=>dck((d.disease||[]).indexOf(o)>=0,o,'ck|disease|'+i)).join('')}${dck(!!d.diseaseOther,'その他（'+(d.diseaseOther||'　　　　　')+'）','txt|diseaseOther')}</div>
+    <div><span class="dlab">【服　　薬】</span>${meds}</div>
     <div><span class="dlab">【生活習慣】</span>${dck(!!d.smoke,'喫煙','bool|smoke')}${dck(!!d.habitOther,'その他（'+(d.habitOther||'　　　　　　　　')+'）','txt|habitOther')}</div>
     <div data-a="txt|otherTop"><span class="dlab">【そ の 他】</span>（ ${esc(d.otherTop||'　　　　　　　　　　　　　　　')} ）</div>
   </div>`;
-  const planExtra=kind==='s1i'?dck((d.plan||[]).indexOf('継続的な口腔機能の管理')>=0,'継続的な口腔機能の管理','ck|plan|'+D_PLAN.length):'';
-  const planMain=D_PLAN.map((o,i)=>dck((d.plan||[]).indexOf(o)>=0,o,'ck|plan|'+i)).join('');
+  const planMain=optsFor('plan',kind,d).map((o,i)=>dck((d.plan||[]).indexOf(o)>=0,o,'ck|plan|'+i)).join(''),planExtra='';
   const prev=kind==='s1c'?`<div style="margin-top:1mm">${dck((d.planPrev||[]).length>0,'歯科疾患の重症化予防のため、以下の治療や管理をします')}
-    <div style="margin-left:6mm">${D_PLAN_PREV.map((o,i)=>dck((d.planPrev||[]).indexOf(o)>=0,o,'ck|planPrev|'+i)).join('')}</div></div>`:'';
+    <div style="margin-left:6mm">${optsFor('planPrev',kind,d).map((o,i)=>dck((d.planPrev||[]).indexOf(o)>=0,o,'ck|planPrev|'+i)).join('')}</div></div>`:'';
   const notes=kind==='s1i'
     ?`<div class="dnote">この治療の予定は治療開始時の方針であり、実際の治療内容や進み方により、変更することがあります。</div>`
     :`<div class="dnote">※むし歯や歯周病を定期的に管理することで、できるだけ自分の歯を保ちましょう。<br>※何でも噛んで食べられると栄養バランスの良い食生活につながります。<br>※口腔の健康管理が全身の健康管理につながります。<br>この治療の予定は、実際の治療内容や進み方により、変更することがあります。</div>`;
@@ -6384,7 +6495,7 @@ function buildDocS1(p,doc,copy){
       <div class="dcell"><div class="dlab">【口腔内の状況】</div>${docArchSVG(d.teeth,null,d.marks,d.showPcr?markPcr(d.marks,d.teeth):null)}</div>
       <div class="dcell">
         <div class="dlab">【歯や歯肉の状態】</div>
-        ${st('4mm以上の歯周ポケット','pocket4',['有','無'])}${st('歯の動揺','mobility',['有','無'])}${st('歯肉の腫れ','swelling',['有','無'])}
+        ${st('4mm以上の歯周ポケット','pocket4',['有','無'])}${r8?st('歯肉からの出血','bleeding',['有','無']):''}${st('歯の動揺','mobility',['有','無'])}${st('歯肉の腫れ','swelling',['有','無'])}
         <div class="dst col"><span>● プラーク・歯石の付着状況</span><span>${['多い','少ない','無'].map(o=>dck(d.plaque===o,o,'seg|plaque|'+o)).join('')}</span></div>
         <div class="dst"><span class="dlab">【むし歯】</span><span>${dck(d.caries==='有','有','seg|caries|有')}${dck(d.caries==='無','無','seg|caries|無')}</span></div>
         <div class="dst col" data-a="txt|toothOther"><span class="dlab">【その他】</span><span>（ ${esc(d.toothOther||'　　　　　　　　　')} ）</span></div>
@@ -6396,15 +6507,17 @@ function buildDocS1(p,doc,copy){
     </div>
     <div class="dbox dremarks"><div class="dlab">【その他・特記事項】</div><div>${esc(d.remarks||'')}</div></div>
     <table class="dgrid">
-      ${kind==='s1c'?`<tr><th class="nw" style="width:31mm">これまでの治療</th><td>${D_PASTTX.map((o,i)=>dck((d.pastTx||[]).indexOf(o)>=0,o,'ck|pastTx|'+i)).join('')}${dck(!!d.pastTxOther,'その他（'+(d.pastTxOther||'　　　　　')+'）','txt|pastTxOther')}</td></tr>`:''}
-      <tr><th class="nw" style="width:31mm">改善目標</th><td>${D_GOALS.map((o,i)=>dck((d.goals||[]).indexOf(o)>=0,o,'ck|goals|'+i)).join('')}${dck(!!d.goalsOther,'その他（'+(d.goalsOther||'　　　　　')+'）','txt|goalsOther')}</td></tr>
-      <tr><th class="nw" style="width:31mm">治療の予定</th><td>${planMain}${planExtra}${prev}${dck(!!d.planOther,'その他（'+(d.planOther||'　　　　　')+'）','txt|planOther')}</td></tr>
+      ${kind==='s1c'?`<tr><th class="nw" style="width:31mm">${r8?'これまでに<br>治療した内容':'これまでの治療'}</th><td>${D_PASTTX.map((o,i)=>dck((d.pastTx||[]).indexOf(o)>=0,o,'ck|pastTx|'+i)).join('')}${dck(!!d.pastTxOther,'その他（'+(d.pastTxOther||'　　　　　')+'）','txt|pastTxOther')}</td></tr>`:''}
+      <tr><th class="nw" style="width:31mm">改善目標</th><td>${D_GOALS.map((o,i)=>dck((d.goals||[]).indexOf(o)>=0,L('goals',o),'ck|goals|'+i)).join('')}${dck(!!d.goalsOther,'その他（'+(d.goalsOther||'　　　　　')+'）','txt|goalsOther')}</td></tr>
+      <tr><th class="nw" style="width:31mm">${r8?'今後の治療予定':'治療の予定'}</th><td>${planMain}${planExtra}${prev}${dck(!!d.planOther,'その他（'+(d.planOther||'　　　　　')+'）','txt|planOther')}</td></tr>
     </table>
     ${notes}
     <div class="dfoot">
       <div><div class="dsmall">医療機関名（担当歯科医師）</div>
         <div class="dclinic">${esc(c.name||'')}　${esc(d.doctor||'')}</div>
-        <div class="dsmall">${esc(c.addr||'')}${c.tel?'　<span class="tel">TEL '+esc(c.tel)+'</span>':''}${d.revNote?'　'+esc(d.revNote):''}</div></div>
+        <div class="dsmall">${esc(c.addr||'')}${c.tel?'　<span class="tel">TEL '+esc(c.tel)+'</span>':''}${d.revNote?'　'+esc(d.revNote):''}</div>
+        ${copy&&r8&&kind==='s1i'?`<div class="dsmall">継続管理の必要性の説明と同意：${d.consent?'済':'未'}</div>`:''}
+        ${PV_PICK&&r8&&kind==='s1i'?`<div class="dsmall pv-only">${dck(!!d.consent,'継続管理の必要性を説明し、同意を得た（紙には出ません）','bool|consent')}</div>`:''}</div>
       ${copy?'<div class="dcopy" style="font-size:13pt">控</div>':'<div class="dsmall">お渡し用</div>'}
     </div>`;
 }
@@ -6435,13 +6548,54 @@ function buildDocS3(p,doc,copy){
 function s3FootHTML(d,c,copy){return `<table class="dgrid dfoot-t">
       <tr><th style="width:38mm">保険医療機関名</th><td>${esc(c.name||'')}</td></tr>
       <tr><th>所在地・電話番号</th><td>${esc(c.addr||'')}${c.tel?'　<span class="tel">TEL '+esc(c.tel)+'</span>':''}</td></tr>
-      <tr><th>担当歯科医</th><td>${esc(d.doctor||'')}　<span style="color:#333">歯科衛生士</span>　${esc(d.hygienist||'')}${d.revNote?'　<span style="font-size:8.5pt">'+esc(d.revNote)+'</span>':''}${copy?'<span style="float:right" class="dcopy">控</span>':'<span style="float:right;font-size:9pt;color:#333">お渡し用</span>'}</td></tr>
+      <tr><th>${isR8(d)?'担当歯科医師':'担当歯科医'}</th><td>${esc(d.doctor||'')}　<span style="color:#333">歯科衛生士</span>　${esc(d.hygienist||'')}${d.revNote?'　<span style="font-size:8.5pt">'+esc(d.revNote)+'</span>':''}${copy?'<span style="float:right" class="dcopy">控</span>':'<span style="float:right;font-size:9pt;color:#333">お渡し用</span>'}</td></tr>
     </table>`;}
 // 口腔機能の指導内容（様式3に併記する欄／口腔機能だけの日の紙の中身）
 function kfBoxHTML(d,style){const items=d.kinoItems||[];
   return `${dsecH('口腔機能の指導内容')}<div class="dbox dsec dkf" style="${style}">
     ${dgridCk(2,items.map(o=>`<div class="dck on">☑${esc(o)}</div>`))}
     ${d.kinoOther?`<div class="dck on">☑その他（ ${esc(d.kinoOther)} ）</div>`:''}</div>`;}
+// R8 の様式3「お口の健康管理」（歯科衛生実地指導1・口腔機能実地指導）。口腔機能実地指導だけの日も同じ紙に書く
+// （その日は「歯と歯肉の状態」・図・衛生実地指導の時間を出さない）。訪問はしないので、時間の欄に訪問の行は出さない（見出しの文字は用紙のまま）
+function buildDocS3R8(p,doc,copy){
+  const d=doc.data,c=store.clinic,eisei=d.eisei!==false,L=(f,o)=>optLabel(f,o,d);
+  const ck=(on,l,a)=>`<div class="dck${on?' on':''}"${a?` data-a="${a}"`:''}>${on?'☑':'□'}${l}</div>`; // l は esc 済みの文字・a は決まった文字だけ
+  const guide=D_S3_GUIDE.map((o,i)=>{const on=(d.guidance||[]).indexOf(o)>=0&&(eisei||o!==EISEI_GUIDE);let extra='';
+    if(o==='口唇閉鎖力の訓練')extra='（内容：'+dtx('lip',d.lip?esc(d.lip):'　　　　')+'）';
+    if(o==='舌圧改善の訓練')extra='（内容：'+dtx('tongue',d.tongue?esc(d.tongue):'　　　　')+'）';
+    return ck(on,esc(L('guidance',o))+extra,'ck|guidance|'+i);});
+  const st=d.state||[],items=d.kinoItems||[];
+  const stateHTML=eisei?`${dsecH('歯と歯肉の状態')}
+    <div class="dbox dsec">
+      ${dgridCk(2,D_S3_STATE.map((o,i)=>ck(st.indexOf(o)>=0,o==='磨き残しがあります'?'磨き残しあり（'+dtx('statePart',d.statePart?esc(d.statePart):'　　　　　')+'部）':esc(L('state',o)),'ck|state|'+i)))}
+      <div class="dother"><span class="dlab">その他　</span>${D_S3_OTHER.map((o,i)=>dck((d.other||[]).indexOf(o)>=0,o,'ck|other|'+i)).join('')}${dck(!!d.otherText,'その他（ '+(d.otherText||'　　　　　　　')+' ）','txt|otherText')}</div>
+    </div>`:'';
+  // 紙があふれる日だけ、年齢に合わない方の欄（何も入っていないとき）を省く＝fitDocSheets が data-spare を見る
+  const age=computeAge(p.birth,d.date),kid=age!=null&&age<18,adult=age!=null&&age>=18;
+  const spareA=kid&&!d.fnNone&&!(d.fnAdult||[]).length,spareC=adult&&!(d.fnChild||[]).length&&!d.fnChildOther;
+  const fnHTML=`${dsecH('お口の機能のチェック')}
+    <div class="dbox dsec dfn">
+      <div class="dfn-a"${spareA?' data-spare="1"':''}>${dgridCk(2,[ck(!!d.fnNone,'問題なし','bool|fnNone')].concat(D_FN_ADULT.map((o,i)=>ck((d.fnAdult||[]).indexOf(o)>=0,esc(o),'ck|fnAdult|'+i))))}</div>
+      <div class="dother dfn-c"${spareC?' data-spare="1"':''}><div class="dlab">お子さんのお口の機能の問題、お口の機能のチェック</div>
+      ${dgridCk(2,D_FN_CHILD.map((o,i)=>ck((d.fnChild||[]).indexOf(o)>=0,esc(o),'ck|fnChild|'+i)).concat([ck(!!d.fnChildOther,'その他（ '+(d.fnChildOther?esc(d.fnChildOther):'　　　　　')+' ）','txt|fnChildOther')]))}</div>
+    </div>`;
+  const kinoHTML=d.kino?`<div class="dother dkf"><div class="dlab">口腔機能の指導（${esc(olName(d.kinoKind))}）</div>
+      ${dgridCk(2,items.map(o=>`<div class="dck on">☑${esc(o)}</div>`))}${d.kinoOther?`<div class="dck on">☑その他（ ${esc(d.kinoOther)} ）</div>`:''}</div>`:'';
+  const adviceHTML=!eisei?'':PV_PICK?pvAdviceHTML(d):hasAdvice(d)?`<div class="dadv"><div class="dadv-h">コメント</div>${printedAdvice(d).map(x=>`<div${x.endsWith(S3_SUFFIX+'。')?' class="dadv-t"':''}>・${esc(x)}</div>`).join('')}${d.adviceText?`<div class="dadv-t">・${esc(d.adviceText)}</div>`:''}</div>`:'';
+  return `
+    <div class="dhead"><div>歯科衛生実地指導1・口腔機能実地指導・訪問歯科衛生指導</div><div>（文書様式3）R8</div></div>
+    <div class="dttl" style="letter-spacing:.5em">お口の健康管理${copy?'　<span class="dcopy" style="letter-spacing:0">控</span>':''}</div>
+    <div class="dwho"><span class="dname">${esc(p.name)}　<small>様</small></span><span></span><span>${docWareki(d.date)}</span></div>
+    ${stateHTML}
+    ${fnHTML}
+    ${eisei?`<div class="dfig-print r8${d.kino?' small':''}">${docArchSVG(d.teeth,null,d.marks,d.showPcr?markPcr(d.marks,d.teeth):null)}</div>`:''}
+    ${dsecH('指導内容等')}
+    <div class="dbox dsec">${dgridCk(2,guide)}
+      ${adviceHTML}
+      ${kinoHTML}
+      ${eisei?`<div class="dtime">${esc(paperTimeText(d))}</div>`:''}</div>
+    ${s3FootHTML(d,c,copy)}`;
+}
 // 口腔機能実地指導だけの日の紙（記載事項＝指導内容・医療機関名・主治の歯科医師・歯科衛生士）
 function buildDocKino(p,doc,copy){const d=doc.data,c=store.clinic;
   return `
@@ -6454,7 +6608,7 @@ function buildDocKino(p,doc,copy){const d=doc.data,c=store.clinic;
 // 1件の記録の紙を作る関数を返す（copy＝控）。直した記録は「修正版（第n版）」
 function docSheet(p,kind,data,saved){const n=editCount(saved);
   const doc={kind,data:n?Object.assign({},data,{revNote:`修正版（第${n+1}版）`}):data};
-  const build=kind!=='s3'?buildDocS1:data.eisei===false?buildDocKino:buildDocS3;
+  const build=kind!=='s3'?buildDocS1:isR8(data)?buildDocS3R8:data.eisei===false?buildDocKino:buildDocS3;
   return copy=>`<div class="dsheet">${build(p,doc,copy)}</div>`;}
 function printDoc(copyOnly,pdf,pdfOnly=!!mpSkip){
   const ctx=dc,p=store.getPatient(dc.pid);
@@ -9277,6 +9431,7 @@ window.APP={
       data.kino=tg.on&&(from==='kino'||!done(hasKino));
       data.eisei=from==='eisei'||!data.kino||(tg.on&&!done(hasEisei));
       data.kinoKind=tg.kind;data.kinoItems=[];data.kinoOther='';data.kinoFrom='';
+      if(isR8(data)&&!data.eisei)data.guidance=(data.guidance||[]).filter(x=>x!==EISEI_GUIDE);
       if(tg.on){const prev=store.patientDocs(pid).find(hasKino);
         if(prev&&(!tg.a||prev.date>=tg.a.date)){data.kinoItems=(prev.data.kinoItems||[]).slice();data.kinoOther=prev.data.kinoOther||'';data.kinoKind=prev.data.kinoKind||tg.kind;data.kinoFrom=`${ymdJP(prev.date)} に指導した練習を入れています。今日の内容に直してください。`;}
         else if(tg.a){data.kinoItems=kfItemsOf(tg.a,store.getPatient(pid).birth);data.kinoFrom=`口腔機能アプリの ${ymdJP(tg.a.date)} の評価から入れています。今日の内容に直してください。`;}}
@@ -9351,13 +9506,19 @@ window.APP={
   docCk:(f,i)=>{if(!dc||dc.readOnly)return;const opt=docOpts(f)[i];
     if(f==='state')for(const step of dc.figHistory||[])step.added=step.added.filter(x=>x!==opt);
     const arr=dc.data[f]||(dc.data[f]=[]);const k=arr.indexOf(opt);
-    if(k>=0)arr.splice(k,1);else{arr.push(opt);if(f==='oralFunc')dc.data.oralFuncNone=false;if(f==='pedoFunc')dc.data.pedoFuncNone=false;}
+    if(k>=0)arr.splice(k,1);else{arr.push(opt);if(f==='oralFunc')dc.data.oralFuncNone=false;if(f==='pedoFunc')dc.data.pedoFuncNone=false;if(f==='disease')dc.data.diseaseNone=false;if(f==='fnAdult')dc.data.fnNone=false;}
     dc.dirty=true;refreshChecks();},
   docBool:f=>{if(!dc||dc.readOnly)return;dc.data[f]=!dc.data[f];
     if(f==='oralFuncNone'&&dc.data[f])dc.data.oralFunc=[];
     if(f==='pedoFuncNone'&&dc.data[f])dc.data.pedoFunc=[];
+    if(f==='diseaseNone'&&dc.data[f])dc.data.disease=[];
+    if(f==='fnNone'&&dc.data[f]){dc.data.fnAdult=[];dc.data.fnChild=[];dc.data.fnChildOther='';}
     dc.dirty=true;refreshChecks();},
-  docKind:k=>{if(!dc||dc.readOnly)return;if(dc.kind===k)return;dc.kind=k;dc.dirty=true;render();},
+  docKind:k=>{if(!dc||dc.readOnly)return;if(dc.kind===k)return;
+    // 「継続的な口腔機能の管理」「継続的な義歯の管理」は、初回用は今後の治療予定・継続用は重症化予防の下にある＝切り替えたら移す（隠れたまま残さない）
+    const d=dc.data,from=k==='s1c'?'plan':'planPrev',to=k==='s1c'?'planPrev':'plan';
+    [ORAL_PLAN,DENTURE_PLAN].forEach(x=>{const a=d[from]||[];if(!a.includes(x))return;d[from]=a.filter(y=>y!==x);if(optsFor(to,k,d).includes(x)&&!(d[to]||(d[to]=[])).includes(x))d[to].push(x);});
+    dc.kind=k;dc.dirty=true;render();},
   docPrimary:n=>{if(!dc||dc.readOnly||!canBePrimary(n))return;figRemember(figBefore());
     const t=dc.data.teeth;t[n]=t[n]===2?0:2;
     dc.dirty=true;figRender();},
@@ -9377,6 +9538,9 @@ window.APP={
     if(d.printedAt&&!confirm('印刷した指導の種類を変えると、保存後に新しい紙が必要です。変更しますか？'))return;
     if(d.printedAt){delete d.printedAt;d.given=true;dc.giveTouched=true;dc.unprinted=true;}
     d.eisei=cur.eisei;d.kino=cur.kino;
+    if(isR8(d)){const g=d.guidance||(d.guidance=[]);
+      if(!d.eisei&&g.includes(EISEI_GUIDE)){d.guidance=g.filter(x=>x!==EISEI_GUIDE);dc.brushOff=true;}
+      else if(d.eisei&&dc.brushOff){if(!g.includes(EISEI_GUIDE))d.guidance=D_S3_GUIDE.filter(x=>x===EISEI_GUIDE||g.includes(x)).concat(g.filter(x=>!D_S3_GUIDE.includes(x)));dc.brushOff=false;}}
     if(d.kino&&!d.kinoKind){const tg=olTarget(store.getPatient(dc.pid));d.kinoKind=tg.kind;d.kinoItems=tg.a?kfItemsOf(tg.a,store.getPatient(dc.pid).birth):[];}
     syncGuide(true);dc.dirty=true;render();},
   histMore:k=>{histOpen.has(k)?histOpen.delete(k):histOpen.add(k);render();},
@@ -9467,7 +9631,7 @@ window.APP={
     if(dc.kind==='s3'){const g=s3Gaps(dc.data,store.clinic);if(g.length&&!confirm('足りないものがあります：'+g.join('・')+'\n\nこのまま終了しますか？'))return;}
     if(!await docSaveCore())return;go({name:'patientDetail',patientId:dc.pid});},
   docPrint:printOnce(async(pdf)=>{if(!dc||dc.readOnly)return;pdf=pdf===true;if(pdf&&!pdfFree())return;const d=dc.data;
-    const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean);
+    const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean).concat(s1Thin(dc));
     if(miss.length&&!confirm('確認してください：'+miss.join('・')+'\n\nこのまま印刷しますか？'))return;
     const cur=dc;
     if(d.given===false){d.given=true;dc.dirty=true;}
@@ -9478,7 +9642,7 @@ window.APP={
     if(!await docSaveCore())return;render();printDoc(true,pdf===true);}),
   // いま開いている記録を保存してから、同じ日の歯管と実地指導をまとめて出す（pdf===true で PDF・それ以外はそのまま印刷）
   docPrintBoth:printOnce(async(pdf)=>{if(!dc||dc.readOnly)return;pdf=pdf===true;if(pdf&&!pdfFree())return;const cur=dc,d=dc.data,pid=dc.pid,date=d.date,copy=dc.copy;
-    const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean);
+    const miss=dc.kind==='s3'?s3Gaps(d,store.clinic):[!d.doctor&&'担当歯科医',!store.clinic.name&&'医療機関名',String(d.remarks||'').length>remarksLimit()&&'特記事項が長い（2枚にこぼれることがあります）'].filter(Boolean).concat(s1Thin(dc));
     if(miss.length&&!confirm('確認してください：'+miss.join('・')+'\n\nこのまま印刷しますか？'))return;
     if(!await docSaveCore())return; // 書きかけを保存するだけ。「印刷した」印は、両方の記録がそろって保存できたときに printBoth が付ける
     if(dc!==cur||!route||route.name!=='doc')return; // 保存を待つ間に別の画面へ移っていたら印刷しない
@@ -9547,7 +9711,7 @@ window.APP={
     APP.helpClose();
     const head=note?`<div style="font-size:11pt;font-weight:700;border:1.5px solid #000;padding:1mm 3mm;margin-bottom:2mm">${esc(note)}</div>`:'';
     if(col==='exams')startPrint(`<div class="psheet p-${v.type||'basic'}">${head}${buildPrint(p,Object.assign({},v,{teeth:normalizeTeeth(v.teeth)}))}</div>`,'歯周検査_'+v.date,EXAM_PAGE_CSS);
-    else{const build=v.kind!=='s3'?buildDocS1:v.data.eisei===false?buildDocKino:buildDocS3;startPrint(`<div class="dsheet">${head}${build(p,{kind:v.kind,data:v.data},true)}</div>`,docLabel(v)+'_'+v.date,DOC_PAGE_CSS);}},
+    else{const build=v.kind!=='s3'?buildDocS1:isR8(v.data)?buildDocS3R8:v.data.eisei===false?buildDocKino:buildDocS3;startPrint(`<div class="dsheet">${head}${build(p,{kind:v.kind,data:v.data},true)}</div>`,docLabel(v)+'_'+v.date,DOC_PAGE_CSS);}},
   // 医院情報は1文字ごとに呼ばれるので、打ち終わりを待ってまとめて保存する
   clinicSet:(k,v)=>{store.clinic[k]=v;clearTimeout(clinicTimer);clinicTimer=setTimeout(async()=>{if(!await db.saveMeta())showErr(SAVE_FAIL_MSG);},700);},
 };
@@ -9872,7 +10036,7 @@ function runSelfTest(){
   eq('v27 Mac mini から印刷：送り番号は24桁の英数字で、毎回違う',[/^[0-9a-f]{24}$/.test(mpRid()),mpRid()!==mpRid()],[true,true]);
   eq('v27 Mac mini から印刷できないときは、今までのボタンの名前',(()=>{const k=MP.ready;MP.ready=false;const r=[mpOn(),mpL('A','B')];MP.ready=k;return r;})(),[false,'B']);
   eq('v27 Mac mini の返事の文は、そのまま画面に入れない（<> を逃がす）',(()=>{const h=mpCoverHTML({mp:{st:'fail',msg:'<img src=x>'},file:null,url:'blob:x',name:'a.pdf',pages:1,label:'B5'});return [h.includes('<img'),h.includes('&lt;img')];})(),[false,true]);
-  eq('v28 紙の画面：空欄のあるまとまりに印（P混検は深さと動揺を見ない・検査や前の記録から入れた歯式は印なし）',(()=>{const f={pocket4:'有',mobility:'無',swelling:'無',plaque:'少ない',caries:'無',examRef:'2026-01-01'};return [!!paperWarn(f).state,!!paperWarn(Object.assign({},f,{mobility:''})).state,!!paperWarn({examType:'mixed',swelling:'無',plaque:'無',caries:'無'}).state,!!paperWarn(f).fig,!!paperWarn({}).fig,!!paperWarn({doctor:'a',hygienist:'b',timeFrom:'10:00'},'s3').time,!!paperWarn({doctor:'a',hygienist:'b',timeFrom:'10:00',timeTo:'10:15'},'s3').time,Object.keys(PV_TXT).length];})(),[false,true,false,false,true,true,false,14]);
+  eq('v28 紙の画面：空欄のあるまとまりに印（P混検は深さと動揺を見ない・検査や前の記録から入れた歯式は印なし）',(()=>{const f={pocket4:'有',mobility:'無',swelling:'無',plaque:'少ない',caries:'無',examRef:'2026-01-01'};return [!!paperWarn(f).state,!!paperWarn(Object.assign({},f,{mobility:''})).state,!!paperWarn({examType:'mixed',swelling:'無',plaque:'無',caries:'無'}).state,!!paperWarn(f).fig,!!paperWarn({}).fig,!!paperWarn({doctor:'a',hygienist:'b',timeFrom:'10:00'},'s3').time,!!paperWarn({doctor:'a',hygienist:'b',timeFrom:'10:00',timeTo:'10:15'},'s3').time,Object.keys(PV_TXT).length];})(),[false,true,false,false,true,true,false,15]); // v0.42 R8 で「お子さんのお口の機能・その他」を足した
   eq('v28 紙の画面：紙のチェックに項目の印が付く（印の無いチェックはそのまま・値は逃がす）',[dck(true,'有','seg|caries|有'),dck(false,'x'),dck(false,'a','ck|x|">')],['<span class="dck on" data-a="seg|caries|有">☑有</span>','<span class="dck">□x</span>','<span class="dck" data-a="ck|x|&quot;&gt;">□a</span>']);
   eq('v27 出たと分かっている紙の印は、あとの取り消しで外さない',(()=>{let n=0;const s={mp:{},undo:()=>{n++;},marked:true,got:true};mpUnmark(s);const a=n;s.got=false;mpUnmark(s);return [a,n,s.marked];})(),[0,1,false]);
   eq('v25 PDFのファイル名は氏名でなくカルテ番号（番号の欄に字が混ざっていても数字・英字だけ）',[pdfFileName('歯周検査',{name:'山田 太郎',chartNo:'10 234'},'2026-12-15'),pdfFileName('歯管と実地指導',{name:'山田 太郎'},'2026-12-15'),pdfFileName('歯周検査',{name:'山田 太郎',chartNo:'山田10-2A'},'2026-12-15')],['歯周検査_No10234_2026-12-15','歯管と実地指導_2026-12-15','歯周検査_No10-2A_2026-12-15']);
@@ -10001,6 +10165,66 @@ function runSelfTest(){
     try{store.docs=[{id:'r1',patientId:'p002',kind:'s1i',date:ymdToday(),data:{...d,teeth:{}}}];
       eq('歯管：継続用は自由記入だけ引き継ぐ',newDocData('s1c','p002').remarks,'自由記入。');
     }finally{store.docs=prev;}
+  }
+  // --- v0.42 令和8年版の様式（R8）。前の記録（form なし）は R6 のまま ---
+  {const pp={id:'r8p',name:'見本 花子',chartNo:'8',birth:'1960-01-01'};
+    const t0={};ORDER.forEach(n=>{t0[n]=0;});
+    const s1=(kind,data,copy)=>buildDocS1(pp,{kind,data:Object.assign({teeth:t0,marks:{},date:'2026-12-21'},data)},!!copy);
+    const s3=(data)=>docSheet(pp,'s3',Object.assign({teeth:t0,marks:{},date:'2026-12-21',eisei:true},data),null)(false);
+    const r8i=s1('s1i',{form:'R8',goals:['歯ブラシ・フロス・歯間ブラシの使用'],plan:[DENTURE_PLAN],bleeding:'有',mainaState:'有',diseaseNone:true});
+    ok('R8 初回用：版の表記・出血・今後の治療予定・義歯の管理・デンタルフロス・マイナ保険証確認の無/有・基礎疾患の無',
+      ['（文書様式1 初回用）R8','歯肉からの出血','今後の治療予定','☑継続的な義歯の管理','☑歯ブラシ・デンタルフロス・歯間ブラシの使用','（マイナ保険証確認）','data-a="seg|mainaState|有"','data-a="bool|diseaseNone"'].every(x=>r8i.includes(x)),r8i.length);
+    const r6i=s1('s1i',{goals:['歯ブラシ・フロス・歯間ブラシの使用']});
+    ok('R6 の記録は前の形のまま（出血・義歯の管理の欄なし・フロスの文字も前のまま）',
+      r6i.includes('（文書様式1 初回用）R6')&&r6i.includes('>治療の予定<')&&!r6i.includes('歯肉からの出血')&&!r6i.includes(DENTURE_PLAN)&&r6i.includes('☑歯ブラシ・フロス・歯間ブラシの使用'));
+    const r8c=s1('s1c',{form:'R8',planPrev:[DENTURE_PLAN,'治療方針変更なし']});
+    ok('R8 継続用：歯周病継続支援治療・これまでに治療した内容・重症化予防の下に義歯の管理',
+      ['歯周病継続支援治療','これまでに<br>治療した内容','data-a="ck|planPrev|3"','☑継続的な義歯の管理','☑治療方針変更なし'].every(x=>r8c.includes(x))&&!r8c.includes('歯周病安定期治療'));
+    eq('R8 継続用の重症化予防の並び（用紙の順）',optsFor('planPrev','s1c',{form:'R8'}),['定期的な歯周病の治療と管理','定期的なむし歯の管理','継続的な口腔機能の管理','継続的な義歯の管理','治療方針変更なし']);
+    eq('R6 の記録の選択肢の番号は変えない',[optsFor('planPrev','s1c',{}).length,optsFor('plan','s1i',{}).length,optsFor('plan','s1i',{form:'R8'}).length],[4,5,6]);
+    ok('R8 控にだけ継続管理の説明と同意（済/未）',s1('s1i',{form:'R8',consent:true},true).includes('説明と同意：済')&&!s1('s1i',{form:'R8',consent:true},false).includes('説明と同意'));
+    const r83=s3({form:'R8',state:['よく磨けています'],guidance:['咀嚼機能訓練'],fnAdult:[D_FN_ADULT[0]],timeFrom:'10:00',timeTo:'10:20'});
+    ok('R8 様式3：お口の健康管理・問題なし・お口の機能のチェック・咀嚼機能の訓練・担当歯科医師・時間',
+      ['お口の健康管理','（文書様式3）R8','☑問題なし','お口の機能のチェック','☑お口の中が乾きやすい','お子さんのお口の機能の問題','☑咀嚼機能の訓練','担当歯科医師','☑歯科衛生実地指導　10:00　〜　10:20'].every(x=>r83.includes(x))&&!r83.includes('口腔衛生管理'));
+    const r83k=s3({form:'R8',eisei:false,kino:true,kinoKind:'adult',kinoItems:['パタカラ体操'],fnNone:true});
+    ok('R8 口腔機能だけの日も様式3（歯と歯肉・図・衛生実地の時間は出さない）',r83k.includes('お口の健康管理')&&r83k.includes('☑パタカラ体操')&&r83k.includes('☑問題なし')&&!r83k.includes('歯と歯肉の状態')&&!r83k.includes('dfig-print')&&!r83k.includes('歯科衛生実地指導　'));
+    const r63=s3({state:['よく磨けています']});
+    ok('R6 の実地指導は前の形のまま',r63.includes('口腔衛生管理')&&r63.includes('（文書様式3）R6')&&r63.includes('☑よく磨けています'));
+    eq('R8 印刷の前の知らせ（特記事項が空・説明と同意）',s1Thin({pid:'r8p',kind:'s1i',data:{form:'R8',remarks:''}}),['その他・特記事項が空（チェックだけの文書になります）','継続管理の説明と同意']);
+    eq('R6 の記録には知らせない',s1Thin({pid:'r8p',kind:'s1i',data:{remarks:''}}),[]);
+    eq('R8 口腔機能だけの日はお口の機能のチェックが要る',[s3Gaps({eisei:false,kino:true,kinoItems:['a'],form:'R8',hygienist:'a',doctor:'b'},{name:'c'}),s3Gaps({eisei:false,kino:true,kinoItems:['a'],form:'R8',fnNone:true,hygienist:'a',doctor:'b'},{name:'c'})],[['お口の機能のチェック'],[]]);
+    const prev={pe:store.patients,ex:store.exams,dc:store.docs};
+    try{const t1={};ORDER.forEach(n=>{t1[n]={ppd:3,bop:n===16,mobility:0,missing:false};});
+      store.patients=[pp];store.exams=[{id:'r8e',patientId:'r8p',date:'2026-12-20',type:'basic',teeth:t1}];store.docs=[];
+      const n1=newDocData('s1i','r8p');
+      eq('R8 新しい歯管：form・出血は検査の BOP から',[n1.form,n1.bleeding,n1.mainaState,n1.consent],['R8','有','',false]);
+      ORDER.forEach(n=>{t1[n]={ppd:null,missing:true};});
+      const n0=newDocData('s1i','r8p'),n0c=newDocData('s1c','r8p');
+      eq('R8 歯が1本も無い方は「継続的な義歯の管理」を入れておく',[n0.plan.includes(DENTURE_PLAN),n0c.planPrev.includes(DENTURE_PLAN)],[true,true]);
+      const n3=newDocData('s3','r8p');
+      eq('R8 新しい実地指導：お口の機能のチェックの欄',[n3.form,n3.fnNone,n3.fnAdult,n3.fnChild,n3.fnChildOther],['R8',false,[],[],'']);
+      const d3=Object.assign(newDocData('s3','r8p'),{eisei:true,kino:true});
+      oralAutoFill('s3',d3,pp,{a:{type:'adult',q:true,L:['L-2','L-6','L-1'],ddk:{},date:'2026-12-01',t:0}},null);
+      eq('R8 口腔機能アプリの診断から「お口の機能のチェック」に入れる（口腔衛生状態は入れない）',d3.fnAdult,[D_FN_ADULT[0],D_FN_ADULT[4]]);
+      // --- 反証（12/21）の指摘の再発防止 ---
+      ORDER.forEach(n=>{t1[n]={ppd:3,bop:false,mobility:0,missing:false};});
+      const nb=newDocData('s1i','r8p');
+      ok('反証4 出血のある歯が無い検査からは「歯肉からの出血」を空欄にし、注意を出す',nb.bleeding===''&&nb.autoNote.includes('歯肉からの出血'),nb.bleeding+'|'+nb.autoNote);
+      const aa={type:'adult',q:true,L:['L-2','L-6'],ddk:{},date:'2026-12-01',t:0};
+      const r6s3={id:'r6d',patientId:'r8p',kind:'s3',date:'2026-12-05',data:{date:'2026-12-05',eisei:true,state:[],guidance:['ブラッシングおよびプラーク除去'],oralAuto:olKey(aa),teeth:{}}};
+      store.docs=[r6s3];
+      const k1=Object.assign(newDocData('s3','r8p'),{eisei:false,kino:true,kinoKind:'adult',kinoItems:['x'],marks:{}});
+      const kr=oralAutoFill('s3',k1,pp,{a:aa},r6s3);
+      eq('反証3 前回が R6 で同じ評価でも、R8 の「お口の機能のチェック」は入れる',[kr,k1.fnAdult],[true,[D_FN_ADULT[0],D_FN_ADULT[4]]]);
+      const kh=docSheet(pp,'s3',k1,null)(false);
+      ok('反証1 口腔機能だけの日の紙に、前の衛生実地のブラッシングを付けない',!kh.includes('☑ブラッシングおよびプラーク')&&kh.includes('□ブラッシングおよびプラークの除去'));
+      ok('反証7 用紙の文字「ブラッシングおよびプラークの除去」',optLabel('guidance','ブラッシングおよびプラーク除去',{form:'R8'})==='ブラッシングおよびプラークの除去'&&optLabel('guidance','ブラッシングおよびプラーク除去',{})==='ブラッシングおよびプラーク除去');
+      store.docs=[{id:'kk',patientId:'r8p',kind:'s3',date:'2026-12-10',data:{form:'R8',date:'2026-12-10',eisei:false,kino:true,fnAdult:[D_FN_ADULT[2]],fnNone:false,teeth:{}}},r6s3];
+      eq('反証8 お口の機能のチェックは、口腔機能だけの日に直した分を引き継ぐ',newDocData('s3','r8p').fnAdult,[D_FN_ADULT[2]]);
+      store.docs=[{id:'pv',patientId:'r8p',kind:'s1i',date:'2026-12-01',data:{form:'R8',date:'2026-12-01',remarks:'自由\n定型文です。',remarksToday:'定型文です。',teeth:{}}}];
+      const nc=newDocData('s1c','r8p');
+      eq('反証5 特記事項が前回と同じ（前回に定型文があっても自由記入の部分で比べる）',[nc.remarks,s1Thin({pid:'r8p',kind:'s1c',data:Object.assign(nc,{date:'2026-12-21'})}).some(x=>x.includes('前回'))],['自由',true]);
+    }finally{store.patients=prev.pe;store.exams=prev.ex;store.docs=prev.dc;}
   }
   renderSelfTest(T);
   // 端末の保存場所（IndexedDB）に書けて読めるか：本物のデータとは別の一時DBで確かめて消す（iPad の Safari で開いたときの点検用）
