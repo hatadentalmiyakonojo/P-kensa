@@ -2552,9 +2552,10 @@ function voidedHTML(pid){const items=[...store.exams.filter(e=>e.patientId===pid
 // ★PocketBase導入時：ミニPCでPBを起動し、下の url に院内サーバーのアドレスを入れるだけ。設定例：'http://192.168.1.50:8090'
 //   url='' のあいだは【端末内保存】。LOCAL.on=false でメモリのみに戻せる。
 const PB={url:''};
-const APP_VERSION='0.46.0';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
+const APP_VERSION='0.46.1';const DATA_SCHEMA=1; // 0.41.0 は公開しなかった統合の版（12/21 に取り消し）なので使わない
 // 更新内容（新しい順・アプリ内の「更新内容」とホームの「更新しました」に出す）
 const CHANGES=[
+  ['0.46.1','歯管の「その他の自由記入」と定型文で、日本語を入力している間は紙のプレビューとパネルの位置を更新しないようにしました。確定した文は入力中も下書きに保存し、欄を離れると紙と文字数を更新します。'],
   ['0.46.0','歯管の特記事項は、前回の分を自動では入れません。欄の上に前回の特記事項を出すので、同じでよければ「↩ 前回と同じにする」を押します。実地指導のコメントも、前回のコメントを出して「↩ 前回と同じにする」で入れます（前回のコメントに置き換えます）。「特記事項が前回と同じ」の確認は出さないようにしました。'],
   ['0.45.0','12/20 と 12/22 の監査で見つかった所を直しました。下書きから再開しても、その間にほかの iPad が直した分を黙って消しません。定型文がほかの iPad で変わったら、開いている歯管のボタンと設定の画面も新しくなります（古い画面のまま押した1回は入れません）。書き足した文書は「印刷済み」のままにせず、印刷待ちへ戻します。印刷の印だけが変わったときは「開いている間に直されました」と聞きません。統合と印刷が同時に起きても、統合が元に戻りません。実地指導の紙は「歯と歯肉の状態」が空なら確かめます。閲覧から印刷するときも足りない所を確かめ、印刷した紙をもう一度出すときは確かめます。Mac mini へ送れなかったら、画面を閉じたあとでも知らせます。出血を付けている間に動揺度の行を押しても出血を付けません。P混検で隠した8番を数えません。番号だけで始めた方に名簿の氏名が入ったら、印刷の前に同じ方か確かめます。「名簿に合わせる」は氏名が近いときだけ出します。印刷した文書は長押しで消せません。1枚に収まらない実地指導の紙は、2枚目の頭に氏名と日付を付けます。同じ日に検査より前に作った歯管の歯式で、検査を上書きしません。特記事項の改行を紙でも残します。'],
   ['0.44.1','歯管の初回用の「レントゲンを撮影して説明した文を入れる」ボタンを外しました。定型文の「パノラマ」を使います。'],
@@ -2984,7 +2985,8 @@ const draftVersion={exam:0,doc:0,pf:0},draftDue={};
 function autoStatus(kind,text,error=false){
   const b=document.getElementById('auto-'+kind);
   if(!b)return;
-  b.textContent=text;b.classList.toggle('failed',error);
+  if(b.textContent!==text)b.textContent=text;
+  b.classList.toggle('failed',error);
 }
 function flushDraft(kind,sync=false){
   clearTimeout(draftTimer[kind]);delete draftDue[kind];
@@ -5484,6 +5486,7 @@ function markGrid(d,mode,ghost){
   }).join('');
 }
 function fitMarkGrid(){
+  if(editingRemarks())return;
   const grid=document.querySelector('.mark-grid');if(!grid||!grid.offsetHeight)return;
   grid.classList.toggle('side-r',dc.figSide===1);
   grid.classList.toggle('side-l',dc.figSide===2);
@@ -6002,6 +6005,21 @@ function prevAdvice(){const date=dc.data.date||ymdToday();return store.patientDo
 function guideMinHTML(d){const m=guideMinutes(d);return `<span style="color:${m!=null&&m<15?'var(--bad)':'var(--ink)'}">${m==null?'— 分':m<0?'終了が先':m+'分'}</span>`;}
 // 様式1の特記事項は長いと医療機関名の枠だけ2枚目にこぼれる（目安：継続用180字・初回用300字）
 const remarksLimit=()=>dc&&dc.kind==='s1c'?180:300;
+// iPadで文節を続けて変換すると、compositionend のあとも同じ欄で入力が続く。
+// その間、入力パネルの再配置やプレビューの差し替えを行わない。
+function editingRemarks(){
+  const el=document.activeElement;
+  return el?.id==='remarks-free'||el?.id==='remarks-today';
+}
+function refreshRemarksUI(){
+  if(!dc||dc.readOnly||dc.kind==='s3')return;
+  const u=document.getElementById('remark-undo');
+  const empty=!remarksParts(dc.data).today;
+  if(u&&u.disabled!==empty)u.disabled=empty;
+  if(editingRemarks())return;
+  APP.remarksCount(dc.data.remarks);
+  paperSoon();
+}
 function remarksCountHTML(v){const n=String(v||'').length,lim=remarksLimit();return n>lim?`<span style="color:var(--bad);font-weight:700">${n}字（目安 ${lim}字を超えています。紙が2枚にこぼれることがあります）</span>`:`<span style="color:var(--soft)">${n}字（目安 ${lim}字まで）</span>`;}
 function remarkChoicesHTML(){
   dc.remarkSig=remarkSigNow(); // 押したときに定型文が変わっていたら入れない（番号でボタンを決めているため）
@@ -6029,10 +6047,10 @@ function remarksEditorHTML(d,kind,age){
   dc.remarkKid=age!=null&&age<18;
   const parts=remarksParts(d);
   return `${prevRemarksHTML()}<label class="fl" for="remarks-today">定型文（今日の処置・次回の予定）</label>
-    <textarea class="ic" id="remarks-today" rows="2" style="resize:vertical" placeholder="下の定型文を押すと追加できます。内容の修正もできます。" lang="ja" inputmode="text" data-doc-text="remarks-today">${esc(parts.today)}</textarea>
+    <textarea class="ic" id="remarks-today" rows="2" style="resize:vertical" placeholder="下の定型文を押すと追加できます。内容の修正もできます。" lang="ja" data-doc-text="remarks-today">${esc(parts.today)}</textarea>
     <div id="remark-choices">${remarkChoicesHTML()}</div>
     <div class="remarks-free"><label class="fl" for="remarks-free">その他の自由記入</label>
-      <textarea class="ic" id="remarks-free" rows="3" style="resize:vertical" aria-label="その他・特記事項" lang="ja" inputmode="text" data-doc-text="remarks-free">${esc(parts.free)}</textarea>
+      <textarea class="ic" id="remarks-free" rows="3" style="resize:vertical" aria-label="その他・特記事項" lang="ja" data-doc-text="remarks-free">${esc(parts.free)}</textarea>
     </div>
     <div id="remarks-cnt" style="font-size:.74rem;margin-top:4px">${remarksCountHTML(d.remarks||'')}</div>`;
 }
@@ -6048,7 +6066,7 @@ function updateRemarkChoices(){
 }
 function refreshDocSave(){
   if(!dc||dc.readOnly||route.name!=='doc')return;
-  if(dc.birthPending){
+  if(dc.birthPending&&!editingRemarks()){
     const el=document.getElementById('age-note');
     if(el){const msg=ageMessage(store.getPatient(dc.pid),dc);if(el.innerHTML!==msg){el.innerHTML=msg;setHdrH();}}
   }
@@ -6057,6 +6075,7 @@ function refreshDocSave(){
 }
 // 見出しが2段になる幅でもタブが重ならないように、高さを渡す
 function setHdrH(){
+  if(editingRemarks())return;
   const h=document.querySelector('#app header.bar');
   if(!h||!h.offsetHeight)return;
   document.documentElement.style.setProperty('--hdrh',h.offsetHeight+'px');
@@ -6064,6 +6083,7 @@ function setHdrH(){
 }
 // タブの注意書きや更新通知が見えている間は、固定パネルを見出しの下端に合わせる。
 function alignDocPanel(){
+  if(editingRemarks())return;
   const panel=document.getElementById('pzoom');if(!panel)return;
   const h=document.querySelector('#app header.bar');if(!h)return;
   const offset=Math.ceil(h.getBoundingClientRect().bottom)+'px';
@@ -6156,7 +6176,7 @@ function paperTimePanel(d){
   return `<div id="pzoom" class="pzoom time" role="dialog" aria-label="${PV_ZONES.time}"><div class="pzoom-b dedit" data-zone="time">${timeRow(d,true)}</div></div>`;
 }
 function paperDraw(){clearTimeout(pvT);pvT=null;const box=document.getElementById('pv-paper');if(!box||!dc)return;
-  if(document.activeElement?.hasAttribute('data-doc-text')&&japaneseInputs.get(document.activeElement)?.active)return;
+  if(editingRemarks()||japaneseInputs.get(document.activeElement)?.active)return;
   paperCss();
   const p=store.getPatient(dc.pid);if(!p)return;
   if(dc.readOnly){
@@ -6180,7 +6200,7 @@ function paperDraw(){clearTimeout(pvT);pvT=null;const box=document.getElementByI
   box.onclick=ev=>{const el=ev.target&&ev.target.closest?ev.target.closest('[data-a]'):null;if(el&&box.contains(el))APP.pvAct(el.getAttribute('data-a'));};
   fitPaper();}
 // 紙を画面に収める（幅と高さの小さい方）。入力欄は、押したまとまりが隠れない側（上か下）に開く。横向きは紙の右に並べる
-function fitPaper(){const box=document.getElementById('pv-paper'),pv=document.getElementById('pview');if(!box||!pv)return;const sh=box.querySelector('.dsheet');if(!sh)return;
+function fitPaper(){if(editingRemarks())return;const box=document.getElementById('pv-paper'),pv=document.getElementById('pview');if(!box||!pv)return;const sh=box.querySelector('.dsheet');if(!sh)return;
   setHdrH();sh.style.zoom='1';const w=sh.offsetWidth,h=sh.offsetHeight;if(!w||!h)return;
   const bar=document.querySelector('.dbar'),bh=bar?bar.offsetHeight:0,pad=10;
   const top=box.getBoundingClientRect().top+(window.scrollY||0);
@@ -6202,7 +6222,7 @@ function fitPaper(){const box=document.getElementById('pv-paper'),pv=document.ge
   const t=roomT>roomB;zo.classList.add(t?'at-t':'at-b');if(t)zo.style.bottom='auto';zo.style.maxHeight=Math.max(300,t?roomT:roomB)+'px';}
 // 字を打っている間は入力欄を描き直さず、紙だけ少し遅れて描き直す
 let pvT=null;
-function paperSoon(){if(typeof document==='undefined'||!document.getElementById||!document.getElementById('pv-paper'))return;clearTimeout(pvT);
+function paperSoon(){if(typeof document==='undefined'||!document.getElementById||!document.getElementById('pv-paper')||editingRemarks())return;clearTimeout(pvT);
   pvT=setTimeout(()=>{pvT=null;if(dc&&document.getElementById('pv-paper'))paperDraw();},250);}
 if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',()=>{if(route&&route.name==='doc'){setHdrH();fitPaper();fitMarkGrid();}});window.addEventListener('orientationchange',()=>setTimeout(fitPaper,300));}
 // 閲覧時には編集用の部品を置かず、保存済みの版から印刷と同じ紙を表示する。
@@ -6331,8 +6351,30 @@ function nameBeforePrint(p,retry){
 function bindDocText(){
   app.querySelectorAll('[data-doc-text]').forEach(el=>{
     const field=el.dataset.docText;
+    if(field==='remarks-free'||field==='remarks-today'){
+      const owner=dc,part=field.slice(8);
+      let last=el.value;
+      const accept=value=>{
+        if(!el.isConnected||dc!==owner)return;
+        last=value;
+        if(remarksParts(owner.data)[part]!==value)APP.docRemarkEdit(part,value);
+      };
+      const ime=bindCommittedText(el,accept);
+      el.addEventListener('focus',()=>{last=el.value;clearTimeout(pvT);pvT=null;});
+      // 確定後の最後の input が無くても、実際の欄の内容を保存する。
+      el.addEventListener('change',()=>{if(!ime.active&&last!==el.value)accept(el.value);});
+      el.addEventListener('blur',()=>{
+        if(last!==el.value)accept(el.value);
+        // ボタンを押して欄を離れたとき、タップ先を描き直さない。
+        setTimeout(()=>{
+          if(!el.isConnected||dc!==owner||editingRemarks())return;
+          refreshRemarksUI();
+          if(!document.getElementById('pv-paper')){setHdrH();fitMarkGrid();}
+        },0);
+      });
+      return;
+    }
     const ime=bindCommittedText(el,value=>{
-      if(field==='remarks-free'||field==='remarks-today')return APP.docRemarkEdit(field.slice(8),value);
       APP.docSet(field,value);
       if(field==='doctor')el.classList.toggle('warn',!value);
     });
@@ -9651,8 +9693,7 @@ window.APP={
     if(!dc||dc.readOnly||dc.kind==='s3'||!['free','today'].includes(part))return;
     const d=dc.data,parts=remarksParts(d);parts[part]=String(value??'');
     setRemarksParts(d,parts.free,parts.today);
-    dc.dirty=true;APP.remarksCount(d.remarks);refreshDocSave();paperSoon();
-    const u=document.getElementById('remark-undo');if(u)u.disabled=!remarksParts(d).today;
+    dc.dirty=true;refreshDocSave();refreshRemarksUI();
   },
   docRemarkPick:p=>{
     if(!dc||dc.readOnly||dc.kind==='s3')return;
